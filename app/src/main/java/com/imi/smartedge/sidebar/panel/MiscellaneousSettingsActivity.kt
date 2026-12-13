@@ -96,6 +96,7 @@ class MiscellaneousSettingsActivity : AppCompatActivity() {
             "uk" -> "Українська"
             "bn" -> "বাংলা"
             "hi" -> "हिन्दी"
+            "id", "in" -> "Bahasa Indonesia"
             else -> "English"
         }
     }
@@ -108,47 +109,47 @@ class MiscellaneousSettingsActivity : AppCompatActivity() {
     }
 
     private fun showHomeButtonStylePicker() {
-        val options = arrayOf(getString(R.string.button_style_power), getString(R.string.button_style_logo))
-        val values = arrayOf(PanelPreferences.STYLE_POWER, PanelPreferences.STYLE_CLASSIC)
-        val selectedIndex = values.indexOf(panelPrefs.homeButtonStyle).let { if (it == -1) 0 else it }
-
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.service_button_style)
-            .setSingleChoiceItems(options, selectedIndex) { dialog, which ->
-                panelPrefs.homeButtonStyle = values[which]
-                binding.featureHomeButton.trailingText = options[which]
-                applyGlobalRefresh()
-                dialog.dismiss()
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+        showSelectionSheet(
+            title = getString(R.string.service_button_style),
+            headerIconRes = R.drawable.ic_row_home,
+            options = listOf(
+                SelectionOption(PanelPreferences.STYLE_POWER, getString(R.string.button_style_power), "Circular power toggle badge"),
+                SelectionOption(PanelPreferences.STYLE_CLASSIC, getString(R.string.button_style_logo), "Wide classic labeled button")
+            ),
+            selectedValue = panelPrefs.homeButtonStyle
+        ) { selected ->
+            panelPrefs.homeButtonStyle = selected.value
+            binding.featureHomeButton.trailingText = selected.title
+            applyGlobalRefresh()
+        }
     }
 
     private fun showLanguagePicker() {
-        val languages = arrayOf("English", "Español", "Українська", "বাংলা", "हिन्दी")
-        val codes = arrayOf("en", "es", "uk", "bn", "hi")
         val currentLang = LocaleHelper.getPersistedLanguage(this)
-        val currentIndex = codes.indexOf(currentLang).let { if (it == -1) 0 else it }
+        showSelectionSheet(
+            title = getString(R.string.misc_app_language),
+            headerIconRes = R.drawable.ic_row_language,
+            options = listOf(
+                SelectionOption("en", "English", "Default"),
+                SelectionOption("es", "Español", "Spanish"),
+                SelectionOption("uk", "Українська", "Ukrainian"),
+                SelectionOption("bn", "বাংলা", "Bengali"),
+                SelectionOption("hi", "हिन्दी", "Hindi"),
+                SelectionOption("id", "Bahasa Indonesia", "Indonesian")
+            ),
+            selectedValue = currentLang
+        ) { selected ->
+            if (selected.value != currentLang) {
+                panelPrefs.appLanguage = selected.value
+                LocaleHelper.setLocale(this, selected.value)
 
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle(getString(R.string.misc_app_language))
-            .setSingleChoiceItems(languages, currentIndex) { dialog, which ->
-                val selected = codes[which]
-                dialog.dismiss()
-                if (selected != currentLang) {
-                    panelPrefs.appLanguage = selected
-                    LocaleHelper.setLocale(this, selected)
-
-                    // Restart app to apply everywhere
-                    val intent = Intent(this, MainActivity::class.java).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                    }
-                    startActivity(intent)
-                    finish()
+                val intent = Intent(this, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                 }
+                startActivity(intent)
+                finish()
             }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+        }
     }
 
     private fun showCrashLogDialog() {
@@ -162,31 +163,16 @@ class MiscellaneousSettingsActivity : AppCompatActivity() {
             return
         }
 
-        val scroll = android.widget.ScrollView(this)
-        val tv = android.widget.TextView(this).apply {
-            text = log
-            textSize = 11f
-            typeface = android.graphics.Typeface.MONOSPACE
-            val pad = (16 * resources.displayMetrics.density).toInt()
-            setPadding(pad, pad, pad, pad)
-            setTextIsSelectable(true)
-        }
-        scroll.addView(tv)
-
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.misc_crash_logs_title)
-            .setView(scroll)
-            .setPositiveButton(R.string.btn_copy) { _, _ ->
-                val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                cm.setPrimaryClip(android.content.ClipData.newPlainText("Crash Log", log))
-                binding.root.showModernToast("Crash log copied to clipboard")
-            }
-            .setNeutralButton("Clear") { _, _ ->
+        showLogViewerSheet(
+            title = getString(R.string.misc_crash_logs_title),
+            subtitle = "Local crash & diagnostic report",
+            logText = log,
+            headerIconRes = R.drawable.ic_row_bug,
+            onClear = {
                 CrashLogger.clearCrashLog(this)
                 binding.root.showModernToast("Logs cleared")
             }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+        )
     }
 
     private fun exportSettingsToDownloads() {

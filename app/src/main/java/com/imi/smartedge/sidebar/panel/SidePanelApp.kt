@@ -4,6 +4,8 @@ import android.app.Application
 import android.graphics.drawable.Drawable
 import android.util.Log
 import com.bumptech.glide.Glide
+import com.google.android.material.color.DynamicColors
+import com.google.android.material.color.DynamicColorsOptions
 
 class SidePanelApp : Application() {
     override fun attachBaseContext(base: android.content.Context) {
@@ -22,6 +24,14 @@ class SidePanelApp : Application() {
 
         // Apply the saved theme mode
         applyAppTheme(this)
+
+        // Apply Android 12+ Material You dynamic wallpaper colors when enabled
+        DynamicColors.applyToActivitiesIfAvailable(
+            this,
+            DynamicColorsOptions.Builder()
+                .setPrecondition { activity, _ -> PanelPreferences(activity).dynamicColorEnabled }
+                .build()
+        )
 
         // Initialize HiddenApiBypass to allow calling ActivityOptions.setLaunchWindowingMode
         // and other hidden APIs needed for freeform window launching.

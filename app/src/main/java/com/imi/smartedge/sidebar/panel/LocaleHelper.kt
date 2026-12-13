@@ -50,13 +50,27 @@ object LocaleHelper {
         }
 
         // Fallback to system locale if supported, else "en"
-        val sysLang = Locale.getDefault().language
-        return if (sysLang in listOf("en", "es", "uk", "bn", "hi")) sysLang else "en"
+        val sysLang = when (Locale.getDefault().language) {
+            "in", "id" -> "id"
+            else -> Locale.getDefault().language
+        }
+        return if (sysLang in listOf("en", "es", "uk", "bn", "hi", "id")) sysLang else "en"
     }
 
     private fun persistLanguage(context: Context, language: String) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         prefs.edit().putString(KEY_LANGUAGE, language).apply()
+    }
+
+    fun resetToSystemDefault(context: Context) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .remove(KEY_LANGUAGE)
+            .remove("Locale.Helper.Selected.Language")
+            .commit()
+        context.getSharedPreferences("panel_prefs", Context.MODE_PRIVATE).edit()
+            .remove("Locale.Helper.Selected.Language")
+            .commit()
+        AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList())
     }
 
     fun updateContextLocale(context: Context, language: String): Context {

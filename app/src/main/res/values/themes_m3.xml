@@ -58,7 +58,59 @@
         <item name="materialCardViewStyle">@style/SidePanel.CardViewStyle</item>
         <item name="materialButtonStyle">@style/SidePanel.ButtonStyle</item>
         <item name="materialSwitchStyle">@style/SidePanel.MaterialSwitchStyle</item>
+        <item name="materialAlertDialogTheme">@style/SidePanel.AlertDialogTheme</item>
+        <item name="bottomSheetDialogTheme">@style/SidePanel.BottomSheetDialogTheme</item>
         <item name="android:forceDarkAllowed">false</item>
+    </style>
+
+    <style name="SidePanel.AlertDialogTheme" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="alertDialogStyle">@style/SidePanel.AlertDialogStyle</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/SidePanel.AlertDialogTitleStyle</item>
+    </style>
+
+    <style name="SidePanel.AlertDialogStyle" parent="MaterialAlertDialog.Material3">
+        <item name="backgroundTint">?attr/colorSurfaceContainerHighest</item>
+        <item name="shapeAppearance">@style/SidePanel.ShapeAppearance.Dialog</item>
+    </style>
+
+    <style name="SidePanel.AlertDialogTitleStyle" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <style name="SidePanel.ShapeAppearance.Dialog" parent="ShapeAppearance.Material3.Corner.ExtraLarge">
+        <item name="cornerSize">28dp</item>
+    </style>
+
+    <style name="SidePanel.BottomSheetDialogTheme" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/SidePanel.BottomSheetStyle</item>
+    </style>
+
+    <style name="SidePanel.BottomSheetStyle" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">?attr/colorSurfaceContainerLow</item>
+        <item name="shapeAppearance">@style/SidePanel.ShapeAppearance.BottomSheet</item>
+    </style>
+
+    <style name="SidePanel.ShapeAppearance.BottomSheet" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">28dp</item>
+        <item name="cornerSizeTopRight">28dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
+
+    <style name="SidePanel.CenteredModalWindow" parent="Theme.SidePanel.M3">
+        <item name="windowNoTitle">true</item>
+        <item name="windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.72</item>
+        <item name="android:windowAnimationStyle">@style/MaterialAlertDialog.Material3.Animation</item>
     </style>
 
     <style name="SidePanel.ToolbarStyle" parent="Widget.Material3.Toolbar">

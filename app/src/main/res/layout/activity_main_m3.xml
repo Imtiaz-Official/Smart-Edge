@@ -403,7 +403,7 @@
                         <com.google.android.material.card.MaterialCardView
                             android:layout_width="40dp"
                             android:layout_height="40dp"
-                            app:cardBackgroundColor="?attr/colorSecondaryContainer"
+                            app:cardBackgroundColor="@color/badge_pinned_bg"
                             app:cardCornerRadius="20dp"
                             app:cardElevation="0dp"
                             app:contentPadding="0dp"
@@ -414,7 +414,7 @@
                                 android:layout_height="20dp"
                                 android:layout_gravity="center"
                                 android:src="@drawable/ic_row_apps"
-                                app:tint="?attr/colorOnSecondaryContainer" />
+                                app:tint="@color/badge_pinned_fg" />
                         </com.google.android.material.card.MaterialCardView>
 
                         <TextView
@@ -461,7 +461,7 @@
                         <com.google.android.material.card.MaterialCardView
                             android:layout_width="40dp"
                             android:layout_height="40dp"
-                            app:cardBackgroundColor="?attr/colorSecondaryContainer"
+                            app:cardBackgroundColor="@color/badge_appearance_bg"
                             app:cardCornerRadius="20dp"
                             app:cardElevation="0dp"
                             app:contentPadding="0dp"
@@ -472,7 +472,7 @@
                                 android:layout_height="20dp"
                                 android:layout_gravity="center"
                                 android:src="@drawable/ic_row_palette"
-                                app:tint="?attr/colorOnSecondaryContainer" />
+                                app:tint="@color/badge_appearance_fg" />
                         </com.google.android.material.card.MaterialCardView>
 
                         <TextView
@@ -521,6 +521,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         app:rowIcon="@drawable/ic_section_handle"
+                        app:rowIconTint="@color/badge_handle_fg"
                         app:rowTitle="@string/section_handle" />
 
                     <View style="@style/App_SettingsDivider" />
@@ -530,6 +531,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         app:rowIcon="@drawable/ic_help_outline"
+                        app:rowIconTint="@color/badge_guide_fg"
                         app:rowTitle="@string/main_how_to_use" />
 
                     <View

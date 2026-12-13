@@ -495,7 +495,9 @@ class SettingsActivity : AppCompatActivity() {
 
         binding.btnResetDefaults.setOnClickListener {
             panelPrefs.resetToDefaults()
-            loadCurrentSettings() 
+            LocaleHelper.resetToSystemDefault(this)
+            applyAppTheme(this)
+            loadCurrentSettings()
             applyAndShow()
             binding.root.showModernToast("Settings Reset to Defaults")
         }

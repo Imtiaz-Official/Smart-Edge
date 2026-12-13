@@ -89,8 +89,12 @@ class SettingsActionRow @JvmOverloads constructor(
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(resolveAttrColor(com.google.android.material.R.attr.colorPrimary))
+            gravity = Gravity.END
+            maxWidth = dp(132f)
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
             layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
-                marginStart = dp(8f)
+                marginStart = dp(12f)
                 marginEnd = dp(4f)
             }
             isVisible = false

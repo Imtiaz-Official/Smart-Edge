@@ -109,6 +109,7 @@ class PanelPreferences(context: Context) {
         private const val KEY_MONOCHROME_ICONS = "monochrome_icons_enabled"
         private const val KEY_SHOW_ICON_BADGES = "show_icon_badges"
         private const val KEY_WALLPAPER_TINT_GLASS = "wallpaper_tint_glass"
+        private const val KEY_DYNAMIC_COLOR = "dynamic_color_enabled"
 
         private const val KEY_TAP_ACTION = "tap_action"
         private const val KEY_DOUBLE_TAP_ACTION = "double_tap_action"
@@ -214,6 +215,7 @@ class PanelPreferences(context: Context) {
         const val DEFAULT_SHOW_RECOMMENDED = true
         const val DEFAULT_HOME_BUTTON_STYLE = STYLE_POWER
         const val DEFAULT_THEME_MODE = MODE_SYSTEM
+        const val DEFAULT_DYNAMIC_COLOR = false
         const val DEFAULT_SHOW_TOOLS = true
         const val DEFAULT_SHOW_TOOLS_PANEL = true
         const val DEFAULT_SLIDE_BRIGHTNESS = true
@@ -287,6 +289,7 @@ class PanelPreferences(context: Context) {
         // Booleans
         val bools = mapOf(
             KEY_AUTO_START to autoStart,
+            KEY_DYNAMIC_COLOR to dynamicColorEnabled,
             KEY_SHOW_PILL to showPill,
             KEY_HAPTIC_ENABLED to hapticEnabled,
             KEY_USE_CUSTOM_ACCENT to useCustomAccent,
@@ -397,6 +400,7 @@ class PanelPreferences(context: Context) {
                 if (obj.has(KEY_SHOW_APP_NAMES)) putBoolean(KEY_SHOW_APP_NAMES, obj.getBoolean(KEY_SHOW_APP_NAMES))
                 if (obj.has(KEY_SHOW_APP_NAMES_DRAWER)) putBoolean(KEY_SHOW_APP_NAMES_DRAWER, obj.getBoolean(KEY_SHOW_APP_NAMES_DRAWER))
                 if (obj.has(KEY_DRAG_TO_SPLIT)) putBoolean(KEY_DRAG_TO_SPLIT, obj.getBoolean(KEY_DRAG_TO_SPLIT))
+                if (obj.has(KEY_DYNAMIC_COLOR)) putBoolean(KEY_DYNAMIC_COLOR, obj.getBoolean(KEY_DYNAMIC_COLOR))
                 if (obj.has(KEY_REMEMBER_SCROLL)) putBoolean(KEY_REMEMBER_SCROLL, obj.getBoolean(KEY_REMEMBER_SCROLL))
                 if (obj.has(KEY_AUTO_SHOW_KEYBOARD)) putBoolean(KEY_AUTO_SHOW_KEYBOARD, obj.getBoolean(KEY_AUTO_SHOW_KEYBOARD))
             }
@@ -407,89 +411,24 @@ class PanelPreferences(context: Context) {
     }
 
     fun resetToDefaults() {
+        val keepSetup = setupCompleted
+        val keepService = serviceEnabled
+        val keepMigrated = toolsFolderMigrated
         prefs.edit(commit = true) {
-            putString(KEY_PANEL_SIDE, DEFAULT_SIDE)
-            putBoolean(KEY_AUTO_START, DEFAULT_AUTO_START)
-            putBoolean(KEY_SHOW_PILL, DEFAULT_SHOW_PILL)
-            putBoolean(KEY_HAPTIC_ENABLED, DEFAULT_HAPTIC)
-            putInt(KEY_PANEL_OPACITY, DEFAULT_OPACITY)
-            putInt(KEY_HANDLE_HEIGHT, DEFAULT_HANDLE_HEIGHT)
-            putInt(KEY_HANDLE_WIDTH, DEFAULT_HANDLE_WIDTH)
-            putInt(KEY_HANDLE_OFFSET, DEFAULT_HANDLE_OFFSET)
-            putString(KEY_ACCENT_COLOR, DEFAULT_ACCENT_COLOR)
-            putBoolean(KEY_USE_CUSTOM_ACCENT, DEFAULT_USE_CUSTOM_ACCENT)
-            putInt(KEY_PANEL_COLUMNS, DEFAULT_PANEL_COLS)
-            putString(KEY_UI_THEME, DEFAULT_THEME)
-            putInt(KEY_PANEL_RADIUS, DEFAULT_PANEL_RADIUS)
-            putString(KEY_PANEL_BG_COLOR, DEFAULT_PANEL_BG)
-            putBoolean(KEY_USE_CUSTOM_PANEL_BG, DEFAULT_USE_CUSTOM_PANEL_BG)
-            putBoolean(KEY_HIDE_BG, DEFAULT_HIDE_BG)
-            putBoolean(KEY_SHOW_TOOLS, DEFAULT_SHOW_TOOLS)
-            putBoolean(KEY_SHOW_TOOLS_PANEL_BUTTON, DEFAULT_SHOW_TOOLS_PANEL)
-            putString(KEY_ICON_SHAPE, DEFAULT_ICON_SHAPE)
-            putBoolean(KEY_GESTURES_ENABLED, DEFAULT_GESTURES)
-            putBoolean(KEY_SHOW_IN_LANDSCAPE, DEFAULT_SHOW_LANDSCAPE)
-            putInt(KEY_PILL_WIDTH, DEFAULT_PILL_WIDTH)
-            putString(KEY_PILL_COLOR, DEFAULT_PILL_COLOR)
-            putBoolean(KEY_TAP_TO_OPEN, DEFAULT_TAP_TO_OPEN)
-            putBoolean(KEY_DOUBLE_TAP_TO_OPEN, DEFAULT_DOUBLE_TAP_TO_OPEN)
-            putBoolean(KEY_TRIPLE_TAP_TO_OPEN, DEFAULT_TRIPLE_TAP_TO_OPEN)
-            remove(KEY_TAP_ACTION)
-            remove(KEY_DOUBLE_TAP_ACTION)
-            remove(KEY_TRIPLE_TAP_ACTION)
-            remove(KEY_LONG_PRESS_ACTION)
-            putString(KEY_ICON_PACK, DEFAULT_ICON_PACK)
-            putString(KEY_ICON_PACK_LABEL, "System Default")
-            putInt(KEY_BLUR_AMOUNT, DEFAULT_BLUR_AMOUNT)
-            putBoolean(KEY_BLUR_ENABLED, false)
-            putBoolean(KEY_SHOW_LOGS, false)
-            putInt(KEY_ANIM_SPEED, DEFAULT_ANIM_SPEED)
-            putString(KEY_PICKER_ANIM_TYPE, DEFAULT_PICKER_ANIM)
-            putInt(KEY_PICKER_GAP, DEFAULT_PICKER_GAP)
-            putInt(KEY_PICKER_COLUMNS, DEFAULT_PICKER_COLUMNS)
-            putBoolean(KEY_SHOW_RECOMMENDED_APPS, DEFAULT_SHOW_RECOMMENDED)
-            putBoolean(KEY_SHOW_SYS_INFO, false)
-            putBoolean(KEY_SHOW_SCREENSHOT_TOOL, true)
-            putBoolean(KEY_SHOW_POWER_MENU, false)
-            putBoolean(KEY_SHOW_VOLUME_KEYS, false)
-            putBoolean(KEY_SHOW_BRIGHTNESS_KEYS, false)
-            putBoolean(KEY_SLIDE_BRIGHTNESS_ENABLED, DEFAULT_SLIDE_BRIGHTNESS)
-            putBoolean(KEY_SLIDE_VOLUME_ENABLED, DEFAULT_SLIDE_VOLUME)
-            putInt(KEY_SLIDE_SENSITIVITY, DEFAULT_SLIDE_SENSITIVITY)
-            putInt(KEY_SWIPE_SENSITIVITY, DEFAULT_SWIPE_SENSITIVITY)
-            putBoolean(KEY_USE_AUTOMATION_FOR_GESTURES, false)
-            putString(KEY_HOME_BUTTON_STYLE, DEFAULT_HOME_BUTTON_STYLE)
-            putInt(KEY_THEME_MODE, DEFAULT_THEME_MODE)
-            putBoolean(KEY_FREEFORM_ENABLED, false)
-            putString(KEY_FREEFORM_WINDOW_MODE, FREEFORM_MODE_STANDARD)
-            putInt(KEY_FREEFORM_WINDOWING_MODE_INT, 5)
-            putBoolean(KEY_USE_SHELL_FOR_FREEFORM, false)
-            putInt(KEY_FREEFORM_CUSTOM_W, 80)
-            putInt(KEY_FREEFORM_CUSTOM_H, 80)
-            putFloat(KEY_SCALE_FACTOR, 1.0f)
-            putInt(KEY_PANEL_MAX_HEIGHT, 350)
-            putInt(KEY_PICKER_MAX_HEIGHT, 450)
-            putBoolean(KEY_SHOW_NOTIFICATION_APPS, false)
-            putBoolean(KEY_SHOW_BOTTOM_ARROW, true)
-            putBoolean(KEY_SHOW_APP_NAMES_MASTER, true)
-            putBoolean(KEY_SHOW_APP_NAMES, true)
-            putBoolean(KEY_SHOW_APP_NAMES_DRAWER, true)
-            putBoolean(KEY_DRAG_TO_SPLIT, true)
-            putBoolean(KEY_REMEMBER_SCROLL, false)
-            putBoolean(KEY_AUTO_SHOW_KEYBOARD, false)
-            putString(KEY_PANEL_APPS, "")
-            putString(KEY_GAME_APPS, "")
-            putBoolean(KEY_AUTO_HIDE_FULLSCREEN, false)
-            putString(KEY_FULLSCREEN_WHITELIST, "")
-            putBoolean(KEY_DELIBERATE_GESTURE_GAMES, true)
-            putInt(KEY_SIDEBAR_SCROLL, 0)
-            putInt(KEY_PICKER_SCROLL, 0)
+            clear()
+            putBoolean("setup_completed_v2", keepSetup)
+            putBoolean("service_enabled", keepService)
+            putBoolean(KEY_TOOLS_FOLDER_MIGRATED, keepMigrated)
         }
     }
 
     var themeMode: Int
         get() = prefs.getInt(KEY_THEME_MODE, DEFAULT_THEME_MODE)
         set(value) = prefs.edit { putInt(KEY_THEME_MODE, value) }
+
+    var dynamicColorEnabled: Boolean
+        get() = prefs.getBoolean(KEY_DYNAMIC_COLOR, DEFAULT_DYNAMIC_COLOR)
+        set(value) = prefs.edit { putBoolean(KEY_DYNAMIC_COLOR, value) }
 
     var autoShowKeyboard: Boolean
         get() = prefs.getBoolean(KEY_AUTO_SHOW_KEYBOARD, false)

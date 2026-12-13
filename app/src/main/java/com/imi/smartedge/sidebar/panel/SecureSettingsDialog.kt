@@ -1,28 +1,27 @@
 package com.imi.smartedge.sidebar.panel
 
 import android.Manifest
+import android.app.Dialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Color
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
-import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
-import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import androidx.appcompat.app.AppCompatDialog
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.DialogFragment
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.card.MaterialCardView
 
-class SecureSettingsDialog : BottomSheetDialogFragment() {
+class SecureSettingsDialog : DialogFragment() {
 
     private var onPermissionGranted: (() -> Unit)? = null
     private lateinit var tvStatus: TextView
@@ -35,7 +34,7 @@ class SecureSettingsDialog : BottomSheetDialogFragment() {
                 val sh = "pm grant $packageName android.permission.WRITE_SECURE_SETTINGS"
                 val process = rikka.shizuku.Shizuku.newProcess(arrayOf("sh", "-c", sh), null, null)
                 process.waitFor()
-            } catch (e: Exception) {}
+            } catch (_: Exception) {}
             activity?.runOnUiThread { refreshUI() }
         }
     }
@@ -44,14 +43,14 @@ class SecureSettingsDialog : BottomSheetDialogFragment() {
         super.onCreate(savedInstanceState)
         try {
             rikka.shizuku.Shizuku.addRequestPermissionResultListener(shizukuListener)
-        } catch (e: Exception) {}
+        } catch (_: Exception) {}
     }
 
     override fun onDestroy() {
         super.onDestroy()
         try {
             rikka.shizuku.Shizuku.removeRequestPermissionResultListener(shizukuListener)
-        } catch (e: Exception) {}
+        } catch (_: Exception) {}
     }
 
     companion object {
@@ -66,6 +65,13 @@ class SecureSettingsDialog : BottomSheetDialogFragment() {
         }
     }
 
+    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        val dialog = AppCompatDialog(requireContext(), R.style.SidePanel_CenteredModalWindow)
+        dialog.configureCenteredWindow()
+        dialog.setCanceledOnTouchOutside(true)
+        return dialog
+    }
+
     override fun onCreateView(
         inflater: android.view.LayoutInflater,
         container: ViewGroup?,
@@ -76,148 +82,120 @@ class SecureSettingsDialog : BottomSheetDialogFragment() {
         val packageName = ctx.packageName
         val adbCommand = "adb shell pm grant $packageName android.permission.WRITE_SECURE_SETTINGS"
 
-        val root = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(
-                (24 * density).toInt(),
-                (12 * density).toInt(),
-                (24 * density).toInt(),
-                (28 * density).toInt()
-            )
-        }
+        val colorOnSurface = ctx.resolveM3Color(com.google.android.material.R.attr.colorOnSurface)
+        val colorOnSurfaceVariant = ctx.resolveM3Color(com.google.android.material.R.attr.colorOnSurfaceVariant)
+        val colorOutlineVariant = ctx.resolveM3Color(com.google.android.material.R.attr.colorOutlineVariant)
+        val colorSurfaceContainer = ctx.resolveM3Color(com.google.android.material.R.attr.colorSurfaceContainer)
+        val colorSurfaceContainerLowest = ctx.resolveM3Color(com.google.android.material.R.attr.colorSurfaceContainerLowest)
+        val badgeBg = ContextCompat.getColor(ctx, R.color.badge_interaction_bg)
+        val badgeFg = ContextCompat.getColor(ctx, R.color.badge_interaction_fg)
+        val grantedColor = ContextCompat.getColor(ctx, R.color.badge_guide_fg)
 
-        // Drag handle
-        val handle = View(ctx).apply {
-            val lp = LinearLayout.LayoutParams((40 * density).toInt(), (4 * density).toInt())
-            lp.gravity = Gravity.CENTER_HORIZONTAL
-            lp.bottomMargin = (20 * density).toInt()
-            layoutParams = lp
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = 8 * density
-                setColor(Color.parseColor("#33FFFFFF"))
-            }
-        }
-        root.addView(handle)
+        val (overlay, _, bodyHost) = ctx.createCenteredModalCard(
+            title = getString(R.string.perm_automation_title),
+            subtitle = "Root & Shizuku system automation",
+            headerIconRes = R.drawable.ic_row_shizuku,
+            iconBgColor = badgeBg,
+            iconTintColor = badgeFg,
+            onClose = { dismiss() }
+        )
 
-        // Header
-        val headerRow = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+        val isGranted = ctx.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
+        val isAutoActive = AutomationManager.isAutomationPossible()
+
+        val modalPalette = ctx.resolveModalPalette()
+        val statusBox = MaterialCardView(ctx).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = (24 * density).toInt() }
+            ).apply { bottomMargin = (14 * density).toInt() }
+            radius = 16 * density
+            cardElevation = 0f
+            setContentPadding(0, 0, 0, 0)
+            setCardBackgroundColor(modalPalette.optionBg)
+            strokeWidth = (1 * density).toInt()
+            strokeColor = modalPalette.optionStroke
         }
-
-        val iconBg = FrameLayout(ctx).apply {
-            val size = (48 * density).toInt()
-            layoutParams = LinearLayout.LayoutParams(size, size).apply { marginEnd = (16 * density).toInt() }   
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = 14 * density
-                setColor(Color.parseColor("#1A4A9EFF"))
-            }
-        }
-        val iconView = ImageView(ctx).apply {
-            setImageResource(android.R.drawable.ic_menu_manage)
-            imageTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#4A9EFF"))
-            val pad = (12 * density).toInt()
-            setPadding(pad, pad, pad, pad)
-        }
-        iconBg.addView(iconView)
-        headerRow.addView(iconBg)
-
-        val titleCol = LinearLayout(ctx).apply {
+        val statusCol = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            setPadding((14 * density).toInt(), (12 * density).toInt(), (14 * density).toInt(), (12 * density).toInt())
         }
-        val tvTitle = TextView(ctx).apply {
-            text = "Native Gesture Engine"
-            textSize = 20f
-            setTextColor(Color.WHITE)
-            typeface = Typeface.DEFAULT_BOLD
-        }
-        
-        val isGranted = ctx.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
         tvStatus = TextView(ctx).apply {
             text = if (isGranted) "Permission: Granted" else "Permission: Missing"
-            textSize = 12f
-            setTextColor(if (isGranted) Color.parseColor("#00FF00") else Color.parseColor("#99FFFFFF"))
-            if (isGranted) typeface = Typeface.DEFAULT_BOLD
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTextColor(if (isGranted) grantedColor else colorOnSurfaceVariant)
+            if (isGranted) typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
         }
-        titleCol.addView(tvTitle)
-        titleCol.addView(tvStatus)
-
-        // Add Automation Status
         tvAutoStatus = TextView(ctx).apply {
-            val autoStatus = when {
+            text = when {
                 AutomationManager.isRootAvailable() -> "Engine: Root Active"
                 AutomationManager.isShizukuAvailable() -> "Engine: Shizuku Active"
                 else -> "Engine: Service Not Running"
             }
-            text = autoStatus
-            textSize = 11f
-            val isAutoActive = AutomationManager.isAutomationPossible()
-            setTextColor(if (isAutoActive) Color.parseColor("#00FF00") else Color.parseColor("#B3FFFFFF"))      
-            if (isAutoActive) typeface = Typeface.DEFAULT_BOLD
-            setPadding(0, (2 * density).toInt(), 0, 0)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            setTextColor(if (isAutoActive) grantedColor else colorOnSurfaceVariant)
+            if (isAutoActive) typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            setPadding(0, (3 * density).toInt(), 0, 0)
         }
-        titleCol.addView(tvAutoStatus)
-        headerRow.addView(titleCol)
-        root.addView(headerRow)
+        statusCol.addView(tvStatus)
+        statusCol.addView(tvAutoStatus)
+        statusBox.addView(statusCol)
+        bodyHost.addView(statusBox)
 
-        val tvDesc = TextView(ctx).apply {
-            text = "Enable high-performance gestures without traditional Accessibility Services."
-            textSize = 14f
-            setTextColor(Color.parseColor("#B3FFFFFF"))
+        // Container Card for Shizuku + Root
+        val rowsCard = MaterialCardView(ctx).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = (24 * density).toInt() }
+            ).apply { bottomMargin = (14 * density).toInt() }
+            radius = 18 * density
+            cardElevation = 0f
+            setContentPadding(0, 0, 0, 0)
+            setCardBackgroundColor(modalPalette.optionBg)
+            strokeWidth = (1 * density).toInt()
+            strokeColor = modalPalette.optionStroke
         }
-        root.addView(tvDesc)
+        val rowsContainer = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((14 * density).toInt(), (4 * density).toInt(), (14 * density).toInt(), (4 * density).toInt())
+        }
 
-        // Divider
-        root.addView(View(ctx).apply {
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (1 * density).toInt()).apply {
-                bottomMargin = (24 * density).toInt()
-            }
-            setBackgroundColor(Color.parseColor("#1AFFFFFF"))
-        })
-
-        // Shizuku Row
-        root.addView(createAutomationRow(ctx, density, "Shizuku", "Wireless ADB automation",
+        rowsContainer.addView(createAutomationRow(ctx, density, "Shizuku", "Wireless ADB automation",
             onGrant = {
                 try {
                     if (rikka.shizuku.Shizuku.pingBinder()) {
-                        if (rikka.shizuku.Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) { 
+                        if (rikka.shizuku.Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
                             val sh = "pm grant $packageName android.permission.WRITE_SECURE_SETTINGS"
-                            val process = rikka.shizuku.Shizuku.newProcess(arrayOf("sh", "-c", sh), null, null) 
+                            val process = rikka.shizuku.Shizuku.newProcess(arrayOf("sh", "-c", sh), null, null)
                             process.waitFor()
                             refreshUI()
                         } else {
                             rikka.shizuku.Shizuku.requestPermission(1001)
                         }
                     }
-                } catch (e: Exception) {}
+                } catch (_: Exception) {}
             },
             onRevoke = {
                 try {
                     if (rikka.shizuku.Shizuku.pingBinder()) {
-                        if (rikka.shizuku.Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) { 
+                        if (rikka.shizuku.Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
                             val sh = "pm revoke $packageName android.permission.WRITE_SECURE_SETTINGS"
-                            val process = rikka.shizuku.Shizuku.newProcess(arrayOf("sh", "-c", sh), null, null) 
+                            val process = rikka.shizuku.Shizuku.newProcess(arrayOf("sh", "-c", sh), null, null)
                             process.waitFor()
                             refreshUI()
                         }
                     }
-                } catch (e: Exception) {}
+                } catch (_: Exception) {}
             }
         ))
 
-        // Root Row
-        root.addView(createAutomationRow(ctx, density, "Root Access", "Direct system grant",
+        rowsContainer.addView(View(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (1 * density).toInt())
+            setBackgroundColor(colorOutlineVariant)
+            alpha = 0.55f
+        })
+
+        rowsContainer.addView(createAutomationRow(ctx, density, "Root Access", "Direct system grant",
             onGrant = {
                 AutomationManager.requestRootPermission { success ->
                     if (success) {
@@ -225,7 +203,7 @@ class SecureSettingsDialog : BottomSheetDialogFragment() {
                             val p = Runtime.getRuntime().exec(arrayOf("su", "-c", "pm grant $packageName android.permission.WRITE_SECURE_SETTINGS"))
                             p.waitFor()
                             activity?.runOnUiThread { refreshUI() }
-                        } catch (e: Exception) {}
+                        } catch (_: Exception) {}
                     }
                 }
             },
@@ -234,9 +212,12 @@ class SecureSettingsDialog : BottomSheetDialogFragment() {
                     val p = Runtime.getRuntime().exec(arrayOf("su", "-c", "pm revoke $packageName android.permission.WRITE_SECURE_SETTINGS"))
                     p.waitFor()
                     activity?.runOnUiThread { refreshUI() }
-                } catch (e: Exception) {}
+                } catch (_: Exception) {}
             }
         ))
+
+        rowsCard.addView(rowsContainer)
+        bodyHost.addView(rowsCard)
 
         // ADB Section
         val adbHeaderRow = LinearLayout(ctx).apply {
@@ -245,82 +226,67 @@ class SecureSettingsDialog : BottomSheetDialogFragment() {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = (20 * density).toInt(); bottomMargin = (8 * density).toInt() }
+            ).apply { bottomMargin = (4 * density).toInt() }
         }
-
-        val adbTitle = TextView(ctx).apply {
+        adbHeaderRow.addView(TextView(ctx).apply {
             text = "MANUAL SETUP (ADB)"
-            textSize = 11f
-            setTextColor(Color.parseColor("#66FFFFFF"))
-            typeface = Typeface.DEFAULT_BOLD
-            letterSpacing = 0.1f
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            setTextColor(colorOnSurfaceVariant)
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            letterSpacing = 0.08f
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        adbHeaderRow.addView(adbTitle)
+        })
+        adbHeaderRow.addView(
+            MaterialButton(ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                setText(R.string.btn_copy)
+                strokeWidth = 0
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                setOnClickListener {
+                    val clipboard = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText("ADB Command", adbCommand))
+                    bodyHost.showModernToast("Command copied to clipboard")
+                }
+            }
+        )
+        bodyHost.addView(adbHeaderRow)
 
-        val btnCopy = TextView(ctx).apply {
-            text = "Copy"
-            setTextColor(Color.parseColor("#4A9EFF"))
-            textSize = 11f
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding((8 * density).toInt(), (4 * density).toInt(), (8 * density).toInt(), (4 * density).toInt())
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = 4 * density
-                setColor(Color.parseColor("#1A4A9EFF"))
-            }
-            setOnClickListener {
-                val clipboard = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                clipboard.setPrimaryClip(ClipData.newPlainText("ADB Command", adbCommand))
-                root.showModernToast("Command copied to clipboard")
-            }
-        }
-        adbHeaderRow.addView(btnCopy)
-        root.addView(adbHeaderRow)
-
-        val adbBox = TextView(ctx).apply {
-            text = adbCommand
-            textSize = 10f
-            setTextColor(Color.parseColor("#E6FFFFFF"))
-            typeface = Typeface.MONOSPACE
-            setPadding((16 * density).toInt(), (16 * density).toInt(), (16 * density).toInt(), (16 * density).toInt())
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = 12 * density
-                setColor(Color.parseColor("#1AFFFFFF"))
-            }
+        val adbCard = MaterialCardView(ctx).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
+            radius = 14 * density
+            cardElevation = 0f
+            setContentPadding(0, 0, 0, 0)
+            setCardBackgroundColor(modalPalette.wellBg)
+            strokeWidth = (1 * density).toInt()
+            strokeColor = modalPalette.optionStroke
             setOnClickListener {
                 val clipboard = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 clipboard.setPrimaryClip(ClipData.newPlainText("ADB Command", adbCommand))
-                root.showModernToast("Command copied to clipboard")
+                bodyHost.showModernToast("Command copied to clipboard")
             }
+            addView(TextView(ctx).apply {
+                text = adbCommand
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                setTextColor(colorOnSurface)
+                typeface = Typeface.MONOSPACE
+                setPadding((12 * density).toInt(), (10 * density).toInt(), (12 * density).toInt(), (10 * density).toInt())
+            })
         }
-        root.addView(adbBox)
+        bodyHost.addView(adbCard)
 
-        // Close Button
-        val btnClose = Button(ctx).apply {
+        bodyHost.addView(MaterialButton(ctx).apply {
             text = "Done"
-            setTextColor(Color.WHITE)
-            textSize = 15f
-            typeface = Typeface.DEFAULT_BOLD
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = 14 * density
-                setColor(Color.parseColor("#4A9EFF"))
-            }
+            cornerRadius = (24 * density).toInt()
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                (54 * density).toInt()
-            ).apply { topMargin = (28 * density).toInt() }
+                (48 * density).toInt()
+            ).apply { topMargin = (16 * density).toInt() }
             setOnClickListener { dismiss() }
-        }
-        root.addView(btnClose)
+        })
 
-        return root
+        return overlay
     }
 
     private fun createAutomationRow(
@@ -331,77 +297,80 @@ class SecureSettingsDialog : BottomSheetDialogFragment() {
         onGrant: () -> Unit,
         onRevoke: () -> Unit
     ): View {
+        val colorOnSurface = ctx.resolveM3Color(com.google.android.material.R.attr.colorOnSurface)
+        val colorOnSurfaceVariant = ctx.resolveM3Color(com.google.android.material.R.attr.colorOnSurfaceVariant)
+        val colorError = ctx.resolveM3Color(com.google.android.material.R.attr.colorError)
+
         val row = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = (20 * density).toInt() }
+            setPadding(0, (10 * density).toInt(), 0, (10 * density).toInt())
         }
 
         val textCol = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = (8 * density).toInt()
+            }
         }
         textCol.addView(TextView(ctx).apply {
             text = title
-            textSize = 16f
-            setTextColor(Color.WHITE)
-            typeface = Typeface.DEFAULT_BOLD
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setTextColor(colorOnSurface)
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
         })
         textCol.addView(TextView(ctx).apply {
             text = subtitle
-            textSize = 12f
-            setTextColor(Color.parseColor("#99FFFFFF"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setTextColor(colorOnSurfaceVariant)
         })
         row.addView(textCol)
 
-        val btnRevoke = Button(ctx).apply {
-            text = "Revoke"
-            setTextColor(Color.parseColor("#FF5252"))
-            textSize = 13f
-            typeface = Typeface.DEFAULT_BOLD
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = 19 * density
-                setStroke((1 * density).toInt(), Color.parseColor("#FF5252"))
-                setColor(Color.TRANSPARENT)
+        row.addView(
+            MaterialButton(ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                setText(R.string.btn_revoke)
+                strokeWidth = 0
+                setTextColor(colorError)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                minWidth = 0
+                setPadding((8 * density).toInt(), 0, (8 * density).toInt(), 0)
+                setOnClickListener { onRevoke() }
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    (36 * density).toInt()
+                ).apply { marginEnd = (4 * density).toInt() }
             }
-            layoutParams = LinearLayout.LayoutParams((80 * density).toInt(), (38 * density).toInt()).apply {    
-                marginEnd = (12 * density).toInt()
-            }
-            setOnClickListener { onRevoke() }
-        }
-        row.addView(btnRevoke)
+        )
 
-        val btnGrant = Button(ctx).apply {
-            text = "Grant"
-            setTextColor(Color.parseColor("#4A9EFF"))
-            textSize = 13f
-            typeface = Typeface.DEFAULT_BOLD
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = 19 * density
-                setStroke((1 * density).toInt(), Color.parseColor("#4A9EFF"))
-                setColor(Color.TRANSPARENT)
+        row.addView(
+            MaterialButton(ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                setText(R.string.btn_grant)
+                cornerRadius = (18 * density).toInt()
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                minWidth = 0
+                setPadding((12 * density).toInt(), 0, (12 * density).toInt(), 0)
+                setOnClickListener { onGrant() }
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    (36 * density).toInt()
+                )
             }
-            layoutParams = LinearLayout.LayoutParams((80 * density).toInt(), (38 * density).toInt())
-            setOnClickListener { onGrant() }
-        }
-        row.addView(btnGrant)
+        )
         return row
     }
 
     private fun refreshUI() {
         if (!::tvStatus.isInitialized || !::tvAutoStatus.isInitialized) return
-        
+
         val ctx = requireContext()
+        val grantedColor = ContextCompat.getColor(ctx, R.color.badge_guide_fg)
+        val mutedColor = ctx.resolveM3Color(com.google.android.material.R.attr.colorOnSurfaceVariant)
+
         val isGranted = ctx.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
         tvStatus.text = if (isGranted) "Permission: Granted" else "Permission: Missing"
-        tvStatus.setTextColor(if (isGranted) Color.parseColor("#00FF00") else Color.parseColor("#99FFFFFF"))
-        tvStatus.typeface = if (isGranted) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-        
+        tvStatus.setTextColor(if (isGranted) grantedColor else mutedColor)
+        tvStatus.typeface = Typeface.create("sans-serif-medium", if (isGranted) Typeface.BOLD else Typeface.NORMAL)
+
         val isAutomationPossible = AutomationManager.isAutomationPossible()
         tvAutoStatus.text = if (isAutomationPossible) {
             when {
@@ -412,14 +381,13 @@ class SecureSettingsDialog : BottomSheetDialogFragment() {
         } else {
             "Engine: Service Not Running"
         }
-        tvAutoStatus.setTextColor(if (isAutomationPossible) Color.parseColor("#00FF00") else Color.parseColor("#B3FFFFFF"))
-        tvAutoStatus.typeface = if (isAutomationPossible) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-        
+        tvAutoStatus.setTextColor(if (isAutomationPossible) grantedColor else mutedColor)
+        tvAutoStatus.typeface = Typeface.create("sans-serif-medium", if (isAutomationPossible) Typeface.BOLD else Typeface.NORMAL)
+
         if (isAutomationPossible) {
             onPermissionGranted?.invoke()
         }
-        
-        // Notify background service to re-evaluate engine status
+
         applyOnly()
     }
 
@@ -429,24 +397,6 @@ class SecureSettingsDialog : BottomSheetDialogFragment() {
                 action = FloatingPanelService.ACTION_REFRESH
             }
             requireContext().startService(intent)
-        } catch (e: Exception) {}
-    }
-
-    override fun onCreateDialog(savedInstanceState: Bundle?): android.app.Dialog {
-        val dialog = super.onCreateDialog(savedInstanceState) as BottomSheetDialog
-        dialog.setOnShowListener {
-            val bottomSheet = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)   
-            bottomSheet?.background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                val density = resources.displayMetrics.density
-                cornerRadii = floatArrayOf(
-                    24 * density, 24 * density,
-                    24 * density, 24 * density,
-                    0f, 0f, 0f, 0f
-                )
-                setColor(Color.parseColor("#1F2732"))
-            }
-        }
-        return dialog
+        } catch (_: Exception) {}
     }
 }

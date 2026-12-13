@@ -4,6 +4,7 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Rect
+import android.os.Build
 import android.os.Bundle
 import android.transition.ChangeBounds
 import android.transition.Fade
@@ -108,6 +109,10 @@ class AppearanceSettingsActivity : AppCompatActivity() {
             else -> getString(R.string.theme_follow_system)
         }
 
+        val supportsDynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+        binding.layoutDynamicColor.visibility = if (supportsDynamic) View.VISIBLE else View.GONE
+        binding.featureDynamicColor.setCheckedSilently(panelPrefs.dynamicColorEnabled)
+
         binding.layoutUIStyle.trailingText = when (panelPrefs.uiTheme) {
             PanelPreferences.THEME_HYPEROS -> getString(R.string.theme_hyperos)
             PanelPreferences.THEME_REALME -> getString(R.string.theme_realme)
@@ -201,54 +206,48 @@ class AppearanceSettingsActivity : AppCompatActivity() {
     private fun setupListeners() {
         // Card 1: Theme & Glass
         binding.featureThemeMode.setOnClickListener {
-            val options = arrayOf(getString(R.string.theme_follow_system), "Light", "Dark")
-            val values = arrayOf(
-                PanelPreferences.MODE_SYSTEM,
-                PanelPreferences.MODE_LIGHT,
-                PanelPreferences.MODE_DARK
-            )
-            val selectedIndex = values.indexOf(panelPrefs.themeMode).let { if (it == -1) 0 else it }
+            showSelectionSheet(
+                title = getString(R.string.app_theme),
+                headerIconRes = R.drawable.ic_row_palette,
+                options = listOf(
+                    SelectionOption(PanelPreferences.MODE_SYSTEM, getString(R.string.theme_follow_system), "Matches your Android system Dark/Light mode"),
+                    SelectionOption(PanelPreferences.MODE_LIGHT, "Light", "Clean bright interface"),
+                    SelectionOption(PanelPreferences.MODE_DARK, "Dark", "Deep neutral Obsidian surfaces")
+                ),
+                selectedValue = panelPrefs.themeMode
+            ) { selected ->
+                panelPrefs.themeMode = selected.value
+                binding.featureThemeMode.trailingText = selected.title
+                applyAppTheme(this)
+            }
+        }
 
-            MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.app_theme)
-                .setSingleChoiceItems(options, selectedIndex) { dialog, which ->
-                    panelPrefs.themeMode = values[which]
-                    binding.featureThemeMode.trailingText = options[which]
-                    applyAppTheme(this)
-                    dialog.dismiss()
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
+        binding.featureDynamicColor.setOnCheckedChangeListener { isChecked ->
+            if (panelPrefs.dynamicColorEnabled != isChecked) {
+                panelPrefs.dynamicColorEnabled = isChecked
+                recreate()
+            }
         }
 
         binding.layoutUIStyle.setOnClickListener {
-            val options = arrayOf(
-                getString(R.string.theme_origin),
-                getString(R.string.theme_hyperos),
-                getString(R.string.theme_realme),
-                getString(R.string.theme_rich)
-            )
-            val values = arrayOf(
-                PanelPreferences.THEME_ORIGIN,
-                PanelPreferences.THEME_HYPEROS,
-                PanelPreferences.THEME_REALME,
-                PanelPreferences.THEME_RICH
-            )
-            val selectedIndex = values.indexOf(panelPrefs.uiTheme).let { if (it == -1) 0 else it }
-
-            MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.ui_style_theme)
-                .setSingleChoiceItems(options, selectedIndex) { dialog, which ->
-                    panelPrefs.uiTheme = values[which]
-                    if (panelPrefs.useCustomPanelBg) {
-                        panelPrefs.useCustomPanelBg = false
-                    }
-                    loadCurrentSettings()
-                    applyAndRefreshPreview()
-                    dialog.dismiss()
+            showSelectionSheet(
+                title = getString(R.string.ui_style_theme),
+                headerIconRes = R.drawable.ic_row_palette,
+                options = listOf(
+                    SelectionOption(PanelPreferences.THEME_ORIGIN, getString(R.string.theme_origin), "Opaque sleek dark rounded card style"),
+                    SelectionOption(PanelPreferences.THEME_HYPEROS, getString(R.string.theme_hyperos), "Frosted glass panel with crisp borders"),
+                    SelectionOption(PanelPreferences.THEME_REALME, getString(R.string.theme_realme), "Compact floating dock with subtle surface tint"),
+                    SelectionOption(PanelPreferences.THEME_RICH, getString(R.string.theme_rich), "Card-rich layout with quick media & system controls")
+                ),
+                selectedValue = panelPrefs.uiTheme
+            ) { selected ->
+                panelPrefs.uiTheme = selected.value
+                if (panelPrefs.useCustomPanelBg) {
+                    panelPrefs.useCustomPanelBg = false
                 }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
+                loadCurrentSettings()
+                applyAndRefreshPreview()
+            }
         }
 
         binding.featureBlur.setOnCheckedChangeListener { isChecked ->
@@ -382,32 +381,22 @@ class AppearanceSettingsActivity : AppCompatActivity() {
         }
 
         binding.featureIconShape.setOnClickListener {
-            val options = arrayOf(
-                getString(R.string.icon_pack_default),
-                getString(R.string.shape_circle),
-                getString(R.string.shape_square),
-                getString(R.string.shape_rounded),
-                getString(R.string.shape_squircle)
-            )
-            val values = arrayOf(
-                PanelPreferences.SHAPE_SYSTEM,
-                PanelPreferences.SHAPE_CIRCLE,
-                PanelPreferences.SHAPE_SQUARE,
-                PanelPreferences.SHAPE_ROUNDED,
-                PanelPreferences.SHAPE_SQUIRCLE
-            )
-            val selectedIndex = values.indexOf(panelPrefs.iconShape).let { if (it == -1) 0 else it }
-
-            MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.icon_shape)
-                .setSingleChoiceItems(options, selectedIndex) { dialog, which ->
-                    panelPrefs.iconShape = values[which]
-                    binding.featureIconShape.trailingText = options[which]
-                    applyAndRefreshPreview()
-                    dialog.dismiss()
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
+            showSelectionSheet(
+                title = getString(R.string.icon_shape),
+                headerIconRes = R.drawable.ic_row_shape,
+                options = listOf(
+                    SelectionOption(PanelPreferences.SHAPE_SYSTEM, getString(R.string.icon_pack_default), "Follows device launcher or icon pack mask"),
+                    SelectionOption(PanelPreferences.SHAPE_CIRCLE, getString(R.string.shape_circle), "Uniform circular icon containers"),
+                    SelectionOption(PanelPreferences.SHAPE_SQUARE, getString(R.string.shape_square), "Sharp minimal square corners"),
+                    SelectionOption(PanelPreferences.SHAPE_ROUNDED, getString(R.string.shape_rounded), "Balanced medium rounded corners"),
+                    SelectionOption(PanelPreferences.SHAPE_SQUIRCLE, getString(R.string.shape_squircle), "Smooth continuous superellipse corners")
+                ),
+                selectedValue = panelPrefs.iconShape
+            ) { selected ->
+                panelPrefs.iconShape = selected.value
+                binding.featureIconShape.trailingText = selected.title
+                applyAndRefreshPreview()
+            }
         }
 
         binding.featureIconScale.setOnSliderChangeListener { value, fromUser ->
@@ -463,40 +452,35 @@ class AppearanceSettingsActivity : AppCompatActivity() {
 
         // Card 3: Panel Layout
         binding.featureColumns.setOnClickListener {
-            val options = arrayOf(getString(R.string.columns_1), getString(R.string.columns_2))
-            val currentSelectedIndex = (panelPrefs.panelColumns - 1).coerceIn(0, 1)
-            var newlySelectedIndex = currentSelectedIndex
-
-            MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.panel_columns)
-                .setSingleChoiceItems(options, currentSelectedIndex) { _, which ->
-                    newlySelectedIndex = which
-                }
-                .setPositiveButton(R.string.btn_apply) { _, _ ->
-                    val columns = newlySelectedIndex + 1
-                    panelPrefs.panelColumns = columns
-                    binding.featureColumns.trailingText = options[newlySelectedIndex]
-                    applyOnly()
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
+            showSelectionSheet(
+                title = getString(R.string.panel_columns),
+                headerIconRes = R.drawable.ic_row_grid,
+                options = listOf(
+                    SelectionOption(1, getString(R.string.columns_1), "Slim vertical dock of pinned shortcuts"),
+                    SelectionOption(2, getString(R.string.columns_2), "Dual-column grid for more pinned apps")
+                ),
+                selectedValue = panelPrefs.panelColumns
+            ) { selected ->
+                panelPrefs.panelColumns = selected.value
+                binding.featureColumns.trailingText = selected.title
+                applyOnly()
+            }
         }
 
         binding.featurePickerColumns.setOnClickListener {
-            val options = arrayOf("2 Columns", "3 Columns (Default)")
-            val values = arrayOf(2, 3)
-            val currentIdx = values.indexOf(panelPrefs.pickerColumns).coerceAtLeast(0)
-
-            MaterialAlertDialogBuilder(this)
-                .setTitle("All Apps Drawer Columns")
-                .setSingleChoiceItems(options, currentIdx) { dialog, which ->
-                    panelPrefs.pickerColumns = values[which]
-                    binding.featurePickerColumns.trailingText = options[which]
-                    applyOnly()
-                    dialog.dismiss()
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
+            showSelectionSheet(
+                title = "All Apps Drawer Columns",
+                headerIconRes = R.drawable.ic_row_grid,
+                options = listOf(
+                    SelectionOption(2, "2 Columns", "Larger icons with spacious labels"),
+                    SelectionOption(3, "3 Columns (Default)", "Compact grid showing more apps at once")
+                ),
+                selectedValue = panelPrefs.pickerColumns
+            ) { selected ->
+                panelPrefs.pickerColumns = selected.value
+                binding.featurePickerColumns.trailingText = selected.title
+                applyOnly()
+            }
         }
 
         binding.featureShowRecommended.setOnCheckedChangeListener { isChecked ->

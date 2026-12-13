@@ -144,6 +144,24 @@
                         app:rowTitle="@string/app_theme"
                         app:rowTrailingText="@string/theme_follow_system" />
 
+                    <LinearLayout
+                        android:id="@+id/layoutDynamicColor"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <View style="@style/App_SettingsDivider" />
+
+                        <com.imi.smartedge.sidebar.panel.SettingsSwitchRow
+                            android:id="@+id/feature_dynamic_color"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            app:rowIcon="@drawable/ic_row_palette"
+                            app:rowSummary="@string/feature_dynamic_color_desc"
+                            app:rowTitle="@string/feature_dynamic_color_title" />
+                    </LinearLayout>
+
                     <View style="@style/App_SettingsDivider" />
 
                     <com.imi.smartedge.sidebar.panel.SettingsActionRow

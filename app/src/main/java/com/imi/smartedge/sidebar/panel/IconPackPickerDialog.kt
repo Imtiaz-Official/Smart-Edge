@@ -1,11 +1,13 @@
 package com.imi.smartedge.sidebar.panel
 
+import android.app.Dialog
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
+import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -14,12 +16,18 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.appcompat.app.AppCompatDialog
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
+import androidx.core.view.isVisible
+import androidx.fragment.app.DialogFragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.google.android.material.card.MaterialCardView
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 
-class IconPackPickerDialog : BottomSheetDialogFragment() {
+class IconPackPickerDialog : DialogFragment() {
 
     private lateinit var panelPrefs: PanelPreferences
     private lateinit var iconPackManager: IconPackManager
@@ -27,7 +35,7 @@ class IconPackPickerDialog : BottomSheetDialogFragment() {
 
     companion object {
         const val TAG = "IconPackPickerDialog"
-        
+
         fun show(context: Context, onSelected: () -> Unit) {
             val dialog = IconPackPickerDialog()
             dialog.onSelected = onSelected
@@ -35,6 +43,14 @@ class IconPackPickerDialog : BottomSheetDialogFragment() {
                 dialog.show(it.supportFragmentManager, TAG)
             }
         }
+    }
+
+    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        val ctx = requireContext()
+        val dialog = AppCompatDialog(ctx, R.style.SidePanel_CenteredModalWindow)
+        dialog.configureCenteredWindow()
+        dialog.setCanceledOnTouchOutside(true)
+        return dialog
     }
 
     override fun onCreateView(
@@ -47,115 +63,63 @@ class IconPackPickerDialog : BottomSheetDialogFragment() {
         panelPrefs = PanelPreferences(ctx)
         iconPackManager = IconPackManager(ctx)
 
-        val root = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(
-                (24 * density).toInt(),
-                (12 * density).toInt(),
-                (24 * density).toInt(),
-                (28 * density).toInt()
-            )
-        }
+        val colorOnSurface = ctx.resolveM3Color(com.google.android.material.R.attr.colorOnSurface)
+        val badgeBg = ContextCompat.getColor(ctx, R.color.badge_appearance_bg)
+        val badgeFg = ContextCompat.getColor(ctx, R.color.badge_appearance_fg)
 
-        // Drag handle
-        val handle = View(ctx).apply {
-            val lp = LinearLayout.LayoutParams((40 * density).toInt(), (4 * density).toInt())
-            lp.gravity = Gravity.CENTER_HORIZONTAL
-            lp.bottomMargin = (20 * density).toInt()
-            layoutParams = lp
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = 8 * density
-                setColor(Color.parseColor("#33FFFFFF"))
-            }
-        }
-        root.addView(handle)
+        val (overlay, _, bodyHost) = ctx.createCenteredModalCard(
+            title = getString(R.string.icon_pack),
+            subtitle = panelPrefs.iconPackLabel,
+            headerIconRes = R.drawable.ic_section_appearance,
+            iconBgColor = badgeBg,
+            iconTintColor = badgeFg,
+            onClose = { dismiss() }
+        )
 
-        // Header
-        val headerRow = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = (24 * density).toInt() }
-        }
-
-        val iconBg = FrameLayout(ctx).apply {
-            val size = (48 * density).toInt()
-            layoutParams = LinearLayout.LayoutParams(size, size).apply { marginEnd = (16 * density).toInt() }
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = 14 * density
-                setColor(Color.parseColor("#1A4A9EFF"))
-            }
-        }
-        val iconView = ImageView(ctx).apply {
-            setImageResource(R.drawable.ic_section_appearance)
-            imageTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#4A9EFF"))
-            val pad = (12 * density).toInt()
-            setPadding(pad, pad, pad, pad)
-        }
-        iconBg.addView(iconView)
-        headerRow.addView(iconBg)
-
-        val titleCol = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        val tvTitle = TextView(ctx).apply {
-            text = "Select Icon Pack"
-            textSize = 20f
-            setTextColor(Color.WHITE)
-            typeface = Typeface.DEFAULT_BOLD
-        }
-        val tvStatus = TextView(ctx).apply {
-            text = "Current: ${panelPrefs.iconPackLabel}"
-            textSize = 12f
-            setTextColor(Color.parseColor("#99FFFFFF"))
-        }
-        titleCol.addView(tvTitle)
-        titleCol.addView(tvStatus)
-        headerRow.addView(titleCol)
-        root.addView(headerRow)
-
-        // Search Bar
-        val searchContainer = com.google.android.material.textfield.TextInputLayout(ctx).apply {
-            boxBackgroundMode = com.google.android.material.textfield.TextInputLayout.BOX_BACKGROUND_OUTLINE
+        val searchContainer = TextInputLayout(
+            ctx,
+            null,
+            com.google.android.material.R.attr.textInputOutlinedStyle
+        ).apply {
+            endIconMode = TextInputLayout.END_ICON_CLEAR_TEXT
+            boxBackgroundColor = ctx.resolveModalPalette().wellBg
             setBoxCornerRadii(14 * density, 14 * density, 14 * density, 14 * density)
-            hint = "Search icon packs..."
-            setPadding(0, 0, 0, (16 * density).toInt())
+            hint = getString(R.string.hint_search_apps)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            )
+            ).apply { bottomMargin = (10 * density).toInt() }
         }
-        val etSearch = com.google.android.material.textfield.TextInputEditText(ctx).apply {
+        val etSearch = TextInputEditText(searchContainer.context).apply {
             setSingleLine()
-            setTextColor(Color.WHITE)
-            textSize = 14f
+            setTextColor(colorOnSurface)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
         }
         searchContainer.addView(etSearch)
-        root.addView(searchContainer)
+        bodyHost.addView(searchContainer)
 
-        // List
+        val allPacks = mutableListOf<IconPackInfo>()
+        allPacks.add(IconPackInfo("none", getString(R.string.icon_pack_default), ctx.getDrawable(android.R.drawable.sym_def_app_icon)!!))
+        allPacks.addAll(iconPackManager.getInstalledIconPacks())
+
+        val listHeight = if (allPacks.size <= 4) {
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        } else {
+            (resources.displayMetrics.heightPixels * 0.44f).toInt()
+        }
         val rv = RecyclerView(ctx).apply {
             id = View.generateViewId()
             layoutManager = LinearLayoutManager(ctx)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                (450 * density).toInt()
+                listHeight
             )
         }
-        
-        val allPacks = mutableListOf<IconPackInfo>()
-        allPacks.add(IconPackInfo("none", "System Default", ctx.getDrawable(android.R.drawable.sym_def_app_icon)!!))
-        allPacks.addAll(iconPackManager.getInstalledIconPacks())
 
         val adapter = PackAdapter(allPacks) { item ->
             panelPrefs.selectedIconPack = item.packageName
             panelPrefs.iconPackLabel = item.label
-            
+
             val intent = Intent(ctx, FloatingPanelService::class.java).apply {
                 action = FloatingPanelService.ACTION_REFRESH
             }
@@ -168,7 +132,7 @@ class IconPackPickerDialog : BottomSheetDialogFragment() {
             dismiss()
         }
         rv.adapter = adapter
-        root.addView(rv)
+        bodyHost.addView(rv)
 
         etSearch.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -178,25 +142,7 @@ class IconPackPickerDialog : BottomSheetDialogFragment() {
             override fun afterTextChanged(s: android.text.Editable?) {}
         })
 
-        return root
-    }
-
-    override fun onCreateDialog(savedInstanceState: Bundle?): android.app.Dialog {
-        val dialog = super.onCreateDialog(savedInstanceState) as BottomSheetDialog
-        dialog.setOnShowListener {
-            val bottomSheet = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
-            bottomSheet?.background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                val density = resources.displayMetrics.density
-                cornerRadii = floatArrayOf(
-                    28 * density, 28 * density,
-                    28 * density, 28 * density,
-                    0f, 0f, 0f, 0f
-                )
-                setColor(Color.parseColor("#1F2732"))
-            }
-        }
-        return dialog
+        return overlay
     }
 
     inner class PackAdapter(
@@ -208,48 +154,49 @@ class IconPackPickerDialog : BottomSheetDialogFragment() {
 
         fun filter(query: String) {
             displayItems = if (query.isEmpty()) allItems
-            else allItems.filter { it.label.contains(query, ignoreCase = true) || it.packageName.contains(query, ignoreCase = true) }
+            else allItems.filter {
+                it.label.contains(query, ignoreCase = true) ||
+                    it.packageName.contains(query, ignoreCase = true)
+            }
             notifyDataSetChanged()
         }
 
-        inner class VH(v: View) : RecyclerView.ViewHolder(v) {
-            val icon: ImageView = v.findViewById(android.R.id.icon)
-            val name: TextView = v.findViewById(android.R.id.text1)
-            val pkg: TextView = v.findViewById(android.R.id.text2)
-            val radio: android.widget.RadioButton = v.findViewById(android.R.id.checkbox)
-        }
+        inner class VH(
+            val card: MaterialCardView,
+            val row: LinearLayout,
+            val icon: ImageView,
+            val name: TextView,
+            val pkg: TextView,
+            val checkBadge: FrameLayout
+        ) : RecyclerView.ViewHolder(card)
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
             val ctx = parent.context
             val density = ctx.resources.displayMetrics.density
-            val row = LinearLayout(ctx).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding((16 * density).toInt(), (14 * density).toInt(), (16 * density).toInt(), (14 * density).toInt())
+            val colorOnPrimary = ctx.resolveM3Color(com.google.android.material.R.attr.colorOnPrimary)
+            val colorOnSurface = ctx.resolveM3Color(com.google.android.material.R.attr.colorOnSurface)
+            val colorOnSurfaceVariant = ctx.resolveM3Color(com.google.android.material.R.attr.colorOnSurfaceVariant)
+            val colorPrimary = ctx.resolveM3Color(com.google.android.material.R.attr.colorPrimary)
+
+            val card = MaterialCardView(ctx).apply {
                 layoutParams = RecyclerView.LayoutParams(
                     RecyclerView.LayoutParams.MATCH_PARENT,
                     RecyclerView.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    bottomMargin = (4 * density).toInt()
-                }
-                
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.RECTANGLE
-                    cornerRadius = 16 * density
-                    setColor(Color.TRANSPARENT)
-                }
+                ).apply { bottomMargin = (8 * density).toInt() }
+                radius = 16 * density
+                cardElevation = 0f
+                setContentPadding(0, 0, 0, 0)
+            }
 
-                val outValue = android.util.TypedValue()
-                ctx.theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)
-                foreground = ctx.getDrawable(outValue.resourceId)
-                isClickable = true
-                isFocusable = true
+            val row = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding((12 * density).toInt(), (10 * density).toInt(), (14 * density).toInt(), (10 * density).toInt())
             }
 
             val iconView = ImageView(ctx).apply {
-                id = android.R.id.icon
-                val size = (42 * density).toInt()
-                layoutParams = LinearLayout.LayoutParams(size, size).apply { marginEnd = (16 * density).toInt() }
+                val size = (38 * density).toInt()
+                layoutParams = LinearLayout.LayoutParams(size, size).apply { marginEnd = (12 * density).toInt() }
             }
             row.addView(iconView)
 
@@ -258,55 +205,57 @@ class IconPackPickerDialog : BottomSheetDialogFragment() {
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
             val tvName = TextView(ctx).apply {
-                id = android.R.id.text1
-                textSize = 15f
-                setTextColor(Color.WHITE)
-                typeface = Typeface.DEFAULT_BOLD
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                setTextColor(colorOnSurface)
+                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             }
             val tvPkg = TextView(ctx).apply {
-                id = android.R.id.text2
-                textSize = 11f
-                setTextColor(Color.parseColor("#99FFFFFF"))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                setTextColor(colorOnSurfaceVariant)
             }
             textCol.addView(tvName)
             textCol.addView(tvPkg)
             row.addView(textCol)
 
-            val rb = android.widget.RadioButton(ctx).apply {
-                id = android.R.id.checkbox
-                isClickable = false
-                isFocusable = false
-                buttonTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#4A9EFF"))
+            val checkBadge = FrameLayout(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams((22 * density).toInt(), (22 * density).toInt()).apply {
+                    marginStart = (10 * density).toInt()
+                }
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(colorPrimary)
+                }
+                addView(ImageView(ctx).apply {
+                    layoutParams = FrameLayout.LayoutParams((14 * density).toInt(), (14 * density).toInt(), Gravity.CENTER)
+                    setImageResource(R.drawable.ic_check)
+                    imageTintList = ColorStateList.valueOf(colorOnPrimary)
+                })
             }
-            row.addView(rb)
+            row.addView(checkBadge)
+            card.addView(row)
 
-            return VH(row)
+            return VH(card, row, iconView, tvName, tvPkg, checkBadge)
         }
 
         override fun onBindViewHolder(holder: VH, position: Int) {
+            val ctx = holder.itemView.context
+            val density = ctx.resources.displayMetrics.density
             val item = displayItems[position]
             val isSelected = item.packageName == panelPrefs.selectedIconPack
-            val density = holder.itemView.context.resources.displayMetrics.density
+
+            val palette = ctx.resolveModalPalette()
 
             holder.icon.setImageDrawable(item.icon)
             holder.name.text = item.label
             holder.pkg.text = if (item.packageName == "none") "Default app icons" else item.packageName
-            holder.radio.isChecked = isSelected
+            holder.checkBadge.isVisible = isSelected
 
-            // Highlight background for selected item
-            (holder.itemView.background as? GradientDrawable)?.apply {
-                if (isSelected) {
-                    setColor(Color.parseColor("#1A4A9EFF"))
-                    setStroke((1 * density).toInt(), Color.parseColor("#334A9EFF"))
-                } else {
-                    setColor(Color.TRANSPARENT)
-                    setStroke(0, Color.TRANSPARENT)
-                }
-            }
+            holder.card.setCardBackgroundColor(if (isSelected) palette.selectedBg else palette.optionBg)
+            holder.card.strokeWidth = ((if (isSelected) 1.25f else 1f) * density).toInt()
+            holder.card.strokeColor = if (isSelected) palette.selectedStroke else palette.optionStroke
+            holder.row.background = null
 
-            holder.itemView.setOnClickListener {
-                onSelect(item)
-            }
+            holder.card.setOnClickListener { onSelect(item) }
         }
 
         override fun getItemCount() = displayItems.size

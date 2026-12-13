@@ -282,19 +282,25 @@ class InteractionSettingsActivity : AppCompatActivity() {
         }
 
         binding.layoutTapGestures.setOnClickListener {
-            val mainOptions = arrayOf("Single Tap Action", "Double Tap Action", "Triple Tap Action", "Long Press Action")
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.tap_gestures)
-                .setItems(mainOptions) { _, which ->
-                    when (which) {
-                        0 -> showActionPicker("Single Tap", panelPrefs.tapAction) { panelPrefs.tapAction = it }
-                        1 -> showActionPicker("Double Tap", panelPrefs.doubleTapAction) { panelPrefs.doubleTapAction = it }
-                        2 -> showActionPicker("Triple Tap", panelPrefs.tripleTapAction) { panelPrefs.tripleTapAction = it }
-                        3 -> showActionPicker("Long Press", panelPrefs.longPressAction) { panelPrefs.longPressAction = it }
-                    }
+            showSelectionSheet(
+                title = getString(R.string.tap_gestures),
+                subtitle = "Choose which pill gesture to customize",
+                headerIconRes = R.drawable.ic_row_gesture,
+                showSelectionCheck = false,
+                options = listOf(
+                    SelectionOption(0, "Single Tap Action", actionLabel(panelPrefs.tapAction)),
+                    SelectionOption(1, "Double Tap Action", actionLabel(panelPrefs.doubleTapAction)),
+                    SelectionOption(2, "Triple Tap Action", actionLabel(panelPrefs.tripleTapAction)),
+                    SelectionOption(3, "Long Press Action", actionLabel(panelPrefs.longPressAction))
+                )
+            ) { selected ->
+                when (selected.value) {
+                    0 -> showActionPicker("Single Tap", panelPrefs.tapAction) { panelPrefs.tapAction = it }
+                    1 -> showActionPicker("Double Tap", panelPrefs.doubleTapAction) { panelPrefs.doubleTapAction = it }
+                    2 -> showActionPicker("Triple Tap", panelPrefs.tripleTapAction) { panelPrefs.tripleTapAction = it }
+                    3 -> showActionPicker("Long Press", panelPrefs.longPressAction) { panelPrefs.longPressAction = it }
                 }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
+            }
         }
 
         binding.featureHaptic.setOnCheckedChangeListener { isChecked ->
@@ -305,20 +311,20 @@ class InteractionSettingsActivity : AppCompatActivity() {
         }
 
         binding.featureHapticIntensity.setOnClickListener {
-            val options = arrayOf("Light (Tick)", "Medium (Click)", "Strong (Heavy Click)")
-            val values = intArrayOf(PanelPreferences.HAPTIC_LIGHT, PanelPreferences.HAPTIC_MEDIUM, PanelPreferences.HAPTIC_STRONG)
-            val selectedIndex = values.indexOf(panelPrefs.hapticIntensity).coerceAtLeast(0)
-
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle("Haptic Intensity")
-                .setSingleChoiceItems(options, selectedIndex) { dialog, which ->
-                    panelPrefs.hapticIntensity = values[which]
-                    binding.featureHapticIntensity.trailingText = options[which]
-                    ActionDispatcher.vibrateHaptic(this, panelPrefs)
-                    dialog.dismiss()
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
+            showSelectionSheet(
+                title = "Haptic Intensity",
+                headerIconRes = R.drawable.ic_row_vibration,
+                options = listOf(
+                    SelectionOption(PanelPreferences.HAPTIC_LIGHT, "Light (Tick)", "Subtle tactile tick feedback"),
+                    SelectionOption(PanelPreferences.HAPTIC_MEDIUM, "Medium (Click)", "Balanced crisp vibration pulse"),
+                    SelectionOption(PanelPreferences.HAPTIC_STRONG, "Strong (Heavy Click)", "Firm mechanical click feedback")
+                ),
+                selectedValue = panelPrefs.hapticIntensity
+            ) { selected ->
+                panelPrefs.hapticIntensity = selected.value
+                binding.featureHapticIntensity.trailingText = selected.title
+                ActionDispatcher.vibrateHaptic(this, panelPrefs)
+            }
         }
 
         binding.featureSlideBrightness.setOnCheckedChangeListener { isChecked ->
@@ -361,19 +367,25 @@ class InteractionSettingsActivity : AppCompatActivity() {
         }
 
         binding.layoutNotchTapGestures.setOnClickListener {
-            val mainOptions = arrayOf("Single Tap Action", "Double Tap Action", "Triple Tap Action", "Long Press Action")
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.notch_tap_gestures)
-                .setItems(mainOptions) { _, which ->
-                    when (which) {
-                        0 -> showActionPicker("Notch Single Tap", panelPrefs.notchTapAction) { panelPrefs.notchTapAction = it }
-                        1 -> showActionPicker("Notch Double Tap", panelPrefs.notchDoubleTapAction) { panelPrefs.notchDoubleTapAction = it }
-                        2 -> showActionPicker("Notch Triple Tap", panelPrefs.notchTripleTapAction) { panelPrefs.notchTripleTapAction = it }
-                        3 -> showActionPicker("Notch Long Press", panelPrefs.notchLongPressAction) { panelPrefs.notchLongPressAction = it }
-                    }
+            showSelectionSheet(
+                title = getString(R.string.notch_tap_gestures),
+                subtitle = "Assign actions to camera cutout taps",
+                headerIconRes = R.drawable.ic_row_gesture,
+                showSelectionCheck = false,
+                options = listOf(
+                    SelectionOption(0, "Single Tap Action", actionLabel(panelPrefs.notchTapAction)),
+                    SelectionOption(1, "Double Tap Action", actionLabel(panelPrefs.notchDoubleTapAction)),
+                    SelectionOption(2, "Triple Tap Action", actionLabel(panelPrefs.notchTripleTapAction)),
+                    SelectionOption(3, "Long Press Action", actionLabel(panelPrefs.notchLongPressAction))
+                )
+            ) { selected ->
+                when (selected.value) {
+                    0 -> showActionPicker("Notch Single Tap", panelPrefs.notchTapAction) { panelPrefs.notchTapAction = it }
+                    1 -> showActionPicker("Notch Double Tap", panelPrefs.notchDoubleTapAction) { panelPrefs.notchDoubleTapAction = it }
+                    2 -> showActionPicker("Notch Triple Tap", panelPrefs.notchTripleTapAction) { panelPrefs.notchTripleTapAction = it }
+                    3 -> showActionPicker("Notch Long Press", panelPrefs.notchLongPressAction) { panelPrefs.notchLongPressAction = it }
                 }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
+            }
         }
 
         // 2. MULTITASKING & WINDOWING
@@ -390,69 +402,35 @@ class InteractionSettingsActivity : AppCompatActivity() {
         }
 
         binding.layoutFreeformSize.setOnClickListener {
-            val options = arrayOf(
-                getString(R.string.freeform_size_standard),
-                getString(R.string.freeform_size_portrait),
-                getString(R.string.freeform_size_maximized)
-            )
-            val values = arrayOf(
-                PanelPreferences.FREEFORM_MODE_STANDARD,
-                PanelPreferences.FREEFORM_MODE_PORTRAIT,
-                PanelPreferences.FREEFORM_MODE_MAXIMIZED
-            )
-            val currentIdx = values.indexOf(panelPrefs.freeformWindowMode).coerceAtLeast(0)
-
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.dialog_freeform_window_size)
-                .setSingleChoiceItems(options, currentIdx) { dialog, which ->
-                    panelPrefs.freeformWindowMode = values[which]
-                    binding.layoutFreeformSize.trailingText = options[which]
-                    dialog.dismiss()
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
+            showSelectionSheet(
+                title = getString(R.string.dialog_freeform_window_size),
+                headerIconRes = R.drawable.ic_row_split,
+                options = listOf(
+                    SelectionOption(PanelPreferences.FREEFORM_MODE_STANDARD, getString(R.string.freeform_size_standard), "Centered 80% floating window"),
+                    SelectionOption(PanelPreferences.FREEFORM_MODE_PORTRAIT, getString(R.string.freeform_size_portrait), "Tall narrow phone-proportioned window"),
+                    SelectionOption(PanelPreferences.FREEFORM_MODE_MAXIMIZED, getString(R.string.freeform_size_maximized), "Full available screen bounds")
+                ),
+                selectedValue = panelPrefs.freeformWindowMode
+            ) { selected ->
+                panelPrefs.freeformWindowMode = selected.value
+                binding.layoutFreeformSize.trailingText = selected.title
+            }
         }
 
         binding.layoutCustomWindowingMode.setOnClickListener {
-            val input = com.google.android.material.textfield.TextInputEditText(this).apply {
-                inputType = android.text.InputType.TYPE_CLASS_NUMBER
-                setText(panelPrefs.freeformWindowingModeInt.toString())
-                setSelection(text?.length ?: 0)
+            showNumberInputSheet(
+                title = getString(R.string.dialog_custom_windowing_mode),
+                subtitle = "Override OEM freeform launch flag",
+                hint = "Enter Windowing Mode ID",
+                initialValue = panelPrefs.freeformWindowingModeInt.toString(),
+                helperNote = "Common OEM Windowing IDs:\n• Nothing OS: 102\n• Xiaomi / HyperOS: 12\n• iQOO / OriginOS / Vivo: 100\n• Realme / Oppo / OnePlus: 100\n• AOSP Default: 5"
+            ) { parsed ->
+                val newVal = parsed ?: 5
+                panelPrefs.freeformWindowingModeInt = newVal
+                binding.layoutCustomWindowingMode.trailingText =
+                    "$newVal ${if (newVal == 5) "(Standard)" else ""}"
+                applyOnly()
             }
-            val inputLayout = com.google.android.material.textfield.TextInputLayout(this).apply {
-                boxBackgroundMode = com.google.android.material.textfield.TextInputLayout.BOX_BACKGROUND_OUTLINE
-                setBoxCornerRadii(12f, 12f, 12f, 12f)
-                hint = "Enter Windowing Mode ID"
-                addView(input)
-            }
-
-            val hintText = android.widget.TextView(this).apply {
-                text = "Common OEM Windowing IDs:\n• Nothing OS: 102\n• Xiaomi / HyperOS: 12\n• iQOO / OriginOS / Vivo: 100\n• Realme / Oppo / OnePlus: 100\n• AOSP Default: 5"
-                textSize = 12f
-                alpha = 0.7f
-                setPadding(0, (12 * resources.displayMetrics.density).toInt(), 0, 0)
-            }
-
-            val container = android.widget.LinearLayout(this).apply {
-                orientation = android.widget.LinearLayout.VERTICAL
-                val pad = (24 * resources.displayMetrics.density).toInt()
-                setPadding(pad, pad / 2, pad, pad / 2)
-                addView(inputLayout)
-                addView(hintText)
-            }
-
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.dialog_custom_windowing_mode)
-                .setView(container)
-                .setPositiveButton(R.string.btn_save) { _, _ ->
-                    val newVal = input.text.toString().toIntOrNull() ?: 5
-                    panelPrefs.freeformWindowingModeInt = newVal
-                    binding.layoutCustomWindowingMode.trailingText =
-                        "$newVal ${if (newVal == 5) "(Standard)" else ""}"
-                    applyOnly()
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
         }
 
         binding.layoutFreeformUseShell.setOnCheckedChangeListener { isChecked ->
@@ -509,25 +487,21 @@ class InteractionSettingsActivity : AppCompatActivity() {
 
         // 4. SYSTEM BEHAVIOR
         binding.featureAutoClose.setOnClickListener {
-            val options = arrayOf(
-                getString(R.string.auto_close_never),
-                getString(R.string.auto_close_3s),
-                getString(R.string.auto_close_5s),
-                getString(R.string.auto_close_10s)
-            )
-            val values = arrayOf(0, 3, 5, 10)
-            val currentIdx = values.indexOf(panelPrefs.autoCloseTimeout).coerceAtLeast(0)
-
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.appearance_auto_close)
-                .setSingleChoiceItems(options, currentIdx) { dialog, which ->
-                    panelPrefs.autoCloseTimeout = values[which]
-                    binding.featureAutoClose.trailingText = options[which]
-                    applyOnly()
-                    dialog.dismiss()
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
+            showSelectionSheet(
+                title = getString(R.string.appearance_auto_close),
+                headerIconRes = R.drawable.ic_row_timer,
+                options = listOf(
+                    SelectionOption(0, getString(R.string.auto_close_never), "Keep sidebar open until you close it"),
+                    SelectionOption(3, getString(R.string.auto_close_3s), "Dismiss after 3 seconds idle"),
+                    SelectionOption(5, getString(R.string.auto_close_5s), "Dismiss after 5 seconds idle"),
+                    SelectionOption(10, getString(R.string.auto_close_10s), "Dismiss after 10 seconds idle")
+                ),
+                selectedValue = panelPrefs.autoCloseTimeout
+            ) { selected ->
+                panelPrefs.autoCloseTimeout = selected.value
+                binding.featureAutoClose.trailingText = selected.title
+                applyOnly()
+            }
         }
 
         binding.featureAutoStart.setOnCheckedChangeListener { isChecked ->
@@ -580,27 +554,22 @@ class InteractionSettingsActivity : AppCompatActivity() {
         }
 
         binding.featureAnimFeel.setOnClickListener {
-            val options = arrayOf(
-                getString(R.string.anim_calm),
-                getString(R.string.anim_balanced),
-                getString(R.string.anim_feel_snappy),
-                getString(R.string.anim_instant),
-                getString(R.string.anim_disabled)
-            )
-            val values = intArrayOf(200, 400, 700, 1000, 0)
-            var selectedIndex = values.indexOf(panelPrefs.animSpeed)
-            if (selectedIndex == -1) selectedIndex = 1
-
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.feature_anim_feel_label)
-                .setSingleChoiceItems(options, selectedIndex) { dialog, which ->
-                    panelPrefs.animSpeed = values[which]
-                    binding.featureAnimFeel.trailingText = options[which]
-                    applyOnly()
-                    dialog.dismiss()
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
+            showSelectionSheet(
+                title = getString(R.string.feature_anim_feel_label),
+                headerIconRes = R.drawable.ic_row_speed,
+                options = listOf(
+                    SelectionOption(200, getString(R.string.anim_calm), "Gentle relaxed spring motion"),
+                    SelectionOption(400, getString(R.string.anim_balanced), "Recommended natural physics"),
+                    SelectionOption(700, getString(R.string.anim_feel_snappy), "Crisp responsive feel"),
+                    SelectionOption(1000, getString(R.string.anim_instant), "Ultra-fast transitions"),
+                    SelectionOption(0, getString(R.string.anim_disabled), "No spring motion")
+                ),
+                selectedValue = panelPrefs.animSpeed
+            ) { selected ->
+                panelPrefs.animSpeed = selected.value
+                binding.featureAnimFeel.trailingText = selected.title
+                applyOnly()
+            }
         }
 
         binding.sbPickerGap.addOnChangeListener { _, value, fromUser ->
@@ -650,152 +619,26 @@ class InteractionSettingsActivity : AppCompatActivity() {
     }
 
     private fun showAppMultiPicker(title: String, currentSelected: List<String>, onSave: (List<String>) -> Unit) {
-        lifecycleScope.launch(Dispatchers.Main) {
-            val loadingDialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this@InteractionSettingsActivity)
-                .setTitle(R.string.loading_apps)
-                .setMessage(R.string.please_wait_apps)
-                .setCancelable(false)
-                .show()
-
-            val allApps = withContext(Dispatchers.IO) { AppRepository(this@InteractionSettingsActivity).getAllApps() }
-            loadingDialog.dismiss()
-
-            val sortedApps = allApps.sortedBy { it.appName.lowercase() }
-            val selectedPkgs = currentSelected.toMutableSet()
-
-            val density = resources.displayMetrics.density
-            val container = android.widget.LinearLayout(this@InteractionSettingsActivity).apply {
-                orientation = android.widget.LinearLayout.VERTICAL
-                setPadding((20 * density).toInt(), (10 * density).toInt(), (20 * density).toInt(), 0)
-            }
-
-            val searchBar = com.google.android.material.textfield.TextInputEditText(this@InteractionSettingsActivity).apply {
-                hint = getString(R.string.hint_search_apps)
-                setSingleLine()
-            }
-            container.addView(com.google.android.material.textfield.TextInputLayout(this@InteractionSettingsActivity).apply {
-                boxBackgroundMode = com.google.android.material.textfield.TextInputLayout.BOX_BACKGROUND_OUTLINE
-                setBoxCornerRadii(12 * density, 12 * density, 12 * density, 12 * density)
-                addView(searchBar)
-            })
-
-            val listView = android.widget.ListView(this@InteractionSettingsActivity).apply {
-                choiceMode = android.widget.ListView.CHOICE_MODE_MULTIPLE
-                layoutParams = android.widget.LinearLayout.LayoutParams(
-                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
-                    (400 * density).toInt()
-                )
-            }
-            container.addView(listView)
-
-            var displayApps = sortedApps
-            fun updateList(query: String) {
-                displayApps = if (query.isEmpty()) sortedApps
-                else sortedApps.filter { it.appName.contains(query, ignoreCase = true) }
-
-                listView.adapter = android.widget.ArrayAdapter(
-                    this@InteractionSettingsActivity,
-                    android.R.layout.simple_list_item_multiple_choice,
-                    displayApps.map { it.appName }.toTypedArray()
-                )
-
-                displayApps.forEachIndexed { index, app ->
-                    listView.setItemChecked(index, selectedPkgs.contains(app.packageName))
-                }
-            }
-
-            updateList("")
-
-            listView.setOnItemClickListener { _, _, position, _ ->
-                val pkg = displayApps[position].packageName
-                if (listView.isItemChecked(position)) selectedPkgs.add(pkg) else selectedPkgs.remove(pkg)
-            }
-
-            searchBar.addTextChangedListener(object : android.text.TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                    updateList(s.toString())
-                }
-                override fun afterTextChanged(s: android.text.Editable?) {}
-            })
-
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(this@InteractionSettingsActivity)
-                .setTitle(title)
-                .setView(container)
-                .setPositiveButton(R.string.btn_save) { _, _ -> onSave(selectedPkgs.toList()) }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
-        }
+        showAppPickerSheet(
+            lifecycleScope = lifecycleScope,
+            title = title,
+            subtitle = "Select apps to include",
+            headerIconRes = R.drawable.ic_row_apps,
+            multiSelect = true,
+            initialSelectedPackages = currentSelected,
+            onMultiSave = onSave
+        )
     }
 
     private fun showAppSinglePicker(title: String, onSelect: (String) -> Unit) {
-        lifecycleScope.launch(Dispatchers.Main) {
-            val loadingDialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this@InteractionSettingsActivity)
-                .setTitle(R.string.loading_apps)
-                .setMessage(R.string.please_wait_apps)
-                .setCancelable(false)
-                .show()
-
-            val allApps = withContext(Dispatchers.IO) { AppRepository(this@InteractionSettingsActivity).getAllApps() }
-            loadingDialog.dismiss()
-
-            val sortedApps = allApps.sortedBy { it.appName.lowercase() }
-            val density = resources.displayMetrics.density
-            val container = android.widget.LinearLayout(this@InteractionSettingsActivity).apply {
-                orientation = android.widget.LinearLayout.VERTICAL
-                setPadding((20 * density).toInt(), (10 * density).toInt(), (20 * density).toInt(), 0)
-            }
-
-            val searchBar = com.google.android.material.textfield.TextInputEditText(this@InteractionSettingsActivity).apply {
-                hint = getString(R.string.hint_search_apps)
-                setSingleLine()
-            }
-            container.addView(com.google.android.material.textfield.TextInputLayout(this@InteractionSettingsActivity).apply {
-                boxBackgroundMode = com.google.android.material.textfield.TextInputLayout.BOX_BACKGROUND_OUTLINE
-                setBoxCornerRadii(12 * density, 12 * density, 12 * density, 12 * density)
-                addView(searchBar)
-            })
-
-            val listView = android.widget.ListView(this@InteractionSettingsActivity).apply {
-                layoutParams = android.widget.LinearLayout.LayoutParams(
-                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
-                    (400 * density).toInt()
-                )
-            }
-            container.addView(listView)
-
-            var displayApps = sortedApps
-            fun updateList(query: String) {
-                displayApps = if (query.isEmpty()) sortedApps
-                else sortedApps.filter { it.appName.contains(query, ignoreCase = true) }
-                listView.adapter = android.widget.ArrayAdapter(
-                    this@InteractionSettingsActivity,
-                    android.R.layout.simple_list_item_1,
-                    displayApps.map { it.appName }.toTypedArray()
-                )
-            }
-
-            updateList("")
-
-            val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this@InteractionSettingsActivity)
-                .setTitle(title)
-                .setView(container)
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
-
-            listView.setOnItemClickListener { _, _, position, _ ->
-                onSelect(displayApps[position].packageName)
-                dialog.dismiss()
-            }
-
-            searchBar.addTextChangedListener(object : android.text.TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                    updateList(s.toString())
-                }
-                override fun afterTextChanged(s: android.text.Editable?) {}
-            })
-        }
+        showAppPickerSheet(
+            lifecycleScope = lifecycleScope,
+            title = title,
+            subtitle = "Choose one app",
+            headerIconRes = R.drawable.ic_row_apps,
+            multiSelect = false,
+            onSingleSelect = onSelect
+        )
     }
 
     private fun applyOnly() {
@@ -843,73 +686,49 @@ class InteractionSettingsActivity : AppCompatActivity() {
     }
 
     private fun showActionPicker(title: String, current: Int, onSelect: (Int) -> Unit) {
-        val options = arrayOf(
-            getString(R.string.action_none),
-            getString(R.string.action_launcher),
-            getString(R.string.action_screenshot),
-            getString(R.string.action_last_app),
-            getString(R.string.action_back),
-            getString(R.string.action_home),
-            getString(R.string.action_recents),
-            getString(R.string.action_notifications),
-            getString(R.string.action_quick_settings),
-            getString(R.string.action_lock_screen),
-            getString(R.string.action_power_menu),
-            getString(R.string.action_flashlight),
-            getString(R.string.action_camera),
-            getString(R.string.action_rotation),
-            getString(R.string.action_fav_app),
-            getString(R.string.action_move_handle),
-            "Media: Play / Pause",
-            "Media: Next Track",
-            "Media: Previous Track",
-            "Do Not Disturb (DND) Toggle"
+        val actionOptions = listOf(
+            SelectionOption(PanelPreferences.ACTION_NONE, getString(R.string.action_none)),
+            SelectionOption(PanelPreferences.ACTION_OPEN_LAUNCHER, getString(R.string.action_launcher)),
+            SelectionOption(PanelPreferences.ACTION_SCREENSHOT, getString(R.string.action_screenshot)),
+            SelectionOption(PanelPreferences.ACTION_PREVIOUS_APP, getString(R.string.action_last_app)),
+            SelectionOption(PanelPreferences.ACTION_BACK, getString(R.string.action_back)),
+            SelectionOption(PanelPreferences.ACTION_HOME, getString(R.string.action_home)),
+            SelectionOption(PanelPreferences.ACTION_RECENTS, getString(R.string.action_recents)),
+            SelectionOption(PanelPreferences.ACTION_NOTIFICATIONS, getString(R.string.action_notifications)),
+            SelectionOption(PanelPreferences.ACTION_QUICK_SETTINGS, getString(R.string.action_quick_settings)),
+            SelectionOption(PanelPreferences.ACTION_LOCK_SCREEN, getString(R.string.action_lock_screen)),
+            SelectionOption(PanelPreferences.ACTION_POWER_MENU, getString(R.string.action_power_menu)),
+            SelectionOption(PanelPreferences.ACTION_FLASHLIGHT, getString(R.string.action_flashlight)),
+            SelectionOption(PanelPreferences.ACTION_CAMERA, getString(R.string.action_camera)),
+            SelectionOption(PanelPreferences.ACTION_AUTO_ROTATION, getString(R.string.action_rotation)),
+            SelectionOption(PanelPreferences.ACTION_OPEN_FAVORITE_APP, getString(R.string.action_fav_app), "Pick a dedicated app to open"),
+            SelectionOption(PanelPreferences.ACTION_MOVE_HANDLE, getString(R.string.action_move_handle)),
+            SelectionOption(PanelPreferences.ACTION_MEDIA_PLAY_PAUSE, "Media: Play / Pause"),
+            SelectionOption(PanelPreferences.ACTION_MEDIA_NEXT, "Media: Next Track"),
+            SelectionOption(PanelPreferences.ACTION_MEDIA_PREV, "Media: Previous Track"),
+            SelectionOption(PanelPreferences.ACTION_DND_TOGGLE, "Do Not Disturb (DND) Toggle")
         )
-        val values = intArrayOf(
-            PanelPreferences.ACTION_NONE,
-            PanelPreferences.ACTION_OPEN_LAUNCHER,
-            PanelPreferences.ACTION_SCREENSHOT,
-            PanelPreferences.ACTION_PREVIOUS_APP,
-            PanelPreferences.ACTION_BACK,
-            PanelPreferences.ACTION_HOME,
-            PanelPreferences.ACTION_RECENTS,
-            PanelPreferences.ACTION_NOTIFICATIONS,
-            PanelPreferences.ACTION_QUICK_SETTINGS,
-            PanelPreferences.ACTION_LOCK_SCREEN,
-            PanelPreferences.ACTION_POWER_MENU,
-            PanelPreferences.ACTION_FLASHLIGHT,
-            PanelPreferences.ACTION_CAMERA,
-            PanelPreferences.ACTION_AUTO_ROTATION,
-            PanelPreferences.ACTION_OPEN_FAVORITE_APP,
-            PanelPreferences.ACTION_MOVE_HANDLE,
-            PanelPreferences.ACTION_MEDIA_PLAY_PAUSE,
-            PanelPreferences.ACTION_MEDIA_NEXT,
-            PanelPreferences.ACTION_MEDIA_PREV,
-            PanelPreferences.ACTION_DND_TOGGLE
-        )
-        val selectedIndex = values.indexOf(current).coerceAtLeast(0)
 
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle(title)
-            .setSingleChoiceItems(options, selectedIndex) { dialog, which ->
-                val selectedAction = values[which]
-                if (selectedAction == PanelPreferences.ACTION_OPEN_FAVORITE_APP) {
-                    dialog.dismiss()
-                    showAppSinglePicker(getString(R.string.picker_title_favorite)) { pkg ->
-                        panelPrefs.favoriteAppPackage = pkg
-                        onSelect(selectedAction)
-                        loadCurrentSettings()
-                        applyOnly()
-                    }
-                } else {
+        showSelectionSheet(
+            title = title,
+            headerIconRes = R.drawable.ic_row_gesture,
+            options = actionOptions,
+            selectedValue = current
+        ) { selected ->
+            val selectedAction = selected.value
+            if (selectedAction == PanelPreferences.ACTION_OPEN_FAVORITE_APP) {
+                showAppSinglePicker(getString(R.string.picker_title_favorite)) { pkg ->
+                    panelPrefs.favoriteAppPackage = pkg
                     onSelect(selectedAction)
                     loadCurrentSettings()
                     applyOnly()
-                    dialog.dismiss()
                 }
+            } else {
+                onSelect(selectedAction)
+                loadCurrentSettings()
+                applyOnly()
             }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+        }
     }
 
     private fun actionLabel(action: Int): String = when (action) {

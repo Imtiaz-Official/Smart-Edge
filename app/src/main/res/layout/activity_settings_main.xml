@@ -219,7 +219,7 @@
                             <com.google.android.material.card.MaterialCardView
                                 android:layout_width="48dp"
                                 android:layout_height="48dp"
-                                app:cardBackgroundColor="?attr/colorSecondaryContainer"
+                                app:cardBackgroundColor="@color/badge_appearance_bg"
                                 app:cardCornerRadius="24dp"
                                 app:cardElevation="0dp"
                                 app:contentPadding="0dp"
@@ -230,7 +230,7 @@
                                     android:layout_height="24dp"
                                     android:layout_gravity="center"
                                     android:src="@drawable/ic_section_appearance"
-                                    app:tint="?attr/colorOnSecondaryContainer" />
+                                    app:tint="@color/badge_appearance_fg" />
                             </com.google.android.material.card.MaterialCardView>
 
                             <LinearLayout
@@ -297,7 +297,7 @@
                             <com.google.android.material.card.MaterialCardView
                                 android:layout_width="48dp"
                                 android:layout_height="48dp"
-                                app:cardBackgroundColor="?attr/colorSecondaryContainer"
+                                app:cardBackgroundColor="@color/badge_interaction_bg"
                                 app:cardCornerRadius="24dp"
                                 app:cardElevation="0dp"
                                 app:contentPadding="0dp"
@@ -308,7 +308,7 @@
                                     android:layout_height="24dp"
                                     android:layout_gravity="center"
                                     android:src="@drawable/ic_section_interaction"
-                                    app:tint="?attr/colorOnSecondaryContainer" />
+                                    app:tint="@color/badge_interaction_fg" />
                             </com.google.android.material.card.MaterialCardView>
 
                             <LinearLayout
@@ -375,7 +375,7 @@
                             <com.google.android.material.card.MaterialCardView
                                 android:layout_width="48dp"
                                 android:layout_height="48dp"
-                                app:cardBackgroundColor="?attr/colorSecondaryContainer"
+                                app:cardBackgroundColor="@color/badge_handle_bg"
                                 app:cardCornerRadius="24dp"
                                 app:cardElevation="0dp"
                                 app:contentPadding="0dp"
@@ -386,7 +386,7 @@
                                     android:layout_height="24dp"
                                     android:layout_gravity="center"
                                     android:src="@drawable/ic_section_handle"
-                                    app:tint="?attr/colorOnSecondaryContainer" />
+                                    app:tint="@color/badge_handle_fg" />
                             </com.google.android.material.card.MaterialCardView>
 
                             <LinearLayout
@@ -453,7 +453,7 @@
                             <com.google.android.material.card.MaterialCardView
                                 android:layout_width="48dp"
                                 android:layout_height="48dp"
-                                app:cardBackgroundColor="?attr/colorSecondaryContainer"
+                                app:cardBackgroundColor="@color/badge_tools_bg"
                                 app:cardCornerRadius="24dp"
                                 app:cardElevation="0dp"
                                 app:contentPadding="0dp"
@@ -464,7 +464,7 @@
                                     android:layout_height="24dp"
                                     android:layout_gravity="center"
                                     android:src="@drawable/ic_section_tools"
-                                    app:tint="?attr/colorOnSecondaryContainer" />
+                                    app:tint="@color/badge_tools_fg" />
                             </com.google.android.material.card.MaterialCardView>
 
                             <LinearLayout
@@ -611,7 +611,7 @@
                             <com.google.android.material.card.MaterialCardView
                                 android:layout_width="48dp"
                                 android:layout_height="48dp"
-                                app:cardBackgroundColor="?attr/colorSecondaryContainer"
+                                app:cardBackgroundColor="@color/badge_misc_bg"
                                 app:cardCornerRadius="24dp"
                                 app:cardElevation="0dp"
                                 app:contentPadding="0dp"
@@ -622,7 +622,7 @@
                                     android:layout_height="24dp"
                                     android:layout_gravity="center"
                                     android:src="@drawable/ic_settings_advanced"
-                                    app:tint="?attr/colorOnSecondaryContainer" />
+                                    app:tint="@color/badge_misc_fg" />
                             </com.google.android.material.card.MaterialCardView>
 
                             <LinearLayout

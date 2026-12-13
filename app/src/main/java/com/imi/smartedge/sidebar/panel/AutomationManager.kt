@@ -67,7 +67,7 @@ object AutomationManager {
         if (suExists) {
             com.google.android.material.dialog.MaterialAlertDialogBuilder(context)
                 .setTitle("Root Detected")
-                .setIcon(android.R.drawable.ic_dialog_info)
+                .setIcon(R.drawable.ic_row_shizuku)
                 .setMessage("Smart Edge has detected root access. Using root for gestures is more efficient and saves battery compared to the Accessibility Service.\n\nWould you like to grant root permission now?")
                 .setPositiveButton("Grant Permission") { _, _ ->
                     requestRootPermission(onResult)

@@ -515,4 +515,6 @@
     <string name="picker_empty_pinned">No apps pinned yet</string>
     <string name="support_card_subtitle">Keep Smart Edge free &amp; open-source</string>
     <string name="support_card_cta">Donate</string>
+    <string name="feature_dynamic_color_title">Material You Colors</string>
+    <string name="feature_dynamic_color_desc">Match app accents to your wallpaper palette (Android 12+)</string>
 </resources>

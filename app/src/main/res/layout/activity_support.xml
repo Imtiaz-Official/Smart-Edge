@@ -49,7 +49,7 @@
                     <com.google.android.material.card.MaterialCardView
                         android:layout_width="64dp"
                         android:layout_height="64dp"
-                        app:cardBackgroundColor="?attr/colorPrimaryContainer"
+                        app:cardBackgroundColor="@color/support_badge_bg"
                         app:cardCornerRadius="32dp"
                         app:cardElevation="0dp"
                         app:contentPadding="0dp"
@@ -60,7 +60,7 @@
                             android:layout_height="30dp"
                             android:layout_gravity="center"
                             android:src="@drawable/ic_heart"
-                            app:tint="?attr/colorOnPrimaryContainer" />
+                            app:tint="@color/support_accent" />
                     </com.google.android.material.card.MaterialCardView>
 
                     <TextView

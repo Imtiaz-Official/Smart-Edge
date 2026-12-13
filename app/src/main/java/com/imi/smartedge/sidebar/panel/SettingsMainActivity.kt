@@ -25,6 +25,7 @@ class SettingsMainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySettingsMainBinding
     private lateinit var panelPrefs: PanelPreferences
+    private var appliedDynamicColor = false
 
     private data class SettingItem(
         val title: String,
@@ -58,6 +59,7 @@ class SettingsMainActivity : AppCompatActivity() {
         binding.toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
 
         panelPrefs = PanelPreferences(this)
+        appliedDynamicColor = panelPrefs.dynamicColorEnabled
 
         initializeSettingsList()
         setupSearch()
@@ -87,6 +89,10 @@ class SettingsMainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (panelPrefs.dynamicColorEnabled != appliedDynamicColor) {
+            recreate()
+            return
+        }
         updateCategorySummaries()
     }
 
@@ -146,6 +152,7 @@ class SettingsMainActivity : AppCompatActivity() {
             "uk" -> "Українська"
             "bn" -> "বাংলা"
             "hi" -> "हिन्दी"
+            "id", "in" -> "Bahasa Indonesia"
             else -> "English"
         }
         binding.tvMiscSummary.text = "$langDisplay • Backup & Logs"
@@ -229,6 +236,14 @@ class SettingsMainActivity : AppCompatActivity() {
             "theme mode dark light oled system color appearance style",
             AppearanceSettingsActivity::class.java,
             "feature_theme_mode"
+        ))
+        allSettings.add(SettingItem(
+            getString(R.string.feature_dynamic_color_title),
+            getString(R.string.feature_dynamic_color_desc),
+            catAppearance,
+            "material you dynamic colors wallpaper palette accent theme android 12",
+            AppearanceSettingsActivity::class.java,
+            "feature_dynamic_color"
         ))
         allSettings.add(SettingItem(
             getString(R.string.ui_style_theme),
@@ -810,9 +825,9 @@ class SettingsMainActivity : AppCompatActivity() {
         // ----------------- Category 6: General & Misc -----------------
         allSettings.add(SettingItem(
             getString(R.string.misc_app_language),
-            "English, Español, Українська, বাংলা, हिन्दी",
+            "English, Español, Українська, বাংলা, हिन्दी, Bahasa Indonesia",
             catGeneral,
-            "language idioma мова বাংলা হিন্দি bengali hindi english spanish ukrainian locale translate",
+            "language idioma мова বাংলা হিন্দি bengali hindi english spanish ukrainian indonesian bahasa indonesia locale translate",
             MiscellaneousSettingsActivity::class.java,
             "feature_language"
         ))
@@ -996,9 +1011,15 @@ class SettingsMainActivity : AppCompatActivity() {
                 .setMessage(R.string.dialog_reset_msg)
                 .setPositiveButton(R.string.btn_reset) { _, _ ->
                     panelPrefs.resetToDefaults()
-                    updateCategorySummaries()
+                    LocaleHelper.resetToSystemDefault(this)
+                    applyAppTheme(this)
                     applyGlobalRefresh()
-                    binding.root.showModernToast(getString(R.string.toast_reset_success))
+                    android.widget.Toast.makeText(
+                        applicationContext,
+                        getString(R.string.toast_reset_success),
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                    recreate()
                 }
                 .setNegativeButton(android.R.string.cancel, null)
                 .show()

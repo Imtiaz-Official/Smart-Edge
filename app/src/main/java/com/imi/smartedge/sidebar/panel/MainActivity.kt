@@ -18,6 +18,7 @@ class MainActivity : AppCompatActivity(), android.content.SharedPreferences.OnSh
 
     private lateinit var binding: ActivityMainM3Binding
     private lateinit var panelPrefs: PanelPreferences
+    private var appliedDynamicColor = false
 
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(LocaleHelper.onAttach(newBase))
@@ -43,6 +44,7 @@ class MainActivity : AppCompatActivity(), android.content.SharedPreferences.OnSh
 
 
         panelPrefs = PanelPreferences(this)
+        appliedDynamicColor = panelPrefs.dynamicColorEnabled
 
         if (!panelPrefs.setupCompleted) {
             startActivity(Intent(this, SetupActivity::class.java))
@@ -120,6 +122,10 @@ class MainActivity : AppCompatActivity(), android.content.SharedPreferences.OnSh
 
     override fun onResume() {
         super.onResume()
+        if (panelPrefs.dynamicColorEnabled != appliedDynamicColor) {
+            recreate()
+            return
+        }
         val prefs = getSharedPreferences("side_panel_prefs", android.content.Context.MODE_PRIVATE)
         prefs.registerOnSharedPreferenceChangeListener(this)
         
@@ -259,27 +265,12 @@ class MainActivity : AppCompatActivity(), android.content.SharedPreferences.OnSh
         logBuilder.append("[$time] Status: FULL VERSION (Open Source)\n")
         logBuilder.append("[$time] --- End of Summary ---")
 
-        val tv = TextView(this).apply {
-            text = logBuilder.toString()
-            setPadding(64, 32, 64, 32)
-            typeface = android.graphics.Typeface.MONOSPACE
-            textSize = 12f // 12f is the float for sp
-            setTextColor(Color.parseColor("#B3FFFFFF"))
-            layoutParams = android.view.ViewGroup.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-            )
-        }
-
-        val scroll = android.widget.ScrollView(this).apply {
-            addView(tv)
-        }
-
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.main_logs_title)
-            .setView(scroll)
-            .setPositiveButton(R.string.dialog_close, null)
-            .show()
+        showLogViewerSheet(
+            title = getString(R.string.main_logs_title),
+            subtitle = "Runtime diagnostic summary",
+            logText = logBuilder.toString(),
+            headerIconRes = R.drawable.ic_row_bug
+        )
     }
 
     private fun hasOverlayPermission(): Boolean =

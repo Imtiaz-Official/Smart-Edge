@@ -1,0 +1,521 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Smart Edge</string>
+    <string name="app_picker_title">Pilih Aplikasi</string>
+    <string name="settings_title">Pengaturan SidePanel</string>
+    <string name="shortcut_toggle_short">Sidebar</string>
+    <string name="shortcut_toggle_long">Alihkan Sidebar</string>
+    <string name="shortcut_screenshot">Ambil Tangkapan Layar</string>
+    <string name="shortcut_hub">Buka Pusat Produktivitas</string>
+    <string name="panel_running">Smart Edge aktif</string>
+    <string name="panel_notification_channel">Layanan Smart Edge</string>
+    <string name="panel_notification_desc">Menjaga panel samping tetap tersedia di atas semua aplikasi</string>
+    <string name="start_panel">Mulai Panel</string>
+    <string name="stop_panel">Hentikan Panel</string>
+    <string name="add_apps">Kelola Aplikasi</string>
+    <string name="settings">Pengaturan</string>
+    <string name="grant_permission">Berikan Izin Overlay</string>
+    <string name="permission_rationale">Untuk menampilkan panel di atas aplikasi lain, harap berikan izin "Tampilkan di atas aplikasi lain".</string>
+    <string name="remove_from_panel">Hapus dari Panel</string>
+    <string name="add_to_panel">Ditambahkan ke Panel</string>
+    <string name="search_apps">Cari aplikasi…</string>
+    <string name="panel_side_label">Sisi Panel</string>
+    <string name="panel_side_right">Kanan</string>
+    <string name="panel_side_left">Kiri</string>
+    <string name="auto_start_label">Mulai otomatis saat boot</string>
+    <string name="done">Selesai</string>
+    <string name="open">Buka</string>
+    <string name="no_apps">Belum ada aplikasi.\nKetuk "Kelola Aplikasi" untuk menambahkan.</string>
+    <string name="panel_tip">Tekan lama tepi kanan untuk membuka panel</string>
+    <string name="accessibility_service_description">Mendeteksi gestur navigasi sistem untuk menutup panel mengambang secara otomatis dengan mudah.</string>
+
+    <string name="section_appearance">Tampilan</string>
+    <string name="section_interaction">Interaksi</string>
+    <string name="section_handle">Pegangan &amp; Pil</string>
+    <string name="section_icons_colors">Ikon &amp; Warna</string>
+    <string name="section_home_screen">Layar Utama</string>
+    <string name="section_layout_tuning">Penyesuaian Tata Letak</string>
+    <string name="section_general">Umum</string>
+    <string name="section_advanced_options">Opsi Lanjutan</string>
+
+    <string name="app_theme">Tema Aplikasi</string>
+    <string name="theme_follow_system">Ikuti Sistem</string>
+    <string name="ui_style_theme">Gaya Antarmuka</string>
+    <string name="theme_origin">OriginOS (Membulat)</string>
+    <string name="theme_hyperos">HyperOS (Kaca)</string>
+    <string name="theme_realme">Realme UI</string>
+    <string name="theme_rich">Rich UI (Bercahaya)</string>
+
+    <string name="blur_title">Buram Kaca (Blur)</string>
+    <string name="blur_desc">Dapat menyebabkan lag pada perangkat spesifikasi rendah (Android 12+)</string>
+    <string name="blur_intensity">Intensitas Buram</string>
+    <string name="invisible_bg">Latar Belakang Transparan</string>
+    <string name="panel_columns">Kolom Panel</string>
+    <string name="icon_shape">Bentuk Ikon</string>
+    <string name="icon_pack">Paket Ikon</string>
+    <string name="icon_pack_default">Bawaan Sistem</string>
+    <string name="icon_pack_choose">Pilih</string>
+    <string name="icon_scale">Skala Ikon</string>
+
+    <string name="custom_accent_title">Gunakan Warna Aksen Kustom</string>
+    <string name="custom_bg_title">Gunakan Latar Panel Kustom</string>
+    <string name="accent_color">Warna Aksen</string>
+    <string name="panel_bg_color">Latar Belakang Panel</string>
+    <string name="btn_reset_ui_colors">Reset Warna UI</string>
+
+    <string name="service_button_style">Gaya Tombol Layanan</string>
+    <string name="button_style_power">Ikon Daya Modern</string>
+    <string name="button_style_logo">Logo Klasik</string>
+
+    <string name="panel_opacity">Opasitas Panel</string>
+    <string name="corner_radius">Radius Sudut</string>
+    <string name="sidebar_max_height">Tinggi Maks Sidebar</string>
+    <string name="picker_max_height">Tinggi Maks Panel Edit</string>
+
+    <string name="visible_pill">Tampilkan Pil Tepi</string>
+    <string name="visible_pill_desc">Menampilkan indikator visual di tepi layar</string>
+    <string name="pill_color">Warna Pil</string>
+    <string name="pill_thickness">Ketebalan Pil</string>
+    <string name="touch_area_width">Lebar Area Sentuh</string>
+    <string name="handle_height">Tinggi Pegangan</string>
+
+    <string name="edge_gestures">Gestur Usap Tepi</string>
+    <string name="edge_sensitivity">Sensitivitas Usap Tepi</string>
+    <string name="req_accessibility">Memerlukan Layanan Aksesibilitas</string>
+    <string name="tap_gestures">Gestur Ketuk</string>
+    <string name="tap_gestures_desc">Tambahkan aksi saat mengetuk atau menahan pegangan</string>
+    <string name="haptic_feedback">Umpan Balik Haptik</string>
+
+    <string name="edge_seek_title">Geser Tepi (Geser untuk Atur)</string>
+    <string name="edge_seek_desc">Geser pada pegangan saat panel tertutup</string>
+    <string name="slide_brightness">Geser Kecerahan</string>
+    <string name="slide_volume">Geser Volume</string>
+    <string name="seek_sensitivity">Sensitivitas Geser</string>
+
+    <string name="automation_title">Otomatisasi Sistem (Root/Shizuku)</string>
+    <string name="automation_desc">Gunakan panggilan sistem untuk Kembali, Beranda, dan Terbaru</string>
+    <string name="fullscreen_protection">Perlindungan Layar Penuh</string>
+    <string name="fullscreen_desc">Cegah gestur pada aplikasi terpilih</string>
+    <string name="game_mode">Mode Game</string>
+    <string name="game_mode_desc">Wajibkan usapan tegas di aplikasi terpilih</string>
+
+    <string name="main_hero_subtitle">Pusat Kontrol Lancar</string>
+    <string name="main_service_title">Layanan Sidebar</string>
+    <string name="main_service_stopped">Layanan Dihentikan</string>
+    <string name="main_service_running">Layanan Aktif</string>
+    <string name="main_test_sidebar">Uji Sidebar Sekarang</string>
+
+    <string name="alert_battery_title">Tingkatkan Stabilitas</string>
+    <string name="alert_battery_desc">Kecualikan SidePanel dari pengoptimalan baterai agar sistem tidak menghentikannya di latar belakang.</string>
+    <string name="alert_battery_btn">Izinkan Penggunaan Latar</string>
+
+    <string name="alert_freeform_title">Mode Multitasking</string>
+    <string name="alert_freeform_desc">Mode Jendela Bebas aktif di pengaturan tetapi nonaktif di Opsi Pengembang sistem Anda.</string>
+    <string name="alert_freeform_btn">Perbaiki di Pengaturan</string>
+
+    <string name="alert_permission_title">Izin Diperlukan</string>
+    <string name="alert_permission_desc">Harap izinkan \'Tampilkan di atas aplikasi lain\' untuk menggunakan sidebar.</string>
+    <string name="alert_permission_btn">Berikan Sekarang</string>
+
+    <string name="main_logs_title">Log Aktivitas Sistem</string>
+    <string name="main_settings_btn">Pengaturan Lanjutan</string>
+    <string name="main_how_to_use">Cara penggunaan</string>
+    <string name="main_tutorial_desc">Usap dari tepi layar dan tahan sejenak untuk membuka panel mengambang Anda. Anda juga dapat mengetuk pil jika diaktifkan di pengaturan.</string>
+    <string name="main_sideload_note">Jika izin diblokir: Pengaturan → Aplikasi → Izinkan pengaturan terbatas</string>
+
+    <string name="only_on_home">Tampilkan Hanya di Layar Utama</string>
+    <string name="only_on_home_desc">Sembunyikan pegangan dan gestur saat tidak berada di layar utama/peluncur</string>
+    <string name="notch_gestures">Gestur Notch</string>
+    <string name="enable_notch_gestures">Aktifkan Gestur Notch</string>
+    <string name="notch_gestures_desc">Tambahkan gestur ketuk di area notch/lubang kamera</string>
+    <string name="notch_tap_gestures">Gestur Ketuk Notch</string>
+
+    <string name="action_flashlight">Senter</string>
+    <string name="action_camera">Kamera</string>
+    <string name="action_rotation">Alihkan Rotasi Otomatis</string>
+    <string name="action_fav_app">Buka Aplikasi Favorit</string>
+
+    <string name="indicator_flashlight_on">Senter AKTIF</string>
+    <string name="indicator_flashlight_off">Senter MATI</string>
+    <string name="indicator_rotation_on">Rotasi Otomatis AKTIF</string>
+    <string name="indicator_rotation_off">Rotasi Otomatis MATI</string>
+
+    <string name="status_service_active">Layanan Aktif</string>
+    <string name="status_automation_stopped">Otomatisasi Dihentikan</string>
+    <string name="apps_selected_singular">1 aplikasi dipilih</string>
+    <string name="apps_selected_plural">%d aplikasi dipilih</string>
+
+    <string name="misc_section_general">Umum</string>
+    <string name="misc_app_language">Bahasa Aplikasi</string>
+    <string name="misc_section_backup">Cadangkan &amp; Pulihkan</string>
+    <string name="misc_export_title">Ekspor Pengaturan</string>
+    <string name="misc_export_desc">Simpan pengaturan ke penyimpanan internal</string>
+    <string name="misc_import_title">Impor Pengaturan</string>
+    <string name="misc_import_desc">Pulihkan dari cadangan JSON sebelumnya</string>
+
+    <string name="dialog_reset_title">Reset Semua Pengaturan?</string>
+    <string name="dialog_reset_msg">Tindakan ini akan memulihkan seluruh konfigurasi dan daftar aplikasi panel ke pengaturan awal.</string>
+    <string name="btn_reset">Reset</string>
+    <string name="toast_reset_success">Pengaturan Berhasil Direset</string>
+    <string name="toast_browser_error">Tidak dapat membuka peramban</string>
+
+    <string name="manage_apps_desc">Pilih aplikasi yang muncul di sidebar</string>
+    <string name="view_repo_title">Lihat Repositori</string>
+    <string name="view_repo_desc">Lihat kode sumber di GitHub</string>
+    <string name="reset_defaults_desc">Kembalikan semua pengaturan ke kondisi awal</string>
+
+    <string name="search_settings_hint">Cari Pengaturan…</string>
+    <string name="main_menu_appearance_desc">Atur mode gelap, warna, dan skala</string>
+    <string name="main_menu_interaction_desc">Gestur, haptik, dan pilihan sisi</string>
+    <string name="main_menu_handle_desc">Penyesuaian ukuran dan posisi</string>
+    <string name="section_tools">Alat Dasbor</string>
+    <string name="main_menu_tools_desc">Sesuaikan panel alat</string>
+    <string name="section_misc">Lainnya</string>
+    <string name="main_menu_misc_desc">Cadangan, pemulihan, dan lainnya</string>
+
+    <string name="tap_gestures_summary">Ketuk: %1$s, 2x: %2$s, 3x: %3$s, Tahan: %4$s</string>
+    <string name="apps_selected_none">0 aplikasi dipilih</string>
+
+    <string name="freeform_mode_standard">Standar (80%)</string>
+    <string name="freeform_mode_portrait">Potret (Sempit)</string>
+    <string name="freeform_mode_maximized">Maksimal</string>
+    <string name="freeform_mode_custom">Kustom (%1$d%% × %2$d%%)</string>
+    <string name="freeform_custom_windowing_mode">Mode Jendela Kustom</string>
+    <string name="freeform_custom_windowing_mode_desc">Masukkan angka kustom untuk jendela mengambang OEM bawaan (Nothing: 102, Xiaomi: 12, Vivo/OriginOS: 106, Realme: 100)</string>
+    <string name="freeform_use_shell">Gunakan Peluncuran Shell Bawaan</string>
+    <string name="freeform_use_shell_desc">Direkomendasikan untuk OriginOS/HyperOS. Meniru perintah ADB agar skala pas (Memerlukan Shizuku/Root)</string>
+    <string name="dialog_custom_windowing_mode">Mode Jendela Kustom</string>
+
+    <string name="anim_feel_calm">Tenang (Pelan)</string>
+    <string name="anim_feel_balanced">Seimbang (Bawaan)</string>
+    <string name="anim_feel_snappy">Cepat</string>
+    <string name="anim_feel_instant">Instan</string>
+    <string name="anim_feel_disabled">Nonaktif</string>
+
+    <string name="dialog_automation_title">Otomatisasi Tidak Tersedia</string>
+    <string name="dialog_automation_msg">Root atau Shizuku diperlukan untuk menggunakan fitur ini. Harap atur \'Otomatisasi Sistem\' terlebih dahulu.</string>
+    <string name="btn_setup">Atur</string>
+    <string name="loading_apps">Memuat Aplikasi…</string>
+    <string name="please_wait_apps">Harap tunggu selagi daftar aplikasi dimuat.</string>
+    <string name="hint_search_apps">Cari aplikasi…</string>
+    <string name="btn_save">Simpan</string>
+    <string name="dialog_window_size">Ukuran Jendela</string>
+    <string name="dialog_anim_feel">Rasa Animasi</string>
+
+    <string name="picker_title_hide">Pilih Aplikasi untuk Menyembunyikan Sidebar</string>
+    <string name="picker_title_game">Pilih Aplikasi Mode Game</string>
+    <string name="picker_title_favorite">Pilih Aplikasi Favorit</string>
+
+    <string name="toast_fav_app_unset">Aplikasi favorit belum diatur</string>
+    <string name="toast_app_not_found">Aplikasi tidak ditemukan</string>
+    <string name="toast_freeform_enabled">Mode Jendela Bebas Sistem Diaktifkan</string>
+    <string name="snackbar_freeform_disabled">Mode jendela bebas sistem dinonaktifkan di Opsi Pengembang</string>
+    <string name="btn_fix">PERBAIKI</string>
+
+    <string name="toast_shortcut_sent">Permintaan pintasan terkirim. Periksa layar utama Anda.</string>
+    <string name="toast_launcher_no_shortcut">Peluncur tidak mendukung pintasan tersemat</string>
+    <string name="toast_shortcut_added">Pintasan ditambahkan ke layar utama</string>
+    <string name="label_toggle_sidebar">Alihkan Sidebar</string>
+
+    <string name="status_granted">Diizinkan</string>
+    <string name="status_not_granted">Belum Diizinkan</string>
+    <string name="label_native_gesture">Gestur Bawaan</string>
+
+    <string name="action_none">Nonaktif</string>
+    <string name="action_launcher">Peluncur</string>
+    <string name="action_screenshot">Tangkapan Layar</string>
+    <string name="action_last_app">Aplikasi Terakhir</string>
+    <string name="action_back">Kembali</string>
+    <string name="action_home">Beranda</string>
+    <string name="action_recents">Terbaru</string>
+    <string name="action_notifications">Notifikasi</string>
+    <string name="action_quick_settings">Pengaturan Cepat</string>
+    <string name="action_lock_screen">Kunci Layar</string>
+    <string name="action_power_menu">Menu Daya</string>
+    <string name="action_move_handle">Pindahkan Pegangan (Seret)</string>
+
+    <!-- Interaction Settings: Panel Experience -->
+    <string name="section_panel_experience">Pengalaman Panel</string>
+    <string name="feature_landscape_label">Tampilkan Panel di Lanskap</string>
+    <string name="feature_landscape_desc">Izinkan panel samping dibuka saat perangkat dalam mode lanskap</string>
+    <string name="feature_notification_apps_label">Bagian Aplikasi Notifikasi</string>
+    <string name="feature_notification_apps_desc">Tampilkan aplikasi yang baru memberi notifikasi di bagian atas</string>
+    <string name="feature_remember_scroll_label">Ingat Posisi Gulir</string>
+    <string name="feature_remember_scroll_desc">Pulihkan posisi gulir terakhir saat membuka ulang sidebar atau pemilih aplikasi</string>
+    <string name="feature_auto_show_keyboard_label">Tampilkan Keyboard Otomatis</string>
+    <string name="feature_auto_show_keyboard_desc">Fokuskan bilah pencarian dan tampilkan keyboard otomatis saat membuka pemilih aplikasi</string>
+
+    <!-- Interaction Settings: System & Behavior -->
+    <string name="section_system_behavior">Sistem &amp; Perilaku</string>
+    <string name="feature_auto_start_label">Mulai Otomatis saat Boot</string>
+    <string name="feature_auto_start_desc">Jalankan layanan panel samping otomatis setelah perangkat dinyalakan ulang</string>
+    <string name="feature_show_logs_label">Aktifkan Log Debug</string>
+    <string name="feature_show_logs_desc">Tampilkan log proses internal di dalam panel untuk pemecahan masalah</string>
+
+    <string name="feature_anim_feel_label">Rasa Animasi</string>
+    <string name="feature_picker_gap_label">Jarak Pemilih (Spasi)</string>
+    <string name="feature_picker_gap_desc">Jarak horizontal antara sidebar dan panel pemilih aplikasi</string>
+
+    <!-- Interaction Settings: Desktop Shortcuts -->
+    <string name="section_desktop_shortcuts">Pintasan Layar Utama</string>
+    <string name="feature_add_shortcut_label">Tambah Pintasan Alih</string>
+    <string name="feature_add_shortcut_desc">Sematkan pintasan di layar utama untuk mengalihkan sidebar dengan cepat</string>
+
+    <!-- System Permissions & Setup -->
+    <string name="section_permissions_setup">Izin &amp; Pengaturan Sistem</string>
+    <string name="main_menu_permissions_setup_desc">Overlay, Aksesibilitas, Baterai, Mulai otomatis, Root/Shizuku</string>
+    <string name="setup_manage_title">Izin &amp; Pengaturan</string>
+    <string name="setup_manage_subtitle">Tinjau, aktifkan, atau perbaiki izin sistem kapan saja</string>
+    <string name="setup_done">Selesai</string>
+
+    <!-- Localized additions -->
+    <string name="action_start">Mulai</string>
+    <string name="action_stop">Berhenti</string>
+    <string name="action_fix">Perbaiki</string>
+    <string name="status_accessibility_required">Aksesibilitas Diperlukan</string>
+    <string name="dialog_close">Tutup</string>
+    <string name="setup_welcome_title">Selamat Datang di Smart Edge</string>
+    <string name="setup_welcome_subtitle">Pusat kontrol yang lancar dan sumber terbuka</string>
+    <string name="setup_section_required">Wajib</string>
+    <string name="setup_overlay_title">Izin tampilan atas</string>
+    <string name="setup_overlay_desc">Tampilkan di atas aplikasi lain</string>
+    <string name="setup_accessibility_title">Layanan aksesibilitas</string>
+    <string name="setup_accessibility_desc">Diperlukan untuk gestur lancar</string>
+    <string name="setup_section_advanced">Lanjutan &amp; Latar Belakang</string>
+    <string name="setup_automation_title">Gestur Bawaan</string>
+    <string name="setup_automation_desc">Root/Shizuku: Performa tinggi</string>
+    <string name="setup_battery_title">Pengoptimalan baterai</string>
+    <string name="setup_battery_desc">Tingkatkan keandalan latar belakang</string>
+    <string name="setup_autostart_title">Mulai otomatis</string>
+    <string name="setup_autostart_desc">Diperlukan agar berjalan setelah boot ulang</string>
+    <string name="setup_notifications_title">Akses notifikasi</string>
+    <string name="setup_notifications_desc">Diperlukan untuk Pusat Produktivitas</string>
+    <string name="setup_grant_all">Izinkan semua</string>
+    <string name="setup_all_granted">Semua diizinkan</string>
+    <string name="setup_continue">Lanjutkan</string>
+    <string name="tools_enable_master">Aktifkan Alat Dasbor</string>
+    <string name="tools_enable_master_desc">Sakelar utama untuk bagian dasbor sidebar (area bawah)</string>
+    <string name="tools_dedicated_folder">Folder Alat Khusus</string>
+    <string name="tools_dedicated_folder_desc">Tambahkan tombol folder ke daftar aplikasi untuk membuka menu alat terpisah</string>
+    <string name="tools_dashboard_items">Item Dasbor</string>
+    <string name="tools_sys_info">Info Sistem</string>
+    <string name="tools_sys_info_desc">Menampilkan status RAM dan Baterai langsung di sidebar</string>
+    <string name="tools_power_menu">Menu Daya</string>
+    <string name="tools_power_menu_desc">Tambahkan tombol Daya/Mulai ulang ke dasbor</string>
+    <string name="tools_volume_controls">Kontrol Volume</string>
+    <string name="tools_volume_controls_desc">Tambahkan tombol Volume Naik/Turun ke dasbor</string>
+    <string name="tools_brightness_controls">Kontrol Kecerahan</string>
+    <string name="tools_brightness_controls_desc">Tambahkan tombol Kecerahan Naik/Turun ke dasbor</string>
+    <string name="tools_screenshot_button">Tombol Tangkapan Layar</string>
+    <string name="tools_screenshot_button_desc">Tampilkan tombol tangkapan layar di bagian bawah sidebar</string>
+    <string name="tools_service_integration">Integrasi Layanan</string>
+    <string name="tools_shizuku_service">Layanan Shizuku</string>
+    <string name="tools_not_connected">Tidak Terhubung</string>
+    <string name="tools_connected">Terhubung</string>
+    <string name="tools_link_shizuku">Hubungkan Shizuku</string>
+    <string name="interaction_section_trigger">Pemicu Utama &amp; Gestur</string>
+    <string name="interaction_section_specialized">Interaksi Khusus</string>
+    <string name="interaction_section_multitasking">Multitasking &amp; Jendela</string>
+    <string name="interaction_drag_split">Seret untuk Layar Belah</string>
+    <string name="interaction_drag_split_desc">Seret ikon ke tepi atas/bawah untuk membuka dalam mode layar belah</string>
+    <string name="interaction_freeform">Mode Jendela Bebas</string>
+    <string name="interaction_freeform_desc">Buka aplikasi di jendela mengambang (Memerlukan dukungan sistem)</string>
+    <string name="interaction_window_size">Ukuran Jendela</string>
+    <string name="freeform_size_standard">Standar (80%)</string>
+    <string name="freeform_size_portrait">Potret (Sempit)</string>
+    <string name="freeform_size_maximized">Maksimal</string>
+    <string name="interaction_section_shortcuts">Pintasan &amp; Otomatisasi</string>
+    <string name="anim_calm">Tenang (Pelan)</string>
+    <string name="anim_balanced">Seimbang (Bawaan)</string>
+    <string name="anim_instant">Instan</string>
+    <string name="anim_disabled">Nonaktif</string>
+    <string name="dialog_permission_required">Izin Diperlukan</string>
+    <string name="dialog_native_shell_desc">Peluncuran Shell Bawaan memerlukan Shizuku atau Root untuk bekerja. Silakan aktifkan salah satunya di pengaturan Otomatisasi di bawah.</string>
+    <string name="dialog_freeform_window_size">Ukuran Jendela Bebas</string>
+    <string name="appearance_show_bottom_arrow">Tampilkan Panah Laci Aplikasi</string>
+    <string name="appearance_show_app_names">Tampilkan Nama Aplikasi</string>
+    <string name="appearance_show_app_names_desc">Pilih apakah label nama ditampilkan di bawah ikon</string>
+    <string name="appearance_app_names_sidebar">Di Sidebar</string>
+    <string name="appearance_app_names_sidebar_desc">Tampilkan nama aplikasi di bawah ikon pada sidebar mengambang</string>
+    <string name="appearance_app_names_drawer">Di Laci Aplikasi</string>
+    <string name="appearance_app_names_drawer_desc">Tampilkan nama aplikasi di bawah ikon pada laci aplikasi</string>
+    <string name="appearance_auto_close">Tutup Sidebar Otomatis</string>
+    <string name="auto_close_never">Tidak Pernah</string>
+    <string name="auto_close_3s">3 Detik</string>
+    <string name="auto_close_5s">5 Detik</string>
+    <string name="auto_close_10s">10 Detik</string>
+    <string name="columns_1">1 Kolom</string>
+    <string name="columns_2">2 Kolom</string>
+    <string name="shape_circle">Lingkaran</string>
+    <string name="shape_square">Persegi</string>
+    <string name="shape_rounded">Membulat</string>
+    <string name="shape_squircle">Squircle</string>
+    <string name="toast_ui_colors_reset">Warna UI Dikembalikan ke Bawaan</string>
+    <string name="toast_accent_locked_origin">Warna aksen dikunci untuk tema OriginOS</string>
+    <string name="toast_bg_locked_origin">Warna latar belakang dikunci untuk tema OriginOS</string>
+    <string name="hint_search_smart_edge">Cari aplikasi…</string>
+    <string name="picker_tab_apps">APLIKASI</string>
+    <string name="picker_tab_activities">AKTIVITAS</string>
+    <string name="picker_all_apps">Semua Aplikasi</string>
+    <string name="picker_all_activities">Semua Aktivitas</string>
+    <string name="picker_manage_panel">Kelola Smart Edge</string>
+    <string name="picker_btn_edit">EDIT</string>
+    <string name="picker_btn_done">SELESAI</string>
+    <string name="picker_active_notifications">Notifikasi Aktif</string>
+    <string name="picker_recommended_apps">Disarankan</string>
+    <string name="feature_show_recommended_label">Tampilkan Aplikasi Disarankan</string>
+    <string name="feature_show_recommended_desc">Tampilkan aplikasi yang paling sering digunakan di bagian atas laci Semua Aplikasi</string>
+    <string name="secure_dialog_title">Mesin Gestur Bawaan</string>
+    <string name="secure_status_inactive">Otomatisasi sistem sedang nonaktif</string>
+    <string name="secure_status_active">Otomatisasi sistem aktif</string>
+    <string name="secure_desc">Aktifkan gestur performa tinggi tanpa Layanan Aksesibilitas tradisional.</string>
+    <string name="secure_manual_adb">Pengaturan Manual (ADB)</string>
+    <string name="secure_copy_cmd">Salin Perintah</string>
+    <string name="secure_one_tap">Metode Sekali Ketuk</string>
+    <string name="secure_shizuku_desc">Otomatisasi nirkabel berbasis ADB</string>
+    <string name="secure_root_desc">Integrasi tingkat sistem langsung</string>
+    <string name="btn_grant">Izinkan</string>
+    <string name="btn_revoke">Cabut</string>
+    <string name="misc_section_diagnostics">Diagnostik &amp; Log</string>
+    <string name="misc_crash_logs_title">Log Crash &amp; Diagnostik</string>
+    <string name="misc_crash_logs_desc">Lihat, salin, atau ekspor laporan crash lokal tanpa ADB</string>
+    <string name="misc_no_crash_logs">Tidak ditemukan laporan crash. Aplikasi berjalan lancar tanpa galat.</string>
+    <string name="btn_copy">Salin</string>
+    <string name="support_title">Dukung Smart Edge</string>
+    <string name="support_desc">Smart Edge 100% gratis &amp; sumber terbuka. Dukungan Anda membantu menjaga proyek ini tetap hidup!</string>
+    <string name="support_tap_to_copy">Ketuk item apa saja untuk menyalinnya.</string>
+    <string name="btn_support_dev">Dukung Pengembangan</string>
+    <string name="settings_reset_defaults">Reset ke Bawaan</string>
+    <string name="btn_apply">Terapkan</string>
+
+    <!-- Permissions Dashboard Strings -->
+    <string name="permissions_dashboard_title">Izin Sistem</string>
+    <string name="permissions_status_all_good_title">Semua Sistem Berjalan</string>
+    <string name="permissions_status_all_good_desc">Semua izin aktif untuk stabilitas optimal.</string>
+    <string name="permissions_status_warning_title">Tindakan Diperlukan</string>
+    <string name="permissions_status_warning_desc">Izin inti perlu diatur.</string>
+    <string name="permissions_section_essential">Izin Penting</string>
+    <string name="permissions_section_stability">Latar Belakang &amp; Stabilitas</string>
+    <string name="permissions_section_advanced">Mesin Lanjutan</string>
+    <string name="perm_status_active">Aktif</string>
+    <string name="perm_status_granted">Diizinkan</string>
+    <string name="perm_status_missing">Belum Ada</string>
+    <string name="perm_status_unrestricted">Tidak Dibatasi</string>
+    <string name="perm_status_optimized">Dioptimalkan</string>
+    <string name="perm_status_configured">Terkonfigurasi</string>
+    <string name="perm_status_optional">Opsional</string>
+    <string name="perm_status_disabled">Nonaktif</string>
+    <string name="perm_btn_grant">Izinkan</string>
+    <string name="perm_btn_configure">Atur</string>
+    <string name="perm_btn_manage">Kelola</string>
+    <string name="perm_btn_fix_all">Perbaiki Semua</string>
+    <string name="perm_btn_all_good">Semua Aktif</string>
+    <string name="perm_overlay_title">Tampilkan di Atas Aplikasi Lain</string>
+    <string name="perm_overlay_desc">Lapisan sidebar mengambang di atas aplikasi</string>
+    <string name="perm_accessibility_title">Layanan Aksesibilitas</string>
+    <string name="perm_accessibility_desc">Deteksi gestur kembali dan beranda</string>
+    <string name="perm_battery_title">Pengoptimalan Baterai</string>
+    <string name="perm_battery_desc">Mencegah penghentian di latar belakang</string>
+    <string name="perm_autostart_title">Izin Mulai Otomatis</string>
+    <string name="perm_autostart_desc">Pemulihan otomatis saat perangkat menyala ulang</string>
+    <string name="perm_notifications_title">Pusat Notifikasi</string>
+    <string name="perm_notifications_desc">Pratinjau notifikasi di laci aplikasi</string>
+    <string name="perm_automation_title">Mesin Gestur Bawaan</string>
+    <string name="perm_automation_desc">Mesin gestur Root / Shizuku</string>
+    <string name="dialog_remove_app_msg">Hapus dari sidebar?</string>
+    <string name="btn_remove">Hapus</string>
+    <string name="search_no_results">Pengaturan tidak ditemukan</string>
+    <string name="search_no_results_desc">Coba cari kata kunci seperti gestur, buram, baterai, atau alat.</string>
+    <string name="appearance_live_preview">Pratinjau Langsung</string>
+    <string name="appearance_live_preview_desc">Diperbarui langsung saat Anda mengatur ikon, buram, warna, dan radius sudut</string>
+    <string name="feature_icon_shadow_title">Bayangan Ikon</string>
+    <string name="feature_icon_shadow_desc">Bayangan halus di bawah ikon untuk efek kedalaman</string>
+    <string name="feature_monochrome_icons_title">Monokrom Material You</string>
+    <string name="feature_monochrome_icons_desc">Warnai ikon aplikasi dengan aksen atau lapisan monokrom</string>
+    <string name="feature_icon_badges_title">Lencana Notifikasi Ikon</string>
+    <string name="feature_icon_badges_desc">Tampilkan lencana jumlah notifikasi aktif pada ikon aplikasi</string>
+    <string name="feature_glass_sheen_title">Kilau Kaca Akrilik</string>
+    <string name="feature_glass_sheen_desc">Bingkai buram dan sorotan bernuansa wallpaper pada panel</string>
+    <string name="category_all">Semua</string>
+    <string name="category_comm">Sosial</string>
+    <string name="category_media">Media</string>
+    <string name="category_games">Game</string>
+    <string name="category_tools">Alat</string>
+    <string name="search_web_prompt">Cari di web untuk "%1$s"</string>
+    <string name="search_calc_label">Hasil</string>
+
+    <!-- Settings Modernization Headers & Jump Chips -->
+    <string name="section_theme_glass">Tema &amp; Kaca</string>
+    <string name="section_panel_layout">Tata Letak Panel</string>
+    <string name="section_style_visibility">Gaya &amp; Visibilitas</string>
+    <string name="section_dimensions_position">Dimensi &amp; Posisi</string>
+    <string name="section_triggers_gestures">Pemicu &amp; Gestur</string>
+    <string name="section_multitasking">Multitasking &amp; Jendela</string>
+    <string name="section_shortcuts_automation">Pintasan &amp; Otomatisasi</string>
+    <string name="section_behavior">Perilaku Sistem</string>
+    <string name="chip_all">Semua</string>
+    <string name="chip_theme">Tema</string>
+    <string name="chip_icons">Ikon</string>
+    <string name="chip_layout">Tata Letak</string>
+    <string name="chip_triggers">Pemicu</string>
+    <string name="chip_gestures">Gestur</string>
+    <string name="chip_multitasking">Multitasking</string>
+    <string name="chip_behavior">Perilaku</string>
+    <string name="handle_preview_title">Pratinjau Pegangan Langsung</string>
+    <string name="handle_preview_hint">Menampilkan lebar, tinggi, sisi tepi, opasitas &amp; radius sudut</string>
+    <string name="handle_opacity_title">Opasitas Pegangan</string>
+    <string name="handle_opacity_summary">Transparansi pil tepi yang mengambang</string>
+    <string name="side_left">Kiri</string>
+    <string name="side_right">Kanan</string>
+    <string name="side_both">Keduanya</string>
+    <string name="home_button_summary">Ikon yang ditampilkan pada kartu pintasan Utama</string>
+    <string name="auto_close_summary">Tutup sidebar otomatis setelah tidak aktif</string>
+
+    <!-- How to Use Screen -->
+    <string name="guide_demo_title">Panduan Gestur Interaktif</string>
+    <string name="guide_chip_swipe">Usap</string>
+    <string name="guide_chip_drawer">Semua Aplikasi</string>
+    <string name="guide_chip_freeform">Jendela Bebas</string>
+    <string name="guide_chip_slide">Geser Tepi</string>
+    <string name="guide_caption_swipe">Usap ke dalam dari pegangan tepi mengambang untuk menampilkan sidebar tersemat Anda.</string>
+    <string name="guide_caption_drawer">Ketuk &lt; di sidebar untuk membuka Semua Aplikasi, Cari, lalu ketuk EDIT untuk menyematkan aplikasi.</string>
+    <string name="guide_caption_freeform">Buka atau seret aplikasi ke jendela mengambang yang dapat diubah ukurannya atau layar belah.</string>
+    <string name="guide_caption_slide">Geser naik atau turun di tepi layar untuk mengatur kecerahan atau volume dengan cepat.</string>
+    <string name="guide_section_quickstart">Mulai Cepat</string>
+    <string name="guide_step1_title">1. Aktifkan Layanan Sidebar</string>
+    <string name="guide_step1_summary">Berikan izin Tampilkan di Atas Aplikasi Lain dan nyalakan layanan di layar utama.</string>
+    <string name="guide_step2_title">2. Usap Dari Pil Tepi</string>
+    <string name="guide_step2_summary">Usap ke dalam dari pegangan di sisi layar untuk meluncurkan aplikasi tersemat di mana saja.</string>
+    <string name="guide_step3_title">3. Buka Semua Aplikasi &amp; Pencarian</string>
+    <string name="guide_step3_summary">Ketuk tombol &lt; di bagian bawah sidebar untuk mencari aplikasi atau menghitung matematika cepat.</string>
+    <string name="guide_step4_title">4. Atur Aplikasi Tersemat</string>
+    <string name="guide_step4_summary">Ketuk EDIT di dalam Semua Aplikasi untuk mengetuk + atau - pada aplikasi mana pun.</string>
+    <string name="guide_section_tips">Tips &amp; Pintasan</string>
+    <string name="guide_tip_handle_title">Pindah &amp; Ubah Gaya Pil Tepi</string>
+    <string name="guide_tip_handle_summary">Tekan lama dan seret pil secara vertikal, atau ubah sisi, lebar, opasitas &amp; gaya.</string>
+    <string name="guide_tip_window_title">Jendela Mengambang &amp; Layar Belah</string>
+    <string name="guide_tip_window_summary">Aktifkan mode Jendela Bebas atau seret ikon keluar untuk membuka jendela mengambang.</string>
+    <string name="guide_tip_gestures_title">Geser Tepi &amp; Aksi Ketuk</string>
+    <string name="guide_tip_gestures_summary">Atur aksi ketuk tunggal/ganda, geser kecerahan/volume di tepi &amp; ketukan lubang kamera.</string>
+    <string name="guide_tip_style_title">Tema, Buram &amp; Bentuk Ikon</string>
+    <string name="guide_tip_style_summary">Beralih antara OriginOS, HyperOS, Realme UI, paket ikon &amp; bentuk adaptif.</string>
+    <string name="guide_section_help">Butuh Bantuan?</string>
+    <string name="guide_help_perms_title">Izin &amp; Jaga Tetap Aktif</string>
+    <string name="guide_help_perms_summary">Perbaiki aplikasi tertutup otomatis melalui izin Aksesibilitas, Mulai Otomatis &amp; pengecualian Baterai.</string>
+    <string name="guide_try_sidebar_btn">Coba Sidebar Sekarang</string>
+
+    <!-- Modern Home Screen -->
+    <string name="home_status_ready">Siap</string>
+    <string name="home_status_setup">Atur</string>
+    <string name="home_quick_apps">Aplikasi Tersemat</string>
+    <string name="home_quick_style">Tampilan &amp; Gaya</string>
+    <string name="picker_chip_pinned">Tersemat (%1$d)</string>
+    <string name="picker_chip_all">Semua (%1$d)</string>
+    <string name="picker_pinned_badge">%1$d tersemat</string>
+    <string name="picker_empty_title">Tidak ada aplikasi yang cocok</string>
+    <string name="picker_empty_pinned">Belum ada aplikasi tersemat</string>
+    <string name="support_card_subtitle">Jaga Smart Edge tetap gratis &amp; sumber terbuka</string>
+    <string name="support_card_cta">Donasi</string>
+    <string name="feature_dynamic_color_title">Warna Material You</string>
+    <string name="feature_dynamic_color_desc">Sesuaikan aksen aplikasi dengan palet wallpaper Anda (Android 12+)</string>
+</resources>

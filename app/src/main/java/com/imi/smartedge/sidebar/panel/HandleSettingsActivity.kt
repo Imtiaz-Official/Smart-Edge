@@ -94,20 +94,27 @@ class HandleSettingsActivity : AppCompatActivity() {
         }
 
         binding.featurePillStyle.setOnClickListener {
-            val options = arrayOf("Modern Rounded (Default)", "Curved Arc (QuickBall)")
-            val values = arrayOf(PanelPreferences.PILL_STYLE_ROUNDED, PanelPreferences.PILL_STYLE_ARC)
-            val selectedIndex = values.indexOf(panelPrefs.pillStyle).coerceAtLeast(0)
-
-            MaterialAlertDialogBuilder(this)
-                .setTitle("Pill Style")
-                .setSingleChoiceItems(options, selectedIndex) { dialog, which ->
-                    panelPrefs.pillStyle = values[which]
-                    updatePillStyleUI()
-                    applyAndRefreshPreview()
-                    dialog.dismiss()
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
+            showSelectionSheet(
+                title = "Pill Style",
+                headerIconRes = R.drawable.ic_row_palette,
+                options = listOf(
+                    SelectionOption(
+                        PanelPreferences.PILL_STYLE_ROUNDED,
+                        "Modern Rounded (Default)",
+                        "Clean floating vertical bar along the screen edge"
+                    ),
+                    SelectionOption(
+                        PanelPreferences.PILL_STYLE_ARC,
+                        "Curved Arc (QuickBall)",
+                        "Curved edge silhouette with subtle ambient glow"
+                    )
+                ),
+                selectedValue = panelPrefs.pillStyle
+            ) { selected ->
+                panelPrefs.pillStyle = selected.value
+                updatePillStyleUI()
+                applyAndRefreshPreview()
+            }
         }
 
         val openPillColorPicker = {

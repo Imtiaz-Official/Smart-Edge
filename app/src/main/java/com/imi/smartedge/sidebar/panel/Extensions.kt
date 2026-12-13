@@ -492,38 +492,28 @@ fun Context.isAccessibilityServiceEnabled(): Boolean {
 }
 
 /**
- * Opens a modern color picker with manual Hex input support and visual sliders.
- * Integrated into a seamless Material 3 Dialog using skydoves ColorPickerView.
+ * Opens a modern Material 3 Bottom Sheet color picker with curated 1-tap swatches,
+ * manual #AARRGGBB Hex input, and live HSV/alpha/brightness sliders.
  */
 fun Context.openColorPicker(initialColor: Int, onPick: (Int) -> Unit) {
-    val inflater = android.view.LayoutInflater.from(this)
-    val rootLayout = android.widget.LinearLayout(this).apply {
-        orientation = android.widget.LinearLayout.VERTICAL
-        layoutParams = ViewGroup.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        )
-    }
+    val scaffold = createBottomSheetScaffold(
+        title = "Choose Color",
+        subtitle = "Pick a swatch, wheel color, or enter #AARRGGBB hex",
+        headerIconRes = R.drawable.ic_row_palette
+    )
 
-    // 1. Hex Input and Preview
-    val hexInputLayout = com.google.android.material.textfield.TextInputLayout(this, null, com.google.android.material.R.attr.textInputOutlinedStyle).apply {
-        hint = "Hex Color (#AARRGGBB)"
-        endIconMode = com.google.android.material.textfield.TextInputLayout.END_ICON_CLEAR_TEXT
-        setBoxCornerRadii(dpToPx(12).toFloat(), dpToPx(12).toFloat(), dpToPx(12).toFloat(), dpToPx(12).toFloat())
+    val colorPrimary = resolveM3Color(com.google.android.material.R.attr.colorPrimary)
+    val colorOutlineVariant = resolveM3Color(com.google.android.material.R.attr.colorOutlineVariant)
+
+    // 1. Live Swatch + Hex Input Row
+    val topRow = android.widget.LinearLayout(this).apply {
+        orientation = android.widget.LinearLayout.HORIZONTAL
+        gravity = android.view.Gravity.CENTER_VERTICAL
         layoutParams = android.widget.LinearLayout.LayoutParams(
             android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
             android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply {
-            val p = dpToPx(20)
-            setMargins(p, dpToPx(8), p, 0)
-        }
+        ).apply { bottomMargin = dpToPx(12) }
     }
-
-    val hexEditText = com.google.android.material.textfield.TextInputEditText(hexInputLayout.context).apply {
-        setText(String.format("#%08X", initialColor))
-        filters = arrayOf(android.text.InputFilter.LengthFilter(9))
-    }
-    hexInputLayout.addView(hexEditText)
 
     val previewTile = com.skydoves.colorpickerview.AlphaTileView(this).apply {
         layoutParams = ViewGroup.LayoutParams(
@@ -534,32 +524,72 @@ fun Context.openColorPicker(initialColor: Int, onPick: (Int) -> Unit) {
     }
 
     val previewCard = com.google.android.material.card.MaterialCardView(this).apply {
-        layoutParams = android.widget.LinearLayout.LayoutParams(
-            android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
-            dpToPx(60)
-        ).apply {
-            val p = dpToPx(20)
-            setMargins(p, dpToPx(12), p, dpToPx(16))
+        layoutParams = android.widget.LinearLayout.LayoutParams(dpToPx(56), dpToPx(56)).apply {
+            marginEnd = dpToPx(12)
         }
         radius = dpToPx(16).toFloat()
+        cardElevation = 0f
+        setContentPadding(0, 0, 0, 0)
         setCardBackgroundColor(Color.TRANSPARENT)
         strokeWidth = dpToPx(1)
-        strokeColor = Color.parseColor("#33FFFFFF")
+        strokeColor = colorOutlineVariant
         addView(previewTile)
     }
+    topRow.addView(previewCard)
 
-    // 2. Skydoves ColorPickerView
+    val hexInputLayout = com.google.android.material.textfield.TextInputLayout(
+        this,
+        null,
+        com.google.android.material.R.attr.textInputOutlinedStyle
+    ).apply {
+        hint = "Hex Color (#AARRGGBB)"
+        endIconMode = com.google.android.material.textfield.TextInputLayout.END_ICON_CLEAR_TEXT
+        boxBackgroundColor = resolveModalPalette().wellBg
+        setBoxCornerRadii(dpToPx(14).toFloat(), dpToPx(14).toFloat(), dpToPx(14).toFloat(), dpToPx(14).toFloat())
+        layoutParams = android.widget.LinearLayout.LayoutParams(
+            0,
+            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+            1f
+        )
+    }
+    val hexEditText = com.google.android.material.textfield.TextInputEditText(hexInputLayout.context).apply {
+        setSingleLine()
+        setText(String.format("#%08X", initialColor))
+        filters = arrayOf(android.text.InputFilter.LengthFilter(9))
+    }
+    hexInputLayout.addView(hexEditText)
+    topRow.addView(hexInputLayout)
+    scaffold.bodyHost.addView(topRow)
+
+    // 2. Quick Preset Swatches
+    val quickSwatches = listOf(
+        Color.TRANSPARENT,
+        Color.WHITE,
+        Color.parseColor("#FF181A21"),
+        Color.parseColor("#FF818CF8"),
+        Color.parseColor("#FF2DD4BF"),
+        Color.parseColor("#FFFB7185"),
+        Color.parseColor("#FFFBBF24"),
+        Color.parseColor("#FF60A5FA")
+    )
+    val swatchRow = android.widget.LinearLayout(this).apply {
+        orientation = android.widget.LinearLayout.HORIZONTAL
+        gravity = android.view.Gravity.CENTER_VERTICAL
+        layoutParams = android.widget.LinearLayout.LayoutParams(
+            android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dpToPx(12) }
+    }
+
+    // 3. Skydoves ColorPickerView + Sliders
     val colorPickerView = com.skydoves.colorpickerview.ColorPickerView.Builder(this)
         .setInitialColor(initialColor)
         .build()
         .apply {
             layoutParams = android.widget.LinearLayout.LayoutParams(
                 android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
-                dpToPx(200) // Beautiful large circle
-            ).apply {
-                val p = dpToPx(20)
-                setMargins(p, 0, p, 0)
-            }
+                dpToPx(190)
+            )
         }
 
     val alphaSlideBar = com.skydoves.colorpickerview.sliders.AlphaSlideBar(this).apply {
@@ -567,10 +597,7 @@ fun Context.openColorPicker(initialColor: Int, onPick: (Int) -> Unit) {
         layoutParams = android.widget.LinearLayout.LayoutParams(
             android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
             dpToPx(24)
-        ).apply {
-            val p = dpToPx(20)
-            setMargins(p, dpToPx(16), p, dpToPx(8))
-        }
+        ).apply { topMargin = dpToPx(12) }
     }
 
     val brightnessSlideBar = com.skydoves.colorpickerview.sliders.BrightnessSlideBar(this).apply {
@@ -578,13 +605,9 @@ fun Context.openColorPicker(initialColor: Int, onPick: (Int) -> Unit) {
         layoutParams = android.widget.LinearLayout.LayoutParams(
             android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
             dpToPx(24)
-        ).apply {
-            val p = dpToPx(20)
-            setMargins(p, 0, p, dpToPx(8))
-        }
+        ).apply { topMargin = dpToPx(8) }
     }
 
-    // Attach sliders to picker
     colorPickerView.attachAlphaSlider(alphaSlideBar)
     colorPickerView.attachBrightnessSlider(brightnessSlideBar)
 
@@ -593,7 +616,42 @@ fun Context.openColorPicker(initialColor: Int, onPick: (Int) -> Unit) {
     var isInitializing = true
     var currentColor = initialColor
 
-    // Ensure sliders & wheel sync to initialColor (including 0x00000000) after onInflateFinished
+    quickSwatches.forEachIndexed { idx, swatchColor ->
+        val tile = com.skydoves.colorpickerview.AlphaTileView(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            setPaintColor(swatchColor)
+        }
+        val swatchCard = com.google.android.material.card.MaterialCardView(this).apply {
+            layoutParams = android.widget.LinearLayout.LayoutParams(0, dpToPx(32), 1f).apply {
+                if (idx < quickSwatches.lastIndex) marginEnd = dpToPx(6)
+            }
+            radius = dpToPx(16).toFloat()
+            cardElevation = 0f
+            setContentPadding(0, 0, 0, 0)
+            setCardBackgroundColor(Color.TRANSPARENT)
+            strokeWidth = dpToPx(if (swatchColor == initialColor) 2 else 1)
+            strokeColor = if (swatchColor == initialColor) colorPrimary else colorOutlineVariant
+            addView(tile)
+            setOnClickListener {
+                currentColor = swatchColor
+                previewTile.setPaintColor(swatchColor)
+                isUpdatingFromPicker = true
+                hexEditText.setText(String.format("#%08X", swatchColor))
+                isUpdatingFromPicker = false
+                isUpdatingFromHex = true
+                try {
+                    colorPickerView.selectByHsvColor(swatchColor)
+                } catch (_: Exception) {}
+                isUpdatingFromHex = false
+            }
+        }
+        swatchRow.addView(swatchCard)
+    }
+    scaffold.bodyHost.addView(swatchRow)
+
     var initialSynced = false
     brightnessSlideBar.viewTreeObserver.addOnGlobalLayoutListener(object : android.view.ViewTreeObserver.OnGlobalLayoutListener {
         override fun onGlobalLayout() {
@@ -615,14 +673,10 @@ fun Context.openColorPicker(initialColor: Int, onPick: (Int) -> Unit) {
         }
     })
 
-    // Assemble UI
-    rootLayout.addView(hexInputLayout)
-    rootLayout.addView(previewCard)
-    rootLayout.addView(colorPickerView)
-    rootLayout.addView(alphaSlideBar)
-    rootLayout.addView(brightnessSlideBar)
+    scaffold.bodyHost.addView(colorPickerView)
+    scaffold.bodyHost.addView(alphaSlideBar)
+    scaffold.bodyHost.addView(brightnessSlideBar)
 
-    // Setup Listeners
     colorPickerView.setColorListener(object : com.skydoves.colorpickerview.listeners.ColorEnvelopeListener {
         override fun onColorSelected(envelope: com.skydoves.colorpickerview.ColorEnvelope, fromUser: Boolean) {
             if (isInitializing) return
@@ -653,7 +707,7 @@ fun Context.openColorPicker(initialColor: Int, onPick: (Int) -> Unit) {
                 val c = Color.parseColor(if (colorStr.startsWith("#")) colorStr else "#$colorStr")
                 currentColor = c
                 previewTile.setPaintColor(c)
-                
+
                 isUpdatingFromHex = true
                 colorPickerView.post {
                     try {
@@ -663,18 +717,43 @@ fun Context.openColorPicker(initialColor: Int, onPick: (Int) -> Unit) {
                         isUpdatingFromHex = false
                     }
                 }
-            } catch (e: Exception) {
-                // Ignore invalid hex while typing
-            }
+            } catch (_: Exception) {}
         }
     })
 
-    com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-        .setTitle("Choose Color")
-        .setView(rootLayout)
-        .setPositiveButton("Select") { _, _ ->
-            onPick(currentColor)
+    val btnRow = android.widget.LinearLayout(this).apply {
+        orientation = android.widget.LinearLayout.HORIZONTAL
+        android.view.Gravity.END.let { gravity = it or android.view.Gravity.CENTER_VERTICAL }
+        layoutParams = android.widget.LinearLayout.LayoutParams(
+            android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dpToPx(18) }
+    }
+    btnRow.addView(
+        com.google.android.material.button.MaterialButton(
+            this,
+            null,
+            com.google.android.material.R.attr.materialButtonOutlinedStyle
+        ).apply {
+            text = "Cancel"
+            strokeWidth = 0
+            setOnClickListener { scaffold.dialog.dismiss() }
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { marginEnd = dpToPx(8) }
         }
-        .setNegativeButton("Cancel", null)
-        .show()
+    )
+    btnRow.addView(
+        com.google.android.material.button.MaterialButton(this).apply {
+            text = "Apply"
+            cornerRadius = dpToPx(20)
+            setOnClickListener {
+                scaffold.dialog.dismiss()
+                onPick(currentColor)
+            }
+        }
+    )
+    scaffold.bodyHost.addView(btnRow)
+    scaffold.dialog.show()
 }

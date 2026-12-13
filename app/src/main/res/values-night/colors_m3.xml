@@ -1,52 +1,79 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="md_theme_primary">#AAC7FF</color>
-    <color name="md_theme_onPrimary">#003064</color>
-    <color name="md_theme_primaryContainer">#3E90FF</color>
-    <color name="md_theme_onPrimaryContainer">#001029</color>
-    <color name="md_theme_secondary">#ACC7FB</color>
-    <color name="md_theme_onSecondary">#10305B</color>
-    <color name="md_theme_secondaryContainer">#2D4976</color>
-    <color name="md_theme_onSecondaryContainer">#9EB9EC</color>
-    <color name="md_theme_tertiary">#EDB1FF</color>
-    <color name="md_theme_onTertiary">#530070</color>
-    <color name="md_theme_tertiaryContainer">#C46CE5</color>
-    <color name="md_theme_onTertiaryContainer">#220030</color>
+    <!-- MODERN PROFESSIONAL PALETTE: OBSIDIAN & ELECTRIC VIOLET (DARK MODE) -->
+    <color name="md_theme_primary">#A5A1FF</color>
+    <color name="md_theme_onPrimary">#17135E</color>
+    <color name="md_theme_primaryContainer">#3832A8</color>
+    <color name="md_theme_onPrimaryContainer">#E4E2FF</color>
+
+    <color name="md_theme_secondary">#BFC3D2</color>
+    <color name="md_theme_onSecondary">#232632</color>
+    <color name="md_theme_secondaryContainer">#252833</color>
+    <color name="md_theme_onSecondaryContainer">#D7DBE7</color>
+
+    <color name="md_theme_tertiary">#F0ABFC</color>
+    <color name="md_theme_onTertiary">#4A044E</color>
+    <color name="md_theme_tertiaryContainer">#701A75</color>
+    <color name="md_theme_onTertiaryContainer">#FAE8FF</color>
+
     <color name="md_theme_error">#FFB4AB</color>
     <color name="md_theme_onError">#690005</color>
     <color name="md_theme_errorContainer">#93000A</color>
     <color name="md_theme_onErrorContainer">#FFDAD6</color>
-    <color name="md_theme_background">#10131A</color>
-    <color name="md_theme_onBackground">#E0E2EC</color>
-    <color name="md_theme_surface">#10131A</color>
-    <color name="md_theme_onSurface">#E0E2EC</color>
-    <color name="md_theme_surfaceVariant">#414754</color>
-    <color name="md_theme_onSurfaceVariant">#C1C6D6</color>
-    <color name="md_theme_outline">#8B919F</color>
-    <color name="md_theme_outlineVariant">#414754</color>
+
+    <color name="md_theme_background">#0D0E12</color>
+    <color name="md_theme_onBackground">#ECEEF4</color>
+    <color name="md_theme_surface">#0D0E12</color>
+    <color name="md_theme_onSurface">#ECEEF4</color>
+
+    <color name="md_theme_surfaceVariant">#2C303B</color>
+    <color name="md_theme_onSurfaceVariant">#A4AAB8</color>
+    <color name="md_theme_outline">#6E7485</color>
+    <color name="md_theme_outlineVariant">#2C303B</color>
+
     <color name="md_theme_scrim">#000000</color>
-    <color name="md_theme_inverseSurface">#E0E2EC</color>
-    <color name="md_theme_inverseOnSurface">#2D3038</color>
-    <color name="md_theme_inversePrimary">#005DB8</color>
-    <color name="md_theme_primaryFixed">#D6E3FF</color>
-    <color name="md_theme_onPrimaryFixed">#001B3E</color>
-    <color name="md_theme_primaryFixedDim">#AAC7FF</color>
-    <color name="md_theme_onPrimaryFixedVariant">#00468D</color>
-    <color name="md_theme_secondaryFixed">#D6E3FF</color>
-    <color name="md_theme_onSecondaryFixed">#001B3E</color>
-    <color name="md_theme_secondaryFixedDim">#ACC7FB</color>
-    <color name="md_theme_onSecondaryFixedVariant">#2B4773</color>
-    <color name="md_theme_tertiaryFixed">#F9D8FF</color>
-    <color name="md_theme_onTertiaryFixed">#320046</color>
-    <color name="md_theme_tertiaryFixedDim">#EDB1FF</color>
-    <color name="md_theme_onTertiaryFixedVariant">#711793</color>
-    <color name="md_theme_surfaceDim">#10131A</color>
-    <color name="md_theme_surfaceBright">#363941</color>
-    <color name="md_theme_surfaceContainerLowest">#0B0E15</color>
-    <color name="md_theme_surfaceContainerLow">#181C23</color>
-    <color name="md_theme_surfaceContainer">#1C2027</color>
-    <color name="md_theme_surfaceContainerHigh">#272A31</color>
-    <color name="md_theme_surfaceContainerHighest">#31353C</color>
+    <color name="md_theme_inverseSurface">#ECEEF4</color>
+    <color name="md_theme_inverseOnSurface">#1E2028</color>
+    <color name="md_theme_inversePrimary">#4F46E5</color>
+
+    <color name="md_theme_primaryFixed">#E4E2FF</color>
+    <color name="md_theme_onPrimaryFixed">#17135E</color>
+    <color name="md_theme_primaryFixedDim">#A5A1FF</color>
+    <color name="md_theme_onPrimaryFixedVariant">#3832A8</color>
+
+    <color name="md_theme_secondaryFixed">#EBEEF5</color>
+    <color name="md_theme_onSecondaryFixed">#181B24</color>
+    <color name="md_theme_secondaryFixedDim">#BFC3D2</color>
+    <color name="md_theme_onSecondaryFixedVariant">#3E4352</color>
+
+    <color name="md_theme_tertiaryFixed">#FAE8FF</color>
+    <color name="md_theme_onTertiaryFixed">#3B0740</color>
+    <color name="md_theme_tertiaryFixedDim">#F0ABFC</color>
+    <color name="md_theme_onTertiaryFixedVariant">#701A75</color>
+
+    <color name="md_theme_surfaceDim">#0D0E12</color>
+    <color name="md_theme_surfaceBright">#323540</color>
+    <color name="md_theme_surfaceContainerLowest">#08090C</color>
+    <color name="md_theme_surfaceContainerLow">#14161C</color>
+    <color name="md_theme_surfaceContainer">#181A21</color>
+    <color name="md_theme_surfaceContainerHigh">#21242D</color>
+    <color name="md_theme_surfaceContainerHighest">#2C303B</color>
+
+    <!-- Semantic Tonal Category Badges (Dark) -->
+    <color name="badge_appearance_bg">#2E234D</color>
+    <color name="badge_appearance_fg">#C4B5FD</color>
+    <color name="badge_interaction_bg">#163638</color>
+    <color name="badge_interaction_fg">#5EEAD4</color>
+    <color name="badge_handle_bg">#232854</color>
+    <color name="badge_handle_fg">#A5B4FC</color>
+    <color name="badge_tools_bg">#3A2914</color>
+    <color name="badge_tools_fg">#FCD34D</color>
+    <color name="badge_misc_bg">#262A35</color>
+    <color name="badge_misc_fg">#CBD5E1</color>
+    <color name="badge_pinned_bg">#183249</color>
+    <color name="badge_pinned_fg">#7DD3FC</color>
+    <color name="badge_guide_bg">#14382A</color>
+    <color name="badge_guide_fg">#6EE7B7</color>
 
     <!-- Support Development Card (Dark) -->
     <color name="support_card_bg">#221820</color>
