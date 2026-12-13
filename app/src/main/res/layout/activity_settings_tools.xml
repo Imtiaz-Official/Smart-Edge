@@ -10,16 +10,17 @@
         android:layout_height="wrap_content"
         android:background="?attr/colorSurface"
         app:elevation="0dp">
+
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="@string/section_tools"
             app:navigationIcon="@drawable/ic_arrow_back"
-            app:navigationIconTint="?attr/colorOnSurface" />
+            app:navigationIconTint="?attr/colorOnSurface"
+            app:title="@string/section_tools" />
     </com.google.android.material.appbar.AppBarLayout>
 
-    <ScrollView
+    <androidx.core.widget.NestedScrollView
         android:id="@+id/toolsScrollView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -31,96 +32,112 @@
             android:orientation="vertical"
             android:padding="@dimen/app_screen_padding">
 
+            <!-- Master Toggle Card -->
             <com.google.android.material.card.MaterialCardView
                 style="@style/App_Card_Section"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
                 <LinearLayout
-                    style="@style/App_CardContainer"
+                    style="@style/App_CardContainer_Flush"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">
 
-                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/feature_tools_master" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/tools_enable_master" android:textColor="?attr/colorOnSurface" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/tools_enable_master_desc" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="11sp" />
-
-                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/feature_tools_panel" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="@string/tools_dedicated_folder" android:textColor="?attr/colorOnSurface" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/tools_dedicated_folder_desc" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="11sp" />
-
-                    <View android:id="@+id/divTools" android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/colorOutlineVariant" android:layout_marginVertical="16dp" />
-
-                    <LinearLayout
-                        android:id="@+id/layoutToolsSubOptions"
+                    <com.imi.smartedge.sidebar.panel.SettingsSwitchRow
+                        android:id="@+id/feature_tools_master"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical">
-
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/tools_dashboard_items" android:textColor="?attr/colorOnSurface" android:textStyle="bold" />
-                        
-                        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/feature_sys_info" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="@string/tools_sys_info" android:textColor="?attr/colorOnSurface" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/tools_sys_info_desc" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="11sp" />
-
-                        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/feature_power_menu" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="@string/tools_power_menu" android:textColor="?attr/colorOnSurface" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/tools_power_menu_desc" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="11sp" />
-
-                        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/feature_volume_keys" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="@string/tools_volume_controls" android:textColor="?attr/colorOnSurface" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/tools_volume_controls_desc" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="11sp" />
-
-                        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/feature_brightness_keys" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="@string/tools_brightness_controls" android:textColor="?attr/colorOnSurface" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/tools_brightness_controls_desc" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="11sp" />
-
-                        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/feature_screenshot" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="@string/tools_screenshot_button" android:textColor="?attr/colorOnSurface" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/tools_screenshot_button_desc" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="11sp" />
-
-                        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/colorOutlineVariant" android:layout_marginVertical="20dp" />
-
-                        <!-- Shizuku Section -->
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/tools_service_integration" android:textColor="?attr/colorOnSurface" android:textStyle="bold" android:visibility="gone" />
-
-                        <com.google.android.material.card.MaterialCardView
-                            android:id="@+id/cardShizuku"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            app:cardCornerRadius="12dp"
-                            app:cardElevation="0dp"
-                            android:visibility="gone"
-                            app:strokeWidth="1dp"
-                            app:strokeColor="?attr/colorOutlineVariant">
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:orientation="vertical"
-                                android:padding="12dp">
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="@string/tools_shizuku_service"
-                                    android:textStyle="bold"
-                                    android:textSize="13sp"
-                                    android:textColor="?attr/colorPrimary" />
-                                <TextView
-                                    android:id="@+id/tvShizukuStatus"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:text="@string/tools_not_connected"
-                                    android:textSize="11sp" />
-                                <Button
-                                    android:id="@+id/btnLinkShizuku"
-                                    style="@style/Widget.Material3.Button.TonalButton"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="8dp"
-                                    android:text="@string/tools_link_shizuku"
-                                    android:textSize="12sp" />
-                            </LinearLayout>
-                        </com.google.android.material.card.MaterialCardView>
-                    </LinearLayout>
+                        app:rowIcon="@drawable/ic_section_tools"
+                        app:rowIconTint="?attr/colorPrimary"
+                        app:rowSummary="@string/tools_enable_master_desc"
+                        app:rowTitle="@string/tools_enable_master" />
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- Dashboard Items Section (Animated visibility with Master Switch) -->
+            <LinearLayout
+                android:id="@+id/layoutToolsSubOptions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/App_SectionHeader"
+                    android:text="@string/tools_dashboard_items" />
+
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/App_Card_Section"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <LinearLayout
+                        style="@style/App_CardContainer_Flush"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <com.imi.smartedge.sidebar.panel.SettingsSwitchRow
+                            android:id="@+id/feature_sys_info"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            app:rowIcon="@drawable/ic_info_outline"
+                            app:rowSummary="@string/tools_sys_info_desc"
+                            app:rowTitle="@string/tools_sys_info" />
+
+                        <View style="@style/App_SettingsDivider" />
+
+                        <com.imi.smartedge.sidebar.panel.SettingsSwitchRow
+                            android:id="@+id/feature_power_menu"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            app:rowIcon="@drawable/ic_power"
+                            app:rowSummary="@string/tools_power_menu_desc"
+                            app:rowTitle="@string/tools_power_menu" />
+
+                        <View style="@style/App_SettingsDivider" />
+
+                        <com.imi.smartedge.sidebar.panel.SettingsSwitchRow
+                            android:id="@+id/feature_volume_keys"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            app:rowIcon="@drawable/ic_volume_up"
+                            app:rowSummary="@string/tools_volume_controls_desc"
+                            app:rowTitle="@string/tools_volume_controls" />
+
+                        <View style="@style/App_SettingsDivider" />
+
+                        <com.imi.smartedge.sidebar.panel.SettingsSwitchRow
+                            android:id="@+id/feature_brightness_keys"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            app:rowIcon="@drawable/ic_brightness_up"
+                            app:rowSummary="@string/tools_brightness_controls_desc"
+                            app:rowTitle="@string/tools_brightness_controls" />
+
+                        <View style="@style/App_SettingsDivider" />
+
+                        <com.imi.smartedge.sidebar.panel.SettingsSwitchRow
+                            android:id="@+id/feature_screenshot"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            app:rowIcon="@drawable/ic_screenshot_camera"
+                            app:rowSummary="@string/tools_screenshot_button_desc"
+                            app:rowTitle="@string/tools_screenshot_button" />
+
+                        <View style="@style/App_SettingsDivider" />
+
+                        <com.imi.smartedge.sidebar.panel.SettingsSwitchRow
+                            android:id="@+id/feature_tools_panel"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            app:rowIcon="@drawable/ic_tile_sidebar"
+                            app:rowSummary="@string/tools_dedicated_folder_desc"
+                            app:rowTitle="@string/tools_dedicated_folder" />
+
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+
         </LinearLayout>
-    </ScrollView>
+    </androidx.core.widget.NestedScrollView>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

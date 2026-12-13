@@ -1,9 +1,14 @@
 package com.imi.smartedge.sidebar.panel
 
+import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.slider.Slider
 import com.imi.smartedge.sidebar.panel.databinding.ActivitySettingsHandleBinding
 
 class HandleSettingsActivity : AppCompatActivity() {
@@ -11,7 +16,7 @@ class HandleSettingsActivity : AppCompatActivity() {
     private lateinit var binding: ActivitySettingsHandleBinding
     private lateinit var panelPrefs: PanelPreferences
 
-    override fun attachBaseContext(newBase: android.content.Context) {
+    override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.onAttach(newBase))
     }
 
@@ -25,10 +30,15 @@ class HandleSettingsActivity : AppCompatActivity() {
         binding.toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
 
         panelPrefs = PanelPreferences(this)
-        
+
         loadCurrentSettings()
         setupListeners()
         handleDeepLink()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        loadCurrentSettings()
     }
 
     private fun handleDeepLink() {
@@ -41,47 +51,46 @@ class HandleSettingsActivity : AppCompatActivity() {
     }
 
     private fun loadCurrentSettings() {
-        binding.featureShowPill.isChecked = panelPrefs.showPill
-        binding.featureAutoFade.isChecked = panelPrefs.handleAutoFade
-        binding.tvPillStyleValue.text = if (panelPrefs.pillStyle == PanelPreferences.PILL_STYLE_ARC) "Curved Arc" else "Modern Rounded"
-        
+        binding.featureShowPill.setCheckedSilently(panelPrefs.showPill)
+        binding.featureAutoFade.setCheckedSilently(panelPrefs.handleAutoFade)
+        updatePillStyleUI()
         updatePillColorUI()
-        
-        binding.sbPillThickness.value = panelPrefs.pillWidth.toFloat()
-        binding.tvThicknessValue.text = "${panelPrefs.pillWidth}dp"
-        
-        binding.sbTriggerWidth.value = panelPrefs.handleWidth.toFloat()
-        binding.tvWidthValue.text = "${panelPrefs.handleWidth}dp"
-        
-        binding.sbHandleHeight.value = panelPrefs.handleHeight.toFloat()
-        binding.tvHeightValue.text = "${panelPrefs.handleHeight}dp"
-        
+
+        binding.featureOpacity.setValueSilently(panelPrefs.panelOpacity.toFloat())
+        binding.featureThickness.setValueSilently(panelPrefs.pillWidth.toFloat())
+        binding.featureTriggerWidth.setValueSilently(panelPrefs.handleWidth.toFloat())
+        binding.featureHandleHeight.setValueSilently(panelPrefs.handleHeight.toFloat())
+
         val offset = panelPrefs.handleVerticalOffset.toFloat().coerceIn(-500f, 500f)
-        binding.sbHandlePos.value = offset
-        binding.tvPosValue.text = "${offset.toInt()}dp"
+        binding.featureVpos.setValueSilently(offset)
+
+        binding.previewHandle.refreshPreview()
+    }
+
+    private fun updatePillStyleUI() {
+        binding.featurePillStyle.trailingText =
+            if (panelPrefs.pillStyle == PanelPreferences.PILL_STYLE_ARC) "Curved Arc" else "Modern Rounded"
     }
 
     private fun updatePillColorUI() {
-        try {
-            val color = android.graphics.Color.parseColor(panelPrefs.pillColor)
-            binding.btnPickPillColor.backgroundTintList = android.content.res.ColorStateList.valueOf(color)
-            // Adjust icon tint for contrast
-            val l = androidx.core.graphics.ColorUtils.calculateLuminance(color)
-            binding.btnPickPillColor.iconTint = android.content.res.ColorStateList.valueOf(if (l > 0.5) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
-        } catch (e: Exception) {
-            binding.btnPickPillColor.backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.WHITE)
+        val color = try {
+            Color.parseColor(panelPrefs.pillColor)
+        } catch (_: Exception) {
+            Color.WHITE
         }
+        binding.btnPickPillColor.setCardBackgroundColor(color)
+        binding.tvPillColorHex.text = String.format("#%08X", color)
     }
 
     private fun setupListeners() {
-        binding.featureShowPill.setOnCheckedChangeListener { _, isChecked ->
+        binding.featureShowPill.setOnCheckedChangeListener { isChecked ->
             panelPrefs.showPill = isChecked
-            applyOnly()
+            applyAndRefreshPreview()
         }
 
-        binding.featureAutoFade.setOnCheckedChangeListener { _, isChecked ->
+        binding.featureAutoFade.setOnCheckedChangeListener { isChecked ->
             panelPrefs.handleAutoFade = isChecked
-            applyOnly()
+            applyAndRefreshPreview()
         }
 
         binding.featurePillStyle.setOnClickListener {
@@ -89,114 +98,93 @@ class HandleSettingsActivity : AppCompatActivity() {
             val values = arrayOf(PanelPreferences.PILL_STYLE_ROUNDED, PanelPreferences.PILL_STYLE_ARC)
             val selectedIndex = values.indexOf(panelPrefs.pillStyle).coerceAtLeast(0)
 
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            MaterialAlertDialogBuilder(this)
                 .setTitle("Pill Style")
                 .setSingleChoiceItems(options, selectedIndex) { dialog, which ->
                     panelPrefs.pillStyle = values[which]
-                    binding.tvPillStyleValue.text = if (values[which] == PanelPreferences.PILL_STYLE_ARC) "Curved Arc" else "Modern Rounded"
-                    applyOnly()
+                    updatePillStyleUI()
+                    applyAndRefreshPreview()
                     dialog.dismiss()
                 }
                 .setNegativeButton(android.R.string.cancel, null)
                 .show()
         }
 
-        binding.btnPickPillColor.setOnClickListener {
+        val openPillColorPicker = {
             val currentColor = try {
-                android.graphics.Color.parseColor(panelPrefs.pillColor)
-            } catch (e: Exception) {
-                android.graphics.Color.WHITE
+                Color.parseColor(panelPrefs.pillColor)
+            } catch (_: Exception) {
+                Color.WHITE
             }
-
             openColorPicker(currentColor) { color ->
-                val hex = String.format("#%08X", color)
-                panelPrefs.pillColor = hex
+                panelPrefs.pillColor = String.format("#%08X", color)
                 updatePillColorUI()
-                applyOnly()
+                applyAndRefreshPreview()
             }
         }
+        binding.featurePillColor.setOnClickListener { openPillColorPicker() }
+        binding.btnPickPillColor.setOnClickListener { openPillColorPicker() }
 
         binding.btnResetPillColor.setOnClickListener {
             panelPrefs.pillColor = PanelPreferences.DEFAULT_PILL_COLOR
             updatePillColorUI()
-            applyOnly()
+            applyAndRefreshPreview()
         }
 
-        binding.sbPillThickness.addOnChangeListener { _, value, fromUser ->
+        bindSliderRow(binding.featureOpacity, PanelPreferences.DEFAULT_OPACITY) { opacity ->
+            panelPrefs.panelOpacity = opacity
+        }
+        bindSliderRow(binding.featureThickness, PanelPreferences.DEFAULT_PILL_WIDTH) { thickness ->
+            panelPrefs.pillWidth = thickness
+        }
+        bindSliderRow(binding.featureTriggerWidth, PanelPreferences.DEFAULT_HANDLE_WIDTH) { triggerWidth ->
+            panelPrefs.handleWidth = triggerWidth
+        }
+        bindSliderRow(binding.featureHandleHeight, PanelPreferences.DEFAULT_HANDLE_HEIGHT) { height ->
+            panelPrefs.handleHeight = height
+        }
+        bindSliderRow(binding.featureVpos, PanelPreferences.DEFAULT_HANDLE_OFFSET) { offsetDp ->
+            panelPrefs.handleVerticalOffset = offsetDp
+            syncHandleFraction(offsetDp)
+        }
+    }
+
+    private fun bindSliderRow(row: SettingsSliderRow, defaultVal: Int, onValueChanged: (Int) -> Unit) {
+        row.setOnSliderChangeListener { value, fromUser ->
             if (fromUser) {
-                panelPrefs.pillWidth = value.toInt()
-                binding.tvThicknessValue.text = "${value.toInt()}dp"
+                onValueChanged(kotlin.math.round(value).toInt())
+                binding.previewHandle.refreshPreview()
             }
         }
-        binding.sbPillThickness.addOnSliderTouchListener(object : com.google.android.material.slider.Slider.OnSliderTouchListener {
-            override fun onStartTrackingTouch(slider: com.google.android.material.slider.Slider) {}
-            override fun onStopTrackingTouch(slider: com.google.android.material.slider.Slider) { applyOnly() }
-        })
-
-        binding.btnResetThickness.setOnClickListener {
-            val default = PanelPreferences.DEFAULT_PILL_WIDTH
-            panelPrefs.pillWidth = default
-            binding.sbPillThickness.value = default.toFloat()
-            binding.tvThicknessValue.text = "${default}dp"
-            applyOnly()
+        row.setOnResetClickListener {
+            onValueChanged(defaultVal)
+            row.setValueSilently(defaultVal.toFloat())
+            applyAndRefreshPreview()
         }
-
-        binding.sbTriggerWidth.addOnChangeListener { _, value, fromUser ->
-            if (fromUser) {
-                panelPrefs.handleWidth = value.toInt()
-                binding.tvWidthValue.text = "${value.toInt()}dp"
+        row.slider.addOnSliderTouchListener(object : Slider.OnSliderTouchListener {
+            override fun onStartTrackingTouch(slider: Slider) {}
+            override fun onStopTrackingTouch(slider: Slider) {
+                applyOnly()
             }
-        }
-        binding.sbTriggerWidth.addOnSliderTouchListener(object : com.google.android.material.slider.Slider.OnSliderTouchListener {
-            override fun onStartTrackingTouch(slider: com.google.android.material.slider.Slider) {}
-            override fun onStopTrackingTouch(slider: com.google.android.material.slider.Slider) { applyOnly() }
         })
+    }
 
-        binding.btnResetWidth.setOnClickListener {
-            val default = PanelPreferences.DEFAULT_HANDLE_WIDTH
-            panelPrefs.handleWidth = default
-            binding.sbTriggerWidth.value = default.toFloat()
-            binding.tvWidthValue.text = "${default}dp"
-            applyOnly()
+    private fun syncHandleFraction(offsetDp: Int) {
+        val screenH = resources.displayMetrics.heightPixels
+        if (screenH <= 0) return
+        val offsetPx = offsetDp * resources.displayMetrics.density
+        val fraction = (offsetPx / screenH + 0.5f).coerceIn(0.05f, 0.95f)
+        val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        if (isLandscape) {
+            panelPrefs.handleYFractionLandscape = fraction
+        } else {
+            panelPrefs.handleYFraction = fraction
         }
+    }
 
-        binding.sbHandleHeight.addOnChangeListener { _, value, fromUser ->
-            if (fromUser) {
-                panelPrefs.handleHeight = value.toInt()
-                binding.tvHeightValue.text = "${value.toInt()}dp"
-            }
-        }
-        binding.sbHandleHeight.addOnSliderTouchListener(object : com.google.android.material.slider.Slider.OnSliderTouchListener {
-            override fun onStartTrackingTouch(slider: com.google.android.material.slider.Slider) {}
-            override fun onStopTrackingTouch(slider: com.google.android.material.slider.Slider) { applyOnly() }
-        })
-
-        binding.btnResetHeight.setOnClickListener {
-            val default = PanelPreferences.DEFAULT_HANDLE_HEIGHT
-            panelPrefs.handleHeight = default
-            binding.sbHandleHeight.value = default.toFloat()
-            binding.tvHeightValue.text = "${default}dp"
-            applyOnly()
-        }
-
-        binding.sbHandlePos.addOnChangeListener { _, value, fromUser ->
-            if (fromUser) {
-                panelPrefs.handleVerticalOffset = value.toInt()
-                binding.tvPosValue.text = "${value.toInt()}dp"
-            }
-        }
-        binding.sbHandlePos.addOnSliderTouchListener(object : com.google.android.material.slider.Slider.OnSliderTouchListener {
-            override fun onStartTrackingTouch(slider: com.google.android.material.slider.Slider) {}
-            override fun onStopTrackingTouch(slider: com.google.android.material.slider.Slider) { applyOnly() }
-        })
-
-        binding.btnResetPos.setOnClickListener {
-            val default = 0
-            panelPrefs.handleVerticalOffset = default
-            binding.sbHandlePos.value = default.toFloat()
-            binding.tvPosValue.text = "${default}dp"
-            applyOnly()
-        }
+    private fun applyAndRefreshPreview() {
+        binding.previewHandle.refreshPreview()
+        applyOnly()
     }
 
     private fun applyOnly() {

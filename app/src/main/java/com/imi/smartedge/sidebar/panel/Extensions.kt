@@ -525,6 +525,14 @@ fun Context.openColorPicker(initialColor: Int, onPick: (Int) -> Unit) {
     }
     hexInputLayout.addView(hexEditText)
 
+    val previewTile = com.skydoves.colorpickerview.AlphaTileView(this).apply {
+        layoutParams = ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        )
+        setPaintColor(initialColor)
+    }
+
     val previewCard = com.google.android.material.card.MaterialCardView(this).apply {
         layoutParams = android.widget.LinearLayout.LayoutParams(
             android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
@@ -534,9 +542,10 @@ fun Context.openColorPicker(initialColor: Int, onPick: (Int) -> Unit) {
             setMargins(p, dpToPx(12), p, dpToPx(16))
         }
         radius = dpToPx(16).toFloat()
-        setCardBackgroundColor(initialColor)
+        setCardBackgroundColor(Color.TRANSPARENT)
         strokeWidth = dpToPx(1)
         strokeColor = Color.parseColor("#33FFFFFF")
+        addView(previewTile)
     }
 
     // 2. Skydoves ColorPickerView
@@ -554,6 +563,7 @@ fun Context.openColorPicker(initialColor: Int, onPick: (Int) -> Unit) {
         }
 
     val alphaSlideBar = com.skydoves.colorpickerview.sliders.AlphaSlideBar(this).apply {
+        setSelectorDrawableRes(com.skydoves.colorpickerview.R.drawable.colorpickerview_wheel)
         layoutParams = android.widget.LinearLayout.LayoutParams(
             android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
             dpToPx(24)
@@ -564,6 +574,7 @@ fun Context.openColorPicker(initialColor: Int, onPick: (Int) -> Unit) {
     }
 
     val brightnessSlideBar = com.skydoves.colorpickerview.sliders.BrightnessSlideBar(this).apply {
+        setSelectorDrawableRes(com.skydoves.colorpickerview.R.drawable.colorpickerview_wheel)
         layoutParams = android.widget.LinearLayout.LayoutParams(
             android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
             dpToPx(24)
@@ -577,6 +588,33 @@ fun Context.openColorPicker(initialColor: Int, onPick: (Int) -> Unit) {
     colorPickerView.attachAlphaSlider(alphaSlideBar)
     colorPickerView.attachBrightnessSlider(brightnessSlideBar)
 
+    var isUpdatingFromPicker = false
+    var isUpdatingFromHex = false
+    var isInitializing = true
+    var currentColor = initialColor
+
+    // Ensure sliders & wheel sync to initialColor (including 0x00000000) after onInflateFinished
+    var initialSynced = false
+    brightnessSlideBar.viewTreeObserver.addOnGlobalLayoutListener(object : android.view.ViewTreeObserver.OnGlobalLayoutListener {
+        override fun onGlobalLayout() {
+            if (initialSynced) return
+            if (colorPickerView.width > 0 && alphaSlideBar.width > 0 && brightnessSlideBar.width > 0) {
+                initialSynced = true
+                brightnessSlideBar.viewTreeObserver.removeOnGlobalLayoutListener(this)
+                colorPickerView.post {
+                    try {
+                        colorPickerView.selectByHsvColor(initialColor)
+                    } catch (_: Exception) {}
+                    colorPickerView.post {
+                        currentColor = initialColor
+                        previewTile.setPaintColor(initialColor)
+                        isInitializing = false
+                    }
+                }
+            }
+        }
+    })
+
     // Assemble UI
     rootLayout.addView(hexInputLayout)
     rootLayout.addView(previewCard)
@@ -584,24 +622,24 @@ fun Context.openColorPicker(initialColor: Int, onPick: (Int) -> Unit) {
     rootLayout.addView(alphaSlideBar)
     rootLayout.addView(brightnessSlideBar)
 
-    var isUpdatingFromPicker = false
-    var isUpdatingFromHex = false
-    var currentColor = initialColor
-
     // Setup Listeners
     colorPickerView.setColorListener(object : com.skydoves.colorpickerview.listeners.ColorEnvelopeListener {
         override fun onColorSelected(envelope: com.skydoves.colorpickerview.ColorEnvelope, fromUser: Boolean) {
-            currentColor = envelope.color
-            previewCard.setCardBackgroundColor(currentColor)
-            
-            if (fromUser && !isUpdatingFromHex) {
-                isUpdatingFromPicker = true
-                val hexStr = "#" + envelope.hexCode
-                if (hexEditText.text.toString().uppercase() != hexStr) {
-                    hexEditText.setText(hexStr)
-                }
-                isUpdatingFromPicker = false
+            if (isInitializing) return
+            if (!fromUser || isUpdatingFromHex) {
+                previewTile.setPaintColor(currentColor)
+                return
             }
+
+            currentColor = envelope.color
+            previewTile.setPaintColor(currentColor)
+
+            isUpdatingFromPicker = true
+            val hexStr = "#" + envelope.hexCode
+            if (hexEditText.text.toString().uppercase() != hexStr) {
+                hexEditText.setText(hexStr)
+            }
+            isUpdatingFromPicker = false
         }
     })
 
@@ -614,11 +652,17 @@ fun Context.openColorPicker(initialColor: Int, onPick: (Int) -> Unit) {
                 val colorStr = s.toString()
                 val c = Color.parseColor(if (colorStr.startsWith("#")) colorStr else "#$colorStr")
                 currentColor = c
-                previewCard.setCardBackgroundColor(c)
+                previewTile.setPaintColor(c)
                 
                 isUpdatingFromHex = true
-                colorPickerView.setInitialColor(c) // This updates the cursor position in skydoves
-                isUpdatingFromHex = false
+                colorPickerView.post {
+                    try {
+                        colorPickerView.selectByHsvColor(c)
+                    } catch (_: Exception) {
+                    } finally {
+                        isUpdatingFromHex = false
+                    }
+                }
             } catch (e: Exception) {
                 // Ignore invalid hex while typing
             }

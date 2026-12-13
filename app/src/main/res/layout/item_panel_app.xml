@@ -7,13 +7,39 @@
     android:paddingHorizontal="2dp"
     android:paddingVertical="8dp">
 
-    <!-- App icon -->
-    <ImageView
-        android:id="@+id/ivAppIcon"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:contentDescription="App icon"
-        android:scaleType="centerCrop" />
+    <!-- App icon + notification badge -->
+    <FrameLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false">
+
+        <ImageView
+            android:id="@+id/ivAppIcon"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="center"
+            android:contentDescription="App icon"
+            android:scaleType="centerCrop" />
+
+        <TextView
+            android:id="@+id/tvNotifBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|end"
+            android:background="@drawable/bg_notif_badge"
+            android:elevation="6dp"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:minWidth="16dp"
+            android:minHeight="16dp"
+            android:paddingHorizontal="4dp"
+            android:textColor="#FFFFFF"
+            android:textSize="9sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+    </FrameLayout>
 
     <!-- Tiny App Name -->
     <TextView

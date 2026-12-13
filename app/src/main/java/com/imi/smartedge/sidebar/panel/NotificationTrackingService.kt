@@ -2,20 +2,23 @@ package com.imi.smartedge.sidebar.panel
 
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
-import android.content.Intent
+import java.util.concurrent.ConcurrentHashMap
 
 class NotificationTrackingService : NotificationListenerService() {
 
     companion object {
         private const val TAG = "NotificationTracker"
-        
-        // List of unique package names that currently have active notifications
-        private val notificationPackages = mutableSetOf<String>()
-        
+
+        private val notificationCounts = ConcurrentHashMap<String, Int>()
+
         fun getActiveNotificationPackages(): List<String> {
-            return notificationPackages.toList()
+            return notificationCounts.keys().toList()
         }
-        
+
+        fun getNotificationCount(packageName: String): Int {
+            return notificationCounts[packageName] ?: 0
+        }
+
         // Callback for UI updates
         var onNotificationsChanged: (() -> Unit)? = null
     }
@@ -27,11 +30,7 @@ class NotificationTrackingService : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         super.onNotificationPosted(sbn)
-        sbn?.packageName?.let { pkg ->
-            if (notificationPackages.add(pkg)) {
-                onNotificationsChanged?.invoke()
-            }
-        }
+        updateActiveNotifications()
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {
@@ -41,21 +40,24 @@ class NotificationTrackingService : NotificationListenerService() {
 
     private fun updateActiveNotifications() {
         try {
-            val current = mutableSetOf<String>()
-            val sbns = try { getActiveNotifications() } catch (e: Exception) { null }
-            
+            val current = HashMap<String, Int>()
+            val sbns = try { getActiveNotifications() } catch (_: Exception) { null }
+
             if (sbns != null) {
                 for (sbn in sbns) {
-                    sbn.packageName?.let { current.add(it) }
+                    if (sbn.isOngoing) continue
+                    sbn.packageName?.let { pkg ->
+                        current[pkg] = (current[pkg] ?: 0) + 1
+                    }
                 }
             }
-            
-            if (notificationPackages != current) {
-                notificationPackages.clear()
-                notificationPackages.addAll(current)
+
+            if (notificationCounts != current) {
+                notificationCounts.clear()
+                notificationCounts.putAll(current)
                 onNotificationsChanged?.invoke()
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             // Ignore
         }
     }

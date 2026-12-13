@@ -90,6 +90,7 @@ class PanelAppsAdapter(
     inner class AppViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val ivIcon: ImageView = itemView.findViewById(R.id.ivAppIcon)
         val tvName: TextView = itemView.findViewById(R.id.tvAppName)
+        val tvNotifBadge: TextView? = itemView.findViewById(R.id.tvNotifBadge)
     }
 
     inner class AddViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
@@ -199,6 +200,7 @@ class PanelAppsAdapter(
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
                     holder.ivIcon.clipToOutline = true
                 }
+                holder.tvNotifBadge?.visibility = View.GONE
             } else {
                 Glide.with(context).clear(holder.ivIcon)
                 holder.ivIcon.imageTintList = null
@@ -214,6 +216,18 @@ class PanelAppsAdapter(
                     .into(holder.ivIcon)
                     
                 IconShapeHelper.applyShape(holder.ivIcon, panelPrefs.iconShape)
+
+                val notifCount = if (panelPrefs.showIconBadges && app.type != AppInfo.Type.SHORTCUT) {
+                    NotificationTrackingService.getNotificationCount(app.packageName)
+                } else {
+                    0
+                }
+                if (notifCount > 0) {
+                    holder.tvNotifBadge?.visibility = View.VISIBLE
+                    holder.tvNotifBadge?.text = if (notifCount > 9) "9+" else notifCount.toString()
+                } else {
+                    holder.tvNotifBadge?.visibility = View.GONE
+                }
             }
                 
             if (panelPrefs.showAppNames) {

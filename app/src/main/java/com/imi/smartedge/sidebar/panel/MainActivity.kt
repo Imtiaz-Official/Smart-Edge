@@ -11,9 +11,6 @@ import android.view.View.GONE
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import com.bumptech.glide.Glide
-import com.bumptech.glide.load.engine.DiskCacheStrategy
-import com.bumptech.glide.request.RequestOptions
 import com.google.android.material.snackbar.Snackbar
 import com.imi.smartedge.sidebar.panel.databinding.ActivityMainM3Binding
 
@@ -98,32 +95,28 @@ class MainActivity : AppCompatActivity(), android.content.SharedPreferences.OnSh
         binding.btnStartStopClassic.setOnClickListener(toggleListener)
 
         binding.btnTogglePanel.setOnClickListener { triggerPanelToggle() }
+        binding.btnQuickApps.setOnClickListener {
+            startActivity(Intent(this, AppPickerActivity::class.java))
+        }
+        binding.btnQuickTheme.setOnClickListener {
+            startActivity(Intent(this, AppearanceSettingsActivity::class.java))
+        }
         binding.btnSettings.setOnClickListener {
             startActivity(Intent(this, SettingsMainActivity::class.java))
+        }
+        binding.btnHandleQuick.setOnClickListener {
+            startActivity(Intent(this, HandleSettingsActivity::class.java))
         }
         binding.btnShowLogs.setOnClickListener {
             showLogsDialog()
         }
 
         binding.btnHowToUse.setOnClickListener {
-            val isVisible = binding.layoutTutorialContent.visibility == View.VISIBLE
-            if (isVisible) {
-                binding.layoutTutorialContent.visibility = View.GONE
-            } else {
-                binding.layoutTutorialContent.visibility = View.VISIBLE
-                binding.mainScrollView.post {
-                    binding.mainScrollView.fullScroll(View.FOCUS_DOWN)
-                }
-            }
+            startActivity(Intent(this, HowToUseActivity::class.java))
         }
-
-        // Load Tutorial Animation
-        Glide.with(this)
-            .asGif()
-            .load(R.drawable.tutorial_anim)
-            .apply(RequestOptions.diskCacheStrategyOf(DiskCacheStrategy.NONE))
-            .into(binding.ivTutorialAnim)
     }
+
+    private var dotPulseAnimator: android.animation.ObjectAnimator? = null
 
     override fun onResume() {
         super.onResume()
@@ -133,20 +126,40 @@ class MainActivity : AppCompatActivity(), android.content.SharedPreferences.OnSh
         applyHomeButtonStyle()
         updatePermissionUI()
         updateServiceStatus()
+        updateQuickMeta()
     }
 
     override fun onPause() {
         super.onPause()
+        dotPulseAnimator?.cancel()
+        dotPulseAnimator = null
         val prefs = getSharedPreferences("side_panel_prefs", android.content.Context.MODE_PRIVATE)
         prefs.unregisterOnSharedPreferenceChangeListener(this)
     }
 
     override fun onSharedPreferenceChanged(sharedPreferences: android.content.SharedPreferences?, key: String?) {
-        if (key == "service_enabled") {
-            runOnUiThread {
-                updateServiceStatus()
-            }
+        when (key) {
+            "service_enabled" -> runOnUiThread { updateServiceStatus() }
+            "panel_apps", "ui_theme", "panel_side" -> runOnUiThread { updateQuickMeta() }
         }
+    }
+
+    private fun updateQuickMeta() {
+        val sideLabel = when (panelPrefs.panelSide) {
+            PanelPreferences.SIDE_LEFT -> getString(R.string.side_left)
+            PanelPreferences.SIDE_BOTH -> getString(R.string.side_both)
+            else -> getString(R.string.side_right)
+        }
+        val themeLabel = when (panelPrefs.uiTheme) {
+            PanelPreferences.THEME_HYPEROS -> "HyperOS"
+            PanelPreferences.THEME_REALME -> "Realme UI"
+            PanelPreferences.THEME_RICH -> "Rich UI"
+            else -> "OriginOS"
+        }
+        val pinnedCount = panelPrefs.getPanelApps().size
+        binding.tvQuickAppsCount.text = "$pinnedCount apps"
+        binding.tvQuickThemeName.text = themeLabel
+        binding.btnHandleQuick.trailingText = sideLabel
     }
 
     private fun applyHomeButtonStyle() {
@@ -164,11 +177,11 @@ class MainActivity : AppCompatActivity(), android.content.SharedPreferences.OnSh
         
         if (isEnabled && (isAccessibilityEnabled || automationActive)) {
             // Service is fully ACTIVE (Green)
-            binding.btnStartStop.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#2ECC71"))
+            binding.btnStartStop.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#22C55E"))
             binding.btnStartStop.setIconTintResource(android.R.color.white)
             
             binding.btnStartStopClassic.text = getString(R.string.action_stop)
-            binding.btnStartStopClassic.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#2ECC71"))
+            binding.btnStartStopClassic.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#22C55E"))
             binding.btnStartStopClassic.setTextColor(Color.WHITE)
 
             val statusSuffix = when {
@@ -180,20 +193,23 @@ class MainActivity : AppCompatActivity(), android.content.SharedPreferences.OnSh
             binding.tvStatus.text = if (automationActive) "Active$statusSuffix" else if (panelPrefs.useAutomationForGestures) getString(R.string.status_automation_stopped) else getString(R.string.status_service_active)
             theme.resolveAttribute(com.google.android.material.R.attr.colorOnSurface, typedValue, true)
             binding.tvStatus.setTextColor(typedValue.data)
-            binding.statusDot.imageTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#2ECC71"))
+            binding.statusDot.imageTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#22C55E"))
+            startDotPulse()
         } else if (isEnabled && !isAccessibilityEnabled) {
+            stopDotPulse()
             // Preference is ON, but Accessibility is MISSING (Yellow warning)
-            binding.btnStartStop.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#F1C40F"))
+            binding.btnStartStop.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#F59E0B"))
             binding.btnStartStop.setIconTintResource(android.R.color.white)
             
             binding.btnStartStopClassic.text = getString(R.string.action_fix)
-            binding.btnStartStopClassic.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#F1C40F"))
+            binding.btnStartStopClassic.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#F59E0B"))
             binding.btnStartStopClassic.setTextColor(Color.WHITE)
 
             binding.tvStatus.text = getString(R.string.status_accessibility_required)
-            binding.tvStatus.setTextColor(Color.parseColor("#F1C40F"))
-            binding.statusDot.imageTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#F1C40F"))
+            binding.tvStatus.setTextColor(Color.parseColor("#F59E0B"))
+            binding.statusDot.imageTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#F59E0B"))
         } else {
+            stopDotPulse()
             // Service is STOPPED (Slate)
             binding.btnStartStop.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#475569"))
             binding.btnStartStop.setIconTintResource(com.google.android.material.R.color.material_dynamic_neutral90)
@@ -209,6 +225,22 @@ class MainActivity : AppCompatActivity(), android.content.SharedPreferences.OnSh
         }
         
         binding.btnStartStop.text = "" 
+    }
+
+    private fun startDotPulse() {
+        if (dotPulseAnimator?.isRunning == true) return
+        dotPulseAnimator = android.animation.ObjectAnimator.ofFloat(binding.statusDot, View.ALPHA, 1f, 0.35f).apply {
+            duration = 1100L
+            repeatMode = android.animation.ValueAnimator.REVERSE
+            repeatCount = android.animation.ValueAnimator.INFINITE
+            start()
+        }
+    }
+
+    private fun stopDotPulse() {
+        dotPulseAnimator?.cancel()
+        dotPulseAnimator = null
+        binding.statusDot.alpha = 1f
     }
 
     // ── Permission ────────────────────────────────────────────────────────────
@@ -318,12 +350,27 @@ class MainActivity : AppCompatActivity(), android.content.SharedPreferences.OnSh
         val allPermissionsGood = granted && (hasAccessibility || automationActive) && standardBatteryIgnored
         binding.badgePermissionAlert.visibility = if (allPermissionsGood) View.GONE else View.VISIBLE
 
+        val isNightMode = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
         val typedValue = android.util.TypedValue()
-        theme.resolveAttribute(com.google.android.material.R.attr.colorOnSurface, typedValue, true)
-        binding.ivShieldIcon.imageTintList = android.content.res.ColorStateList.valueOf(typedValue.data)
+        if (allPermissionsGood) {
+            val pillBg = if (isNightMode) Color.parseColor("#14532D") else Color.parseColor("#DCFCE7")
+            val pillFg = if (isNightMode) Color.parseColor("#6EE7B7") else Color.parseColor("#15803D")
+            binding.btnPermissionsStatus.setCardBackgroundColor(pillBg)
+            binding.ivShieldIcon.setImageResource(R.drawable.ic_shield_check)
+            binding.ivShieldIcon.imageTintList = android.content.res.ColorStateList.valueOf(pillFg)
+        } else {
+            theme.resolveAttribute(com.google.android.material.R.attr.colorErrorContainer, typedValue, true)
+            val errBg = typedValue.data
+            theme.resolveAttribute(com.google.android.material.R.attr.colorOnErrorContainer, typedValue, true)
+            val errFg = typedValue.data
+            binding.btnPermissionsStatus.setCardBackgroundColor(errBg)
+            binding.ivShieldIcon.setImageResource(R.drawable.ic_shield_alert)
+            binding.ivShieldIcon.imageTintList = android.content.res.ColorStateList.valueOf(errFg)
+        }
 
         // Show/Hide Activity Logs button based on user preference
         binding.btnShowLogs.visibility = if (panelPrefs.showLogs) View.VISIBLE else View.GONE
+        binding.dividerLogs.visibility = if (panelPrefs.showLogs) View.VISIBLE else View.GONE
 
         // For Vivo/iQOO, we want to keep the card visible until standard optimization is ignored,
         // so the user can easily reach the deep-links. Once ignored, it disappears.

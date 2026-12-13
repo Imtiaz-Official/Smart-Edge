@@ -105,6 +105,10 @@ class PanelPreferences(context: Context) {
         private const val KEY_NOTCH_DOUBLE_TAP_ACTION = "notch_double_tap_action"
         private const val KEY_NOTCH_TRIPLE_TAP_ACTION = "notch_triple_tap_action"
         private const val KEY_NOTCH_LONG_PRESS_ACTION = "notch_long_press_action"
+        private const val KEY_ICON_SHADOW_ENABLED = "icon_shadow_enabled"
+        private const val KEY_MONOCHROME_ICONS = "monochrome_icons_enabled"
+        private const val KEY_SHOW_ICON_BADGES = "show_icon_badges"
+        private const val KEY_WALLPAPER_TINT_GLASS = "wallpaper_tint_glass"
 
         private const val KEY_TAP_ACTION = "tap_action"
         private const val KEY_DOUBLE_TAP_ACTION = "double_tap_action"
@@ -928,8 +932,24 @@ class PanelPreferences(context: Context) {
      * Including this in Glide requests ensures everything refreshes automatically
      * when ANY appearance setting is changed.
      */
+    var iconShadowEnabled: Boolean
+        get() = prefs.getBoolean(KEY_ICON_SHADOW_ENABLED, true)
+        set(value) = prefs.edit { putBoolean(KEY_ICON_SHADOW_ENABLED, value) }
+
+    var monochromeIconsEnabled: Boolean
+        get() = prefs.getBoolean(KEY_MONOCHROME_ICONS, false)
+        set(value) = prefs.edit { putBoolean(KEY_MONOCHROME_ICONS, value) }
+
+    var showIconBadges: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_ICON_BADGES, true)
+        set(value) = prefs.edit { putBoolean(KEY_SHOW_ICON_BADGES, value) }
+
+    var wallpaperTintGlass: Boolean
+        get() = prefs.getBoolean(KEY_WALLPAPER_TINT_GLASS, true)
+        set(value) = prefs.edit { putBoolean(KEY_WALLPAPER_TINT_GLASS, value) }
+
     val appearanceKey: String
-        get() = "shape:$iconShape|pack:$selectedIconPack|theme:$uiTheme"
+        get() = "shape:$iconShape|pack:$selectedIconPack|theme:$uiTheme|shadow:$iconShadowEnabled|mono:$monochromeIconsEnabled|accent:${if (useCustomAccent) accentColor else 0}"
 
     fun getPanelApps(): List<String> {
         val raw = prefs.getString(KEY_PANEL_APPS, "") ?: ""

@@ -15,8 +15,8 @@
         android:background="@drawable/bg_close_btn"
         android:backgroundTint="#4DFFFFFF"
         android:contentDescription="Edit apps"
-        android:padding="12dp"
-        android:src="@android:drawable/ic_menu_edit"
+        android:padding="10dp"
+        android:src="@drawable/ic_edit_pen"
         android:tint="#FFFFFF" />
 
     <!-- Edit Label -->
@@ -28,6 +28,6 @@
         android:gravity="center"
         android:text="@string/picker_btn_edit"
         android:textColor="#FFFFFF"
-        android:textSize="11sp" />
+        android:textSize="10sp" />
 
 </LinearLayout>

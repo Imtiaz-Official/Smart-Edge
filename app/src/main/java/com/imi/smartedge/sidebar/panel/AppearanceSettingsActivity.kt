@@ -1,19 +1,26 @@
 package com.imi.smartedge.sidebar.panel
 
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Rect
 import android.os.Bundle
+import android.transition.ChangeBounds
+import android.transition.Fade
+import android.transition.TransitionManager
+import android.transition.TransitionSet
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.graphics.ColorUtils
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.imi.smartedge.sidebar.panel.databinding.ActivitySettingsAppearanceBinding
 
 /**
  * Handles all UI styling settings:
- * - Theme selection (Origin, HyperOS, etc)
- * - Accent color
- * - Background color & opacity
- * - Corner radius
- * - Scale & Size
+ * - Theme & Glass (App theme, UI style, blur, glass sheen, corner radius)
+ * - Icons & Colors (Custom accent/bg colors, icon pack, shape, scale, shadows, monochrome, badges, labels)
+ * - Panel Layout (Columns, drawer columns, recommended apps, drawer arrow, max heights)
  */
 class AppearanceSettingsActivity : AppCompatActivity() {
 
@@ -32,9 +39,48 @@ class AppearanceSettingsActivity : AppCompatActivity() {
         panelPrefs = PanelPreferences(this)
 
         setupToolbar()
+        configureSliders()
         loadCurrentSettings()
+        setupJumpChips()
         setupListeners()
         handleDeepLink()
+    }
+
+    private fun setupToolbar() {
+        binding.toolbar.setNavigationOnClickListener { finish() }
+    }
+
+    private fun configureSliders() {
+        binding.featureIconScale.valueFormatter = { String.format("%.1fx", it) }
+
+        listOf(
+            binding.featureBlurIntensity,
+            binding.featureRadius,
+            binding.featureIconScale,
+            binding.featureMaxHeight,
+            binding.featurePickerMaxHeight
+        ).forEach { it.slider.isTickVisible = false }
+    }
+
+    private fun setupJumpChips() {
+        binding.chipGroupNav.setOnCheckedStateChangeListener { _, checkedIds ->
+            val checkedId = checkedIds.firstOrNull() ?: return@setOnCheckedStateChangeListener
+            when (checkedId) {
+                R.id.chipAll -> binding.appearanceScrollView.smoothScrollTo(0, 0)
+                R.id.chipTheme -> scrollToSection(binding.headerThemeGlass)
+                R.id.chipIcons -> scrollToSection(binding.headerIconsColors)
+                R.id.chipLayout -> scrollToSection(binding.headerPanelLayout)
+            }
+        }
+    }
+
+    private fun scrollToSection(headerView: View) {
+        val rect = Rect()
+        headerView.getDrawingRect(rect)
+        binding.appearanceScrollView.offsetDescendantRectToMyCoords(headerView, rect)
+        val absoluteY = binding.appearanceScrollView.scrollY + rect.top
+        val topPadding = (8 * resources.displayMetrics.density).toInt()
+        binding.appearanceScrollView.smoothScrollTo(0, (absoluteY - topPadding).coerceAtLeast(0))
     }
 
     private fun handleDeepLink() {
@@ -42,194 +88,132 @@ class AppearanceSettingsActivity : AppCompatActivity() {
         if (targetId == "layout_show_app_names_sidebar" || targetId == "layout_show_app_names_drawer") {
             binding.layoutShowAppNamesSuboptions.visibility = View.VISIBLE
         }
-        val viewId = resources.getIdentifier(targetId, "id", packageName)
+        val resolvedTargetId = if (targetId == "feature_blur_intensity" && !panelPrefs.blurEnabled) {
+            "feature_blur"
+        } else {
+            targetId
+        }
+        val viewId = resources.getIdentifier(resolvedTargetId, "id", packageName)
         if (viewId != 0) {
             val targetView = findViewById<View>(viewId)
             targetView?.let { binding.appearanceScrollView.scrollToTargetView(it) }
         }
     }
 
-    private fun setupToolbar() {
-        binding.toolbar.setNavigationOnClickListener { finish() }
-    }
-
     private fun loadCurrentSettings() {
-        binding.sbOpacity.value = panelPrefs.panelOpacity.toFloat()
-        binding.tvOpacityValue.text = "${panelPrefs.panelOpacity}%"
-
-        binding.sbPanelRadius.value = panelPrefs.panelCornerRadius.toFloat()
-        binding.tvRadiusValue.text = "${panelPrefs.panelCornerRadius}dp"
-
-        binding.sbIconScale.value = panelPrefs.scaleFactor
-        binding.tvIconScaleValue.text = String.format("%.1fx", panelPrefs.scaleFactor)
-
-        binding.sbMaxHeight.value = panelPrefs.panelMaxHeight.toFloat()
-        binding.tvMaxHeightValue.text = "${panelPrefs.panelMaxHeight}dp"
-
-        binding.sbPickerMaxHeight.value = panelPrefs.pickerMaxHeight.toFloat()
-        binding.tvPickerMaxHeightValue.text = "${panelPrefs.pickerMaxHeight}dp"
-
-        binding.tvThemeModeValue.text = when (panelPrefs.themeMode) {
+        // Card 1: Theme & Glass
+        binding.featureThemeMode.trailingText = when (panelPrefs.themeMode) {
             PanelPreferences.MODE_LIGHT -> "Light"
             PanelPreferences.MODE_DARK -> "Dark"
-            else -> "Follow System"
+            else -> getString(R.string.theme_follow_system)
         }
 
-        binding.tvUIStyleValue.text = when (panelPrefs.uiTheme) {
-            PanelPreferences.THEME_HYPEROS -> "HyperOS (Glass)"
-            PanelPreferences.THEME_REALME -> "Realme UI"
-            PanelPreferences.THEME_RICH -> "Rich UI (Glow)"
-            else -> "OriginOS (Rounded)"
+        binding.layoutUIStyle.trailingText = when (panelPrefs.uiTheme) {
+            PanelPreferences.THEME_HYPEROS -> getString(R.string.theme_hyperos)
+            PanelPreferences.THEME_REALME -> getString(R.string.theme_realme)
+            PanelPreferences.THEME_RICH -> getString(R.string.theme_rich)
+            else -> getString(R.string.theme_origin)
         }
 
-        binding.tvIconShapeValue.text = when (panelPrefs.iconShape) {
-            PanelPreferences.SHAPE_CIRCLE -> "Circle"
-            PanelPreferences.SHAPE_SQUARE -> "Square"
-            PanelPreferences.SHAPE_ROUNDED -> "Rounded"
-            PanelPreferences.SHAPE_SQUIRCLE -> "Squircle"
-            else -> "System Default"
-        }
+        val blurOn = panelPrefs.blurEnabled
+        binding.featureBlur.setCheckedSilently(blurOn)
+        binding.layoutBlurIntensity.visibility = if (blurOn) View.VISIBLE else View.GONE
+        binding.featureBlurIntensity.setValueSilently(panelPrefs.blurAmount.toFloat())
+        binding.featureGlassSheen.setCheckedSilently(panelPrefs.wallpaperTintGlass)
+        binding.featureHideBg.setCheckedSilently(panelPrefs.hideBackground)
+        binding.featureRadius.setValueSilently(panelPrefs.panelCornerRadius.toFloat())
 
-        binding.featureBlur.isChecked = panelPrefs.blurEnabled
-        binding.sbBlurAmount.value = panelPrefs.blurAmount.toFloat()
-        binding.tvBlurAmountValue.text = "${panelPrefs.blurAmount}"
-        
-        binding.featureHideBg.isChecked = panelPrefs.hideBackground
-        binding.featureShowBottomArrow.isChecked = panelPrefs.showBottomArrow
-        val masterNames = panelPrefs.showAppNamesMaster
-        binding.featureShowAppNamesMaster.isChecked = masterNames
-        binding.layoutShowAppNamesSuboptions.visibility = if (masterNames) View.VISIBLE else View.GONE
-        binding.featureShowAppNamesSidebar.isChecked = panelPrefs.showAppNamesSidebar
-        binding.featureShowAppNamesDrawer.isChecked = panelPrefs.showAppNamesDrawerRaw
-        
-        binding.tvColumnsValue.text = "${panelPrefs.panelColumns} Column${if (panelPrefs.panelColumns > 1) "s" else ""}"
-        binding.tvPickerColumnsValue.text = if (panelPrefs.pickerColumns == 3) "3 Columns (Default)" else "2 Columns"
-        binding.featureShowRecommended.isChecked = panelPrefs.showRecommendedApps
-        val autoCloseSeconds = panelPrefs.autoCloseTimeout
-        binding.tvAutoCloseValue.text = if (autoCloseSeconds <= 0) "Never" else "${autoCloseSeconds} Seconds"
-        
-        binding.featureCustomAccent.isChecked = panelPrefs.useCustomAccent
-        binding.featureCustomBg.isChecked = panelPrefs.useCustomPanelBg
+        // Card 2: Icons & Colors
+        binding.featureCustomAccent.setCheckedSilently(panelPrefs.useCustomAccent)
+        binding.featureCustomBg.setCheckedSilently(panelPrefs.useCustomPanelBg)
 
-        val accentRowAlpha = if (panelPrefs.useCustomAccent) 1.0f else 0.5f
-        binding.featureAccentColor.alpha = accentRowAlpha
+        binding.featureAccentColor.alpha = if (panelPrefs.useCustomAccent) 1.0f else 0.5f
         binding.btnResetAccent.isEnabled = panelPrefs.useCustomAccent
 
-        val bgRowAlpha = if (panelPrefs.useCustomPanelBg) 1.0f else 0.5f
-        binding.featureBgColor.alpha = bgRowAlpha
+        binding.featureBgColor.alpha = if (panelPrefs.useCustomPanelBg) 1.0f else 0.5f
         binding.btnResetBg.isEnabled = panelPrefs.useCustomPanelBg
-        
-        binding.tvCurrentIconPack.text = panelPrefs.iconPackLabel
 
-        val effectiveBgColor = if (!panelPrefs.useCustomPanelBg && panelPrefs.uiTheme == PanelPreferences.THEME_ORIGIN) {
-            Color.parseColor("#1F1F1F")
+        val effectiveBgColor = if (!panelPrefs.useCustomPanelBg) {
+            PanelThemeHelper.buildPanelStyle(this, panelPrefs).effectiveBgColor
         } else {
-            try { Color.parseColor(panelPrefs.panelBackgroundColor) } catch (e: Exception) { Color.parseColor(PanelPreferences.DEFAULT_PANEL_BG) }
+            try {
+                Color.parseColor(panelPrefs.panelBackgroundColor)
+            } catch (e: Exception) {
+                Color.parseColor(PanelPreferences.DEFAULT_PANEL_BG)
+            }
         }
-        val accentColorInt = try { Color.parseColor(panelPrefs.accentColor) } catch (e: Exception) { Color.parseColor(PanelPreferences.DEFAULT_ACCENT_COLOR) }
-
-        binding.btnPickAccent.backgroundTintList = android.content.res.ColorStateList.valueOf(accentColorInt)
-        binding.btnPickBg.backgroundTintList = android.content.res.ColorStateList.valueOf(effectiveBgColor)
-
-        binding.tvHomeButtonStyleValue.text = when (panelPrefs.homeButtonStyle) {
-            PanelPreferences.STYLE_POWER -> "Modern Power Icon"
-            else -> "Classic Logo"
+        val accentColorInt = try {
+            Color.parseColor(panelPrefs.accentColor)
+        } catch (e: Exception) {
+            Color.parseColor(PanelPreferences.DEFAULT_ACCENT_COLOR)
         }
+
+        binding.btnPickAccent.backgroundTintList = ColorStateList.valueOf(accentColorInt)
+        binding.btnPickAccent.iconTint = ColorStateList.valueOf(
+            if (ColorUtils.calculateLuminance(accentColorInt) > 0.5) Color.BLACK else Color.WHITE
+        )
+
+        binding.btnPickBg.backgroundTintList = ColorStateList.valueOf(effectiveBgColor)
+        binding.btnPickBg.iconTint = ColorStateList.valueOf(
+            if (ColorUtils.calculateLuminance(effectiveBgColor) > 0.5) Color.BLACK else Color.WHITE
+        )
+
+        binding.featureIconPack.trailingText = panelPrefs.iconPackLabel
+        binding.featureIconShape.trailingText = when (panelPrefs.iconShape) {
+            PanelPreferences.SHAPE_CIRCLE -> getString(R.string.shape_circle)
+            PanelPreferences.SHAPE_SQUARE -> getString(R.string.shape_square)
+            PanelPreferences.SHAPE_ROUNDED -> getString(R.string.shape_rounded)
+            PanelPreferences.SHAPE_SQUIRCLE -> getString(R.string.shape_squircle)
+            else -> getString(R.string.icon_pack_default)
+        }
+        binding.featureIconScale.setValueSilently(panelPrefs.scaleFactor)
+        binding.featureIconShadow.setCheckedSilently(panelPrefs.iconShadowEnabled)
+        binding.featureMonochromeIcons.setCheckedSilently(panelPrefs.monochromeIconsEnabled)
+        binding.featureIconBadges.setCheckedSilently(panelPrefs.showIconBadges)
+
+        val masterNames = panelPrefs.showAppNamesMaster
+        binding.layoutShowAppNamesMaster.setCheckedSilently(masterNames)
+        binding.layoutShowAppNamesSuboptions.visibility = if (masterNames) View.VISIBLE else View.GONE
+        binding.layoutShowAppNamesSidebar.setCheckedSilently(panelPrefs.showAppNamesSidebar)
+        binding.layoutShowAppNamesDrawer.setCheckedSilently(panelPrefs.showAppNamesDrawerRaw)
+
+        // Card 3: Panel Layout
+        binding.featureColumns.trailingText =
+            if (panelPrefs.panelColumns == 1) getString(R.string.columns_1) else getString(R.string.columns_2)
+        binding.featurePickerColumns.trailingText =
+            if (panelPrefs.pickerColumns == 3) "3 Columns (Default)" else "2 Columns"
+        binding.featureShowRecommended.setCheckedSilently(panelPrefs.showRecommendedApps)
+        binding.featureShowBottomArrow.setCheckedSilently(panelPrefs.showBottomArrow)
+        binding.featureMaxHeight.setValueSilently(panelPrefs.panelMaxHeight.toFloat())
+        binding.featurePickerMaxHeight.setValueSilently(panelPrefs.pickerMaxHeight.toFloat())
+
+        binding.previewAppearance.refreshPreview()
+    }
+
+    private fun createExpandTransition(): TransitionSet = TransitionSet().apply {
+        ordering = TransitionSet.ORDERING_TOGETHER
+        addTransition(ChangeBounds())
+        addTransition(Fade())
+        duration = 280L
+        interpolator = FastOutSlowInInterpolator()
     }
 
     private fun setupListeners() {
-        binding.sbOpacity.addOnChangeListener { _, value, _ ->
-            panelPrefs.panelOpacity = value.toInt()
-            binding.tvOpacityValue.text = "${value.toInt()}%"
-            applyOnly()
-        }
-
-        binding.sbPanelRadius.addOnChangeListener { _, value, _ ->
-            panelPrefs.panelCornerRadius = value.toInt()
-            binding.tvRadiusValue.text = "${value.toInt()}dp"
-            applyOnly()
-        }
-
-        binding.sbIconScale.addOnChangeListener { _, value, _ ->
-            panelPrefs.scaleFactor = value
-            binding.tvIconScaleValue.text = String.format("%.1fx", value)
-            applyOnly()
-        }
-
-        binding.sbMaxHeight.addOnChangeListener { _, value, _ ->
-            panelPrefs.panelMaxHeight = value.toInt()
-            binding.tvMaxHeightValue.text = "${value.toInt()}dp"
-            applyOnly()
-        }
-
-        binding.sbPickerMaxHeight.addOnChangeListener { _, value, _ ->
-            panelPrefs.pickerMaxHeight = value.toInt()
-            binding.tvPickerMaxHeightValue.text = "${value.toInt()}dp"
-            applyOnly()
-        }
-
-        binding.btnResetBlur.setOnClickListener {
-            val default = PanelPreferences.DEFAULT_BLUR_AMOUNT
-            panelPrefs.blurAmount = default
-            binding.sbBlurAmount.value = default.toFloat()
-            binding.tvBlurAmountValue.text = "$default"
-            applyOnly()
-        }
-
-        binding.btnResetIconScale.setOnClickListener {
-            panelPrefs.scaleFactor = 1.0f
-            binding.sbIconScale.value = 1.0f
-            binding.tvIconScaleValue.text = "1.0x"
-            applyOnly()
-        }
-
-        binding.btnResetMaxHeight.setOnClickListener {
-            val default = 350
-            panelPrefs.panelMaxHeight = default
-            binding.sbMaxHeight.value = default.toFloat()
-            binding.tvMaxHeightValue.text = "${default}dp"
-            applyOnly()
-        }
-
-        binding.btnResetPickerMaxHeight.setOnClickListener {
-            val default = 450
-            panelPrefs.pickerMaxHeight = default
-            binding.sbPickerMaxHeight.value = default.toFloat()
-            binding.tvPickerMaxHeightValue.text = "${default}dp"
-            applyOnly()
-        }
-
-        binding.btnResetOpacity.setOnClickListener {
-            val default = 100
-            panelPrefs.panelOpacity = default
-            binding.sbOpacity.value = default.toFloat()
-            binding.tvOpacityValue.text = "${default}%"
-            applyOnly()
-        }
-
-        binding.btnResetRadius.setOnClickListener {
-            val default = 20
-            panelPrefs.panelCornerRadius = default
-            binding.sbPanelRadius.value = default.toFloat()
-            binding.tvRadiusValue.text = "${default}dp"
-            applyOnly()
-        }
-
+        // Card 1: Theme & Glass
         binding.featureThemeMode.setOnClickListener {
-            val options = arrayOf("Follow System", "Light", "Dark")
+            val options = arrayOf(getString(R.string.theme_follow_system), "Light", "Dark")
             val values = arrayOf(
                 PanelPreferences.MODE_SYSTEM,
                 PanelPreferences.MODE_LIGHT,
                 PanelPreferences.MODE_DARK
             )
-            
             val selectedIndex = values.indexOf(panelPrefs.themeMode).let { if (it == -1) 0 else it }
 
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.app_theme)
                 .setSingleChoiceItems(options, selectedIndex) { dialog, which ->
                     panelPrefs.themeMode = values[which]
-                    binding.tvThemeModeValue.text = options[which]
+                    binding.featureThemeMode.trailingText = options[which]
                     applyAppTheme(this)
                     dialog.dismiss()
                 }
@@ -238,211 +222,98 @@ class AppearanceSettingsActivity : AppCompatActivity() {
         }
 
         binding.layoutUIStyle.setOnClickListener {
-            val options = arrayOf(getString(R.string.theme_origin), getString(R.string.theme_hyperos), getString(R.string.theme_realme), getString(R.string.theme_rich))
+            val options = arrayOf(
+                getString(R.string.theme_origin),
+                getString(R.string.theme_hyperos),
+                getString(R.string.theme_realme),
+                getString(R.string.theme_rich)
+            )
             val values = arrayOf(
                 PanelPreferences.THEME_ORIGIN,
                 PanelPreferences.THEME_HYPEROS,
                 PanelPreferences.THEME_REALME,
                 PanelPreferences.THEME_RICH
             )
-            
             val selectedIndex = values.indexOf(panelPrefs.uiTheme).let { if (it == -1) 0 else it }
 
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.ui_style_theme)
                 .setSingleChoiceItems(options, selectedIndex) { dialog, which ->
                     panelPrefs.uiTheme = values[which]
-                    binding.tvUIStyleValue.text = options[which]
-                    applyOnly()
+                    if (panelPrefs.useCustomPanelBg) {
+                        panelPrefs.useCustomPanelBg = false
+                    }
+                    loadCurrentSettings()
+                    applyAndRefreshPreview()
                     dialog.dismiss()
                 }
                 .setNegativeButton(android.R.string.cancel, null)
                 .show()
         }
 
-        binding.featureIconShape.setOnClickListener {
-            val options = arrayOf(getString(R.string.icon_pack_default), getString(R.string.shape_circle), getString(R.string.shape_square), getString(R.string.shape_rounded), getString(R.string.shape_squircle))
-            val values = arrayOf(
-                PanelPreferences.SHAPE_SYSTEM,
-                PanelPreferences.SHAPE_CIRCLE,
-                PanelPreferences.SHAPE_SQUARE,
-                PanelPreferences.SHAPE_ROUNDED,
-                PanelPreferences.SHAPE_SQUIRCLE
-            )
-
-            val selectedIndex = values.indexOf(panelPrefs.iconShape).let { if (it == -1) 0 else it }
-
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.icon_shape)
-                .setSingleChoiceItems(options, selectedIndex) { dialog, which ->
-                    panelPrefs.iconShape = values[which]
-                    binding.tvIconShapeValue.text = options[which]
-                    applyOnly()
-                    dialog.dismiss()
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
-        }
-
-        binding.featureBlur.setOnCheckedChangeListener { _, isChecked ->
+        binding.featureBlur.setOnCheckedChangeListener { isChecked ->
             panelPrefs.blurEnabled = isChecked
-            applyOnly()
-        }
-
-        binding.sbBlurAmount.addOnChangeListener { _, value, _ ->
-            panelPrefs.blurAmount = value.toInt()
-            binding.tvBlurAmountValue.text = "${value.toInt()}"
-            applyOnly()
-        }
-
-        binding.featureHideBg.setOnCheckedChangeListener { _, isChecked ->
-            panelPrefs.hideBackground = isChecked
-            applyOnly()
-        }
-
-        binding.featureShowBottomArrow.setOnCheckedChangeListener { _, isChecked ->
-            panelPrefs.showBottomArrow = isChecked
-            applyOnly()
-        }
-
-        binding.featureShowAppNamesMaster.setOnCheckedChangeListener { _, isChecked ->
-            panelPrefs.showAppNamesMaster = isChecked
-            if (isChecked && !panelPrefs.showAppNamesSidebar && !panelPrefs.showAppNamesDrawerRaw) {
-                panelPrefs.showAppNamesSidebar = true
-                binding.featureShowAppNamesSidebar.isChecked = true
-            }
-            val transition = android.transition.TransitionSet().apply {
-                ordering = android.transition.TransitionSet.ORDERING_TOGETHER
-                addTransition(android.transition.ChangeBounds())
-                addTransition(android.transition.Fade())
-                duration = 320L
-                interpolator = androidx.interpolator.view.animation.FastOutSlowInInterpolator()
-            }
-            android.transition.TransitionManager.beginDelayedTransition(
-                binding.appearanceScrollView as? android.view.ViewGroup ?: binding.layoutShowAppNames,
-                transition
+            TransitionManager.beginDelayedTransition(
+                binding.appearanceContentContainer,
+                createExpandTransition()
             )
-            binding.layoutShowAppNamesSuboptions.visibility = if (isChecked) View.VISIBLE else View.GONE
-            applyOnly()
+            binding.layoutBlurIntensity.visibility = if (isChecked) View.VISIBLE else View.GONE
+            applyAndRefreshPreview()
         }
 
-        binding.layoutShowAppNamesMaster.setOnClickListener {
-            binding.featureShowAppNamesMaster.toggle()
+        binding.featureBlurIntensity.setOnSliderChangeListener { value, fromUser ->
+            if (!fromUser) return@setOnSliderChangeListener
+            panelPrefs.blurAmount = kotlin.math.round(value).toInt()
+            binding.previewAppearance.refreshPreview()
+        }
+        binding.featureBlurIntensity.setOnStopTrackingTouchListener { applyOnly() }
+        binding.featureBlurIntensity.setOnResetClickListener {
+            val defaultBlur = PanelPreferences.DEFAULT_BLUR_AMOUNT
+            panelPrefs.blurAmount = defaultBlur
+            binding.featureBlurIntensity.setValueSilently(defaultBlur.toFloat())
+            applyAndRefreshPreview()
         }
 
-        binding.featureShowAppNamesSidebar.setOnCheckedChangeListener { _, isChecked ->
-            panelPrefs.showAppNamesSidebar = isChecked
-            applyOnly()
+        binding.featureGlassSheen.setOnCheckedChangeListener { isChecked ->
+            panelPrefs.wallpaperTintGlass = isChecked
+            applyAndRefreshPreview()
         }
 
-        binding.featureShowAppNamesDrawer.setOnCheckedChangeListener { _, isChecked ->
-            panelPrefs.showAppNamesDrawerRaw = isChecked
-            applyOnly()
+        binding.featureHideBg.setOnCheckedChangeListener { isChecked ->
+            panelPrefs.hideBackground = isChecked
+            applyAndRefreshPreview()
         }
 
-        binding.layoutShowAppNamesSidebar.setOnClickListener {
-            binding.featureShowAppNamesSidebar.toggle()
+        binding.featureRadius.setOnSliderChangeListener { value, fromUser ->
+            if (!fromUser) return@setOnSliderChangeListener
+            panelPrefs.panelCornerRadius = kotlin.math.round(value).toInt()
+            binding.previewAppearance.refreshPreview()
+        }
+        binding.featureRadius.setOnStopTrackingTouchListener { applyOnly() }
+        binding.featureRadius.setOnResetClickListener {
+            val defaultRadius = PanelPreferences.DEFAULT_PANEL_RADIUS
+            panelPrefs.panelCornerRadius = defaultRadius
+            binding.featureRadius.setValueSilently(defaultRadius.toFloat())
+            applyAndRefreshPreview()
         }
 
-        binding.layoutShowAppNamesDrawer.setOnClickListener {
-            binding.featureShowAppNamesDrawer.toggle()
-        }
-
-        binding.featureAutoClose.setOnClickListener {
-            val options = arrayOf(getString(R.string.auto_close_never), getString(R.string.auto_close_3s), getString(R.string.auto_close_5s), getString(R.string.auto_close_10s))
-            val values = arrayOf(0, 3, 5, 10)
-            val currentIdx = values.indexOf(panelPrefs.autoCloseTimeout).coerceAtLeast(0)
-
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.appearance_auto_close)
-                .setSingleChoiceItems(options, currentIdx) { dialog, which ->
-                    panelPrefs.autoCloseTimeout = values[which]
-                    binding.tvAutoCloseValue.text = options[which]
-                    applyOnly()
-                    dialog.dismiss()
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
-        }
-
-        binding.featureColumns.setOnClickListener {
-            val options = arrayOf(getString(R.string.columns_1), getString(R.string.columns_2))
-            val currentSelectedIndex = (panelPrefs.panelColumns - 1).coerceIn(0, 1)
-            var newlySelectedIndex = currentSelectedIndex
-
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.panel_columns)
-                .setSingleChoiceItems(options, currentSelectedIndex) { _, which ->
-                    newlySelectedIndex = which
-                }
-                .setPositiveButton(R.string.btn_apply) { _, _ ->
-                    val columns = newlySelectedIndex + 1
-                    panelPrefs.panelColumns = columns
-                    binding.tvColumnsValue.text = options[newlySelectedIndex]
-                    applyOnly()
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
-        }
-
-        binding.featurePickerColumns.setOnClickListener {
-            val options = arrayOf("2 Columns", "3 Columns (Default)")
-            val values = arrayOf(2, 3)
-            val currentIdx = values.indexOf(panelPrefs.pickerColumns).coerceAtLeast(0)
-
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle("All Apps Drawer Columns")
-                .setSingleChoiceItems(options, currentIdx) { dialog, which ->
-                    panelPrefs.pickerColumns = values[which]
-                    binding.tvPickerColumnsValue.text = options[which]
-                    applyOnly()
-                    dialog.dismiss()
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
-        }
-
-        binding.featureShowRecommended.setOnCheckedChangeListener { _, isChecked ->
-            panelPrefs.showRecommendedApps = isChecked
-            applyOnly()
-        }
-
-        binding.featureCustomAccent.setOnCheckedChangeListener { _, isChecked ->
+        // Card 2: Icons & Colors
+        binding.featureCustomAccent.setOnCheckedChangeListener { isChecked ->
             panelPrefs.useCustomAccent = isChecked
             val alpha = if (isChecked) 1.0f else 0.5f
             binding.featureAccentColor.animate().alpha(alpha).setDuration(200).start()
             binding.btnResetAccent.isEnabled = isChecked
-            applyOnly()
-        }
-
-        binding.featureCustomBg.setOnCheckedChangeListener { _, isChecked ->
-            panelPrefs.useCustomPanelBg = isChecked
-            val alpha = if (isChecked) 1.0f else 0.5f
-            binding.featureBgColor.animate().alpha(alpha).setDuration(200).start()
-            binding.btnResetBg.isEnabled = isChecked
-            loadCurrentSettings()
-            applyOnly()
-        }
-
-        val openIconPackPicker = {
-            IconPackPickerDialog.show(this) {
-                binding.tvCurrentIconPack.text = panelPrefs.iconPackLabel
-            }
-        }
-        binding.btnSelectIconPack.setOnClickListener { openIconPackPicker() }
-        binding.featureIconPack.setOnClickListener { openIconPackPicker() }
-
-        binding.btnResetUIColors.setOnClickListener {
-            panelPrefs.resetUIColors()
-            loadCurrentSettings()
-            applyOnly()
-            binding.root.showModernToast(getString(R.string.toast_ui_colors_reset))
+            applyAndRefreshPreview()
         }
 
         binding.btnPickAccent.setOnClickListener {
-            val currentAccent = try { Color.parseColor(panelPrefs.accentColor) } catch (e: Exception) { Color.parseColor(PanelPreferences.DEFAULT_ACCENT_COLOR) }
+            val currentAccent = try {
+                Color.parseColor(panelPrefs.accentColor)
+            } catch (e: Exception) {
+                Color.parseColor(PanelPreferences.DEFAULT_ACCENT_COLOR)
+            }
             openColorPicker(currentAccent) { newColor ->
-                val hex = String.format("#%06X", (0xFFFFFF and newColor))
+                val hex = String.format("#%08X", newColor)
                 panelPrefs.accentColor = hex
                 panelPrefs.useCustomAccent = true
                 loadCurrentSettings()
@@ -461,10 +332,23 @@ class AppearanceSettingsActivity : AppCompatActivity() {
             binding.btnPickAccent.performClick()
         }
 
+        binding.featureCustomBg.setOnCheckedChangeListener { isChecked ->
+            panelPrefs.useCustomPanelBg = isChecked
+            val alpha = if (isChecked) 1.0f else 0.5f
+            binding.featureBgColor.animate().alpha(alpha).setDuration(200).start()
+            binding.btnResetBg.isEnabled = isChecked
+            loadCurrentSettings()
+            applyOnly()
+        }
+
         binding.btnPickBg.setOnClickListener {
-            val currentBg = try { Color.parseColor(panelPrefs.panelBackgroundColor) } catch (e: Exception) { Color.parseColor(PanelPreferences.DEFAULT_PANEL_BG) }
+            val currentBg = try {
+                Color.parseColor(panelPrefs.panelBackgroundColor)
+            } catch (e: Exception) {
+                Color.parseColor(PanelPreferences.DEFAULT_PANEL_BG)
+            }
             openColorPicker(currentBg) { newColor ->
-                val hex = String.format("#E6%06X", (0xFFFFFF and newColor))
+                val hex = String.format("#%08X", newColor)
                 panelPrefs.panelBackgroundColor = hex
                 panelPrefs.useCustomPanelBg = true
                 loadCurrentSettings()
@@ -483,22 +367,174 @@ class AppearanceSettingsActivity : AppCompatActivity() {
             binding.btnPickBg.performClick()
         }
 
-        binding.featureHomeButton.setOnClickListener {
-            val options = arrayOf(getString(R.string.button_style_power), getString(R.string.button_style_logo))
-            val values = arrayOf(PanelPreferences.STYLE_POWER, PanelPreferences.STYLE_CLASSIC)
-            val selectedIndex = values.indexOf(panelPrefs.homeButtonStyle).let { if (it == -1) 0 else it }
+        binding.btnResetUIColors.setOnClickListener {
+            panelPrefs.resetUIColors()
+            loadCurrentSettings()
+            applyOnly()
+            binding.root.showModernToast(getString(R.string.toast_ui_colors_reset))
+        }
 
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.service_button_style)
+        binding.featureIconPack.setOnClickListener {
+            IconPackPickerDialog.show(this) {
+                binding.featureIconPack.trailingText = panelPrefs.iconPackLabel
+                applyAndRefreshPreview()
+            }
+        }
+
+        binding.featureIconShape.setOnClickListener {
+            val options = arrayOf(
+                getString(R.string.icon_pack_default),
+                getString(R.string.shape_circle),
+                getString(R.string.shape_square),
+                getString(R.string.shape_rounded),
+                getString(R.string.shape_squircle)
+            )
+            val values = arrayOf(
+                PanelPreferences.SHAPE_SYSTEM,
+                PanelPreferences.SHAPE_CIRCLE,
+                PanelPreferences.SHAPE_SQUARE,
+                PanelPreferences.SHAPE_ROUNDED,
+                PanelPreferences.SHAPE_SQUIRCLE
+            )
+            val selectedIndex = values.indexOf(panelPrefs.iconShape).let { if (it == -1) 0 else it }
+
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.icon_shape)
                 .setSingleChoiceItems(options, selectedIndex) { dialog, which ->
-                    panelPrefs.homeButtonStyle = values[which]
-                    binding.tvHomeButtonStyleValue.text = options[which]
+                    panelPrefs.iconShape = values[which]
+                    binding.featureIconShape.trailingText = options[which]
+                    applyAndRefreshPreview()
+                    dialog.dismiss()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
+
+        binding.featureIconScale.setOnSliderChangeListener { value, fromUser ->
+            if (!fromUser) return@setOnSliderChangeListener
+            panelPrefs.scaleFactor = (kotlin.math.round(value * 20f) / 20f)
+            binding.previewAppearance.refreshPreview()
+        }
+        binding.featureIconScale.setOnStopTrackingTouchListener { applyOnly() }
+        binding.featureIconScale.setOnResetClickListener {
+            panelPrefs.scaleFactor = 1.0f
+            binding.featureIconScale.setValueSilently(1.0f)
+            applyAndRefreshPreview()
+        }
+
+        binding.featureIconShadow.setOnCheckedChangeListener { isChecked ->
+            panelPrefs.iconShadowEnabled = isChecked
+            applyAndRefreshPreview()
+        }
+
+        binding.featureMonochromeIcons.setOnCheckedChangeListener { isChecked ->
+            panelPrefs.monochromeIconsEnabled = isChecked
+            applyAndRefreshPreview()
+        }
+
+        binding.featureIconBadges.setOnCheckedChangeListener { isChecked ->
+            panelPrefs.showIconBadges = isChecked
+            applyAndRefreshPreview()
+        }
+
+        binding.layoutShowAppNamesMaster.setOnCheckedChangeListener { isChecked ->
+            panelPrefs.showAppNamesMaster = isChecked
+            if (isChecked && !panelPrefs.showAppNamesSidebar && !panelPrefs.showAppNamesDrawerRaw) {
+                panelPrefs.showAppNamesSidebar = true
+                binding.layoutShowAppNamesSidebar.setCheckedSilently(true)
+            }
+            TransitionManager.beginDelayedTransition(
+                binding.appearanceContentContainer,
+                createExpandTransition()
+            )
+            binding.layoutShowAppNamesSuboptions.visibility = if (isChecked) View.VISIBLE else View.GONE
+            applyAndRefreshPreview()
+        }
+
+        binding.layoutShowAppNamesSidebar.setOnCheckedChangeListener { isChecked ->
+            panelPrefs.showAppNamesSidebar = isChecked
+            applyAndRefreshPreview()
+        }
+
+        binding.layoutShowAppNamesDrawer.setOnCheckedChangeListener { isChecked ->
+            panelPrefs.showAppNamesDrawerRaw = isChecked
+            applyOnly()
+        }
+
+        // Card 3: Panel Layout
+        binding.featureColumns.setOnClickListener {
+            val options = arrayOf(getString(R.string.columns_1), getString(R.string.columns_2))
+            val currentSelectedIndex = (panelPrefs.panelColumns - 1).coerceIn(0, 1)
+            var newlySelectedIndex = currentSelectedIndex
+
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.panel_columns)
+                .setSingleChoiceItems(options, currentSelectedIndex) { _, which ->
+                    newlySelectedIndex = which
+                }
+                .setPositiveButton(R.string.btn_apply) { _, _ ->
+                    val columns = newlySelectedIndex + 1
+                    panelPrefs.panelColumns = columns
+                    binding.featureColumns.trailingText = options[newlySelectedIndex]
+                    applyOnly()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
+
+        binding.featurePickerColumns.setOnClickListener {
+            val options = arrayOf("2 Columns", "3 Columns (Default)")
+            val values = arrayOf(2, 3)
+            val currentIdx = values.indexOf(panelPrefs.pickerColumns).coerceAtLeast(0)
+
+            MaterialAlertDialogBuilder(this)
+                .setTitle("All Apps Drawer Columns")
+                .setSingleChoiceItems(options, currentIdx) { dialog, which ->
+                    panelPrefs.pickerColumns = values[which]
+                    binding.featurePickerColumns.trailingText = options[which]
                     applyOnly()
                     dialog.dismiss()
                 }
                 .setNegativeButton(android.R.string.cancel, null)
                 .show()
         }
+
+        binding.featureShowRecommended.setOnCheckedChangeListener { isChecked ->
+            panelPrefs.showRecommendedApps = isChecked
+            applyOnly()
+        }
+
+        binding.featureShowBottomArrow.setOnCheckedChangeListener { isChecked ->
+            panelPrefs.showBottomArrow = isChecked
+            applyOnly()
+        }
+
+        binding.featureMaxHeight.setOnSliderChangeListener { value, fromUser ->
+            if (!fromUser) return@setOnSliderChangeListener
+            panelPrefs.panelMaxHeight = kotlin.math.round(value).toInt()
+        }
+        binding.featureMaxHeight.setOnStopTrackingTouchListener { applyOnly() }
+        binding.featureMaxHeight.setOnResetClickListener {
+            panelPrefs.panelMaxHeight = 350
+            binding.featureMaxHeight.setValueSilently(350f)
+            applyOnly()
+        }
+
+        binding.featurePickerMaxHeight.setOnSliderChangeListener { value, fromUser ->
+            if (!fromUser) return@setOnSliderChangeListener
+            panelPrefs.pickerMaxHeight = kotlin.math.round(value).toInt()
+        }
+        binding.featurePickerMaxHeight.setOnStopTrackingTouchListener { applyOnly() }
+        binding.featurePickerMaxHeight.setOnResetClickListener {
+            panelPrefs.pickerMaxHeight = 450
+            binding.featurePickerMaxHeight.setValueSilently(450f)
+            applyOnly()
+        }
+    }
+
+    private fun applyAndRefreshPreview() {
+        binding.previewAppearance.refreshPreview()
+        applyOnly()
     }
 
     private fun applyOnly() {

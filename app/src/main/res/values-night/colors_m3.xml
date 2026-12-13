@@ -47,4 +47,12 @@
     <color name="md_theme_surfaceContainer">#1C2027</color>
     <color name="md_theme_surfaceContainerHigh">#272A31</color>
     <color name="md_theme_surfaceContainerHighest">#31353C</color>
+
+    <!-- Support Development Card (Dark) -->
+    <color name="support_card_bg">#221820</color>
+    <color name="support_card_stroke">#4D883344</color>
+    <color name="support_badge_bg">#3D992944</color>
+    <color name="support_accent">#FB7185</color>
+    <color name="support_pill_bg">#33FB7185</color>
+    <color name="support_pill_text">#FECDD3</color>
 </resources>

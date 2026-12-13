@@ -19,11 +19,30 @@
         android:paddingTop="8dp"
         android:paddingBottom="4dp">
 
-        <ImageView
-            android:id="@+id/ivPickerAppIcon"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:scaleType="centerCrop" />
+        <FrameLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content">
+
+            <ImageView
+                android:id="@+id/ivPickerAppIcon"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:scaleType="centerCrop" />
+
+            <TextView
+                android:id="@+id/tvNotifBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="16dp"
+                android:layout_gravity="top|end"
+                android:gravity="center"
+                android:minWidth="16dp"
+                android:minHeight="16dp"
+                android:paddingHorizontal="4dp"
+                android:textColor="#FFFFFF"
+                android:textSize="9sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </FrameLayout>
 
         <TextView
             android:id="@+id/tvPickerAppName"
@@ -33,6 +52,7 @@
             android:ellipsize="end"
             android:gravity="center"
             android:maxLines="2"
+            android:paddingHorizontal="4dp"
             android:textColor="#D9FFFFFF"
             android:textSize="12sp"
             android:lineSpacingExtra="2dp" />

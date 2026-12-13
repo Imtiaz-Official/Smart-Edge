@@ -1,19 +1,32 @@
 package com.imi.smartedge.sidebar.panel
 
+import android.app.SearchManager
+import android.app.WallpaperManager
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.os.Build
 import android.text.Editable
+import android.text.SpannableString
+import android.text.Spanned
 import android.text.TextWatcher
+import android.text.style.ForegroundColorSpan
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
+import android.widget.HorizontalScrollView
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
+import androidx.core.graphics.ColorUtils
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -24,6 +37,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.math.BigDecimal
+import java.math.RoundingMode
+import kotlin.math.abs
 
 class AppPickerPanelView @JvmOverloads constructor(
     context: Context,
@@ -47,10 +63,16 @@ class AppPickerPanelView @JvmOverloads constructor(
     private val btnSettings: ImageButton
     private val btnEdit: TextView
     private val tvHeader: TextView
+    private val layoutSearchActionCard: View
+    private val ivSearchActionIcon: ImageView
+    private val tvSearchActionTitle: TextView
+    private val tvSearchActionSubtitle: TextView
     private val adapter = PickerAdapter()
     private val notificationAdapter = NotificationAdapter()
     
     private var recommendedApps = listOf<AppInfo>()
+    private var currentIsLightMode: Boolean = false
+    private var searchActionHandler: (() -> Unit)? = null
     
     private val repository = AppRepository(context)
     private val panelPrefs = PanelPreferences(context)
@@ -78,6 +100,7 @@ class AppPickerPanelView @JvmOverloads constructor(
     }
 
     private fun updateNotifications() {
+        adapter.notifyItemRangeChanged(0, adapter.itemCount, "NOTIF_BADGE")
         if (!panelPrefs.showNotificationApps) {
             findViewById<View>(R.id.layoutPickerNotifications).visibility = View.GONE
             return
@@ -153,6 +176,13 @@ class AppPickerPanelView @JvmOverloads constructor(
         btnSettings = view.findViewById(R.id.btnPickerClose) 
         btnEdit = view.findViewById(R.id.btnPickerEdit)
         tvHeader = view.findViewById(R.id.tvPickerHeader)
+        layoutSearchActionCard = view.findViewById(R.id.layoutSearchActionCard)
+        ivSearchActionIcon = view.findViewById(R.id.ivSearchActionIcon)
+        tvSearchActionTitle = view.findViewById(R.id.tvSearchActionTitle)
+        tvSearchActionSubtitle = view.findViewById(R.id.tvSearchActionSubtitle)
+        layoutSearchActionCard.setOnClickListener {
+            searchActionHandler?.invoke()
+        }
 
         gestureDetector = android.view.GestureDetector(context, object : android.view.GestureDetector.SimpleOnGestureListener() {
             override fun onFling(e1: android.view.MotionEvent?, e2: android.view.MotionEvent, velocityX: Float, velocityY: Float): Boolean {
@@ -245,14 +275,19 @@ class AppPickerPanelView @JvmOverloads constructor(
             override fun afterTextChanged(s: Editable?) {}
         })
 
-        // Pressing Enter or Search action launches the first result
+        // Pressing Enter or Search action launches the first result (or quick action if no app hits)
         etSearch.setOnEditorActionListener { _, actionId, event ->
             val isEnter = (event != null && event.keyCode == android.view.KeyEvent.KEYCODE_ENTER && event.action == android.view.KeyEvent.ACTION_DOWN)
             if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH ||
                 actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE ||
                 actionId == android.view.inputmethod.EditorInfo.IME_ACTION_GO ||
                 isEnter) {
-                if (adapter.launchFirstItem()) {
+                val handled = adapter.launchFirstItem() ||
+                    (layoutSearchActionCard.visibility == View.VISIBLE && searchActionHandler != null && run {
+                        searchActionHandler?.invoke()
+                        true
+                    })
+                if (handled) {
                     etSearch.clearFocus()
                     val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
                     imm.hideSoftInputFromWindow(etSearch.windowToken, 0)
@@ -317,78 +352,74 @@ class AppPickerPanelView @JvmOverloads constructor(
     }
 
     fun applyTheme() {
+        rvPickerGrid.recycledViewPool.clear()
         updateColumns()
-        val theme = panelPrefs.uiTheme
         val density = context.resources.displayMetrics.density
-        
-        val drawable = android.graphics.drawable.GradientDrawable().apply {
-            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-        }
-        
-        val customBg = try { Color.parseColor(panelPrefs.panelBackgroundColor) } catch (e: Exception) { Color.parseColor("#E61A1C1E") }
-        val customAccent = try { Color.parseColor(panelPrefs.accentColor) } catch (e: Exception) { Color.parseColor("#4A9EFF") }
-        val hasCustomAccent = panelPrefs.useCustomAccent || theme == PanelPreferences.THEME_RICH
+        val style = PanelThemeHelper.buildPanelStyle(context, panelPrefs)
 
-        val themeBgColor = if (panelPrefs.useCustomPanelBg) {
-            customBg
-        } else {
-            when (theme) {
-                PanelPreferences.THEME_ORIGIN -> Color.parseColor("#1F1F1F")
-                PanelPreferences.THEME_HYPEROS -> Color.parseColor("#E6252525")
-                PanelPreferences.THEME_REALME -> Color.parseColor("#333333")
-                else -> Color.parseColor(PanelPreferences.DEFAULT_PANEL_BG)
-            }
-        }
-        drawable.setColor(themeBgColor)
-        
-        val finalRadius = if (theme == PanelPreferences.THEME_HYPEROS) 16f else panelPrefs.panelCornerRadius.toFloat()
-        drawable.cornerRadius = finalRadius * density
+        val customAccent = style.customAccent
+        val hasCustomAccent = style.hasCustomAccent
+        val isLightMode = style.isLightMode
+        currentIsLightMode = isLightMode
 
-        if (hasCustomAccent) {
-            val strokeWidth = (if (theme == PanelPreferences.THEME_RICH) 2 * density else 1.5 * density).toInt()
-            drawable.setStroke(strokeWidth, customAccent)
-        } else if (theme == PanelPreferences.THEME_HYPEROS) {
-            drawable.setStroke((1.5 * density).toInt(), Color.parseColor("#4DFFFFFF"))
-        } else if (theme == PanelPreferences.THEME_REALME) {
-            if (!panelPrefs.useCustomPanelBg) {
-                val color1 = Color.parseColor("#333333")
-                val color2 = Color.parseColor("#1A1A1A")
-                drawable.colors = intArrayOf(color1, color2)
-                drawable.orientation = android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM
-            }
-            drawable.setStroke((1 * density).toInt(), Color.parseColor("#33FFFFFF"))
-        }
-        
-        pickerPanelCard.background = drawable
+        pickerPanelCard.background = style.background
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) pickerPanelCard.clipToOutline = true
 
-        val textColor = Color.WHITE
-        val subTextColor = Color.parseColor("#B3FFFFFF")
+        val textColor = if (isLightMode) Color.parseColor("#1E293B") else Color.WHITE
+        val subTextColor = if (isLightMode) Color.parseColor("#64748B") else Color.parseColor("#B3FFFFFF")
+        val hintTextColor = if (isLightMode) Color.parseColor("#94A3B8") else Color.parseColor("#80FFFFFF")
+        val effectiveAccent = if (hasCustomAccent) customAccent else if (isLightMode) Color.parseColor("#4F46E5") else Color.parseColor("#4A9EFF")
 
         tvHeader.setTextColor(textColor)
-        btnEdit.setTextColor(if (isEditMode) Color.parseColor("#4A9EFF") else subTextColor)
+        btnEdit.setTextColor(if (isEditMode) effectiveAccent else if (hasCustomAccent) customAccent else subTextColor)
+        btnEdit.backgroundTintList = android.content.res.ColorStateList.valueOf(
+            if (isLightMode) Color.parseColor("#12000000") else Color.parseColor("#1AFFFFFF")
+        )
         etSearch.setTextColor(textColor)
-        etSearch.setHintTextColor(subTextColor)
+        etSearch.setHintTextColor(hintTextColor)
+
+        findViewById<ImageView>(R.id.ivSearchIcon)?.imageTintList = android.content.res.ColorStateList.valueOf(subTextColor)
+        btnSearchClear.imageTintList = android.content.res.ColorStateList.valueOf(subTextColor)
+        btnSettings.imageTintList = android.content.res.ColorStateList.valueOf(subTextColor)
 
         val searchBg = findViewById<View>(R.id.layoutSearchCapsule)
         val pillBgProducer = {
-            android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+            GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
                 cornerRadius = 21 * density
-                val baseColor = themeBgColor
-                val alpha = (Color.alpha(baseColor) * 0.65f).toInt().coerceIn(30, 200)
-                val r = (Color.red(baseColor) * 0.85f).toInt()
-                val g = (Color.green(baseColor) * 0.85f).toInt()
-                val b = (Color.blue(baseColor) * 0.85f).toInt()
-                setColor(Color.argb(alpha, r, g, b))
-                setStroke((1 * density).toInt(), Color.parseColor("#26FFFFFF"))
+                if (isLightMode) {
+                    setColor(Color.parseColor("#12000000"))
+                    val strokeColor = if (hasCustomAccent) ColorUtils.setAlphaComponent(effectiveAccent, 110) else Color.parseColor("#1F000000")
+                    setStroke((1 * density).toInt(), strokeColor)
+                } else {
+                    val baseOpaque = ColorUtils.setAlphaComponent(style.effectiveBgColor, 255)
+                    val liftedPill = ColorUtils.blendARGB(baseOpaque, Color.WHITE, 0.10f)
+                    val pillAlpha = (Color.alpha(style.effectiveBgColor) * 0.90f).toInt().coerceIn(90, 240)
+                    setColor(ColorUtils.setAlphaComponent(liftedPill, pillAlpha))
+                    val strokeColor = if (panelPrefs.uiTheme == PanelPreferences.THEME_RICH || panelPrefs.useCustomAccent) {
+                        ColorUtils.setAlphaComponent(effectiveAccent, 110)
+                    } else {
+                        Color.parseColor("#26FFFFFF")
+                    }
+                    setStroke((1 * density).toInt(), strokeColor)
+                }
             }
         }
         searchBg?.background = pillBgProducer()
         btnSettings.background = pillBgProducer()
-        
-        adapter.setIsLightMode(false)
-        notificationAdapter.setIsLightMode(false)
+
+        layoutSearchActionCard.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = 14 * density
+            setColor(if (isLightMode) Color.parseColor("#12000000") else Color.parseColor("#18FFFFFF"))
+            setStroke((1 * density).toInt(), ColorUtils.setAlphaComponent(effectiveAccent, 90))
+        }
+        ivSearchActionIcon.imageTintList = android.content.res.ColorStateList.valueOf(effectiveAccent)
+        tvSearchActionTitle.setTextColor(textColor)
+        tvSearchActionSubtitle.setTextColor(subTextColor)
+
+        adapter.setIsLightMode(isLightMode)
+        notificationAdapter.setIsLightMode(isLightMode)
     }
 
     fun setEditMode(enabled: Boolean) {
@@ -398,11 +429,13 @@ class AppPickerPanelView @JvmOverloads constructor(
         btnEdit.text = if (isEditMode) context.getString(R.string.picker_btn_done) else context.getString(R.string.picker_btn_edit)
         
         val accentColor = try {
-            if (panelPrefs.useCustomAccent) Color.parseColor(panelPrefs.accentColor)
+            if (panelPrefs.useCustomAccent || panelPrefs.uiTheme == PanelPreferences.THEME_RICH) Color.parseColor(panelPrefs.accentColor)
+            else if (currentIsLightMode) Color.parseColor("#4F46E5")
             else Color.parseColor("#4A9EFF")
         } catch (e: Exception) { Color.parseColor("#4A9EFF") }
 
-        btnEdit.setTextColor(if (isEditMode) accentColor else Color.parseColor("#4A9EFF"))
+        val subTextColor = if (currentIsLightMode) Color.parseColor("#64748B") else Color.parseColor("#B3FFFFFF")
+        btnEdit.setTextColor(if (isEditMode) accentColor else subTextColor)
         adapter.notifyItemRangeChanged(0, adapter.itemCount, "EDIT_MODE_CHANGE")
     }
 
@@ -440,7 +473,10 @@ class AppPickerPanelView @JvmOverloads constructor(
 
     private fun buildDisplayList(query: String = etSearch.text.toString()): List<PickerItem> {
         val list = mutableListOf<PickerItem>()
-        if (query.isEmpty()) {
+        val trimmedQuery = query.trim()
+
+        if (trimmedQuery.isEmpty()) {
+            updateSearchActionCard("", hasAppHits = true)
             if (panelPrefs.showRecommendedApps && recommendedApps.isNotEmpty()) {
                 list.add(PickerItem.Header(
                     title = context.getString(R.string.picker_recommended_apps),
@@ -455,10 +491,242 @@ class AppPickerPanelView @JvmOverloads constructor(
             }
             allApps.forEach { list.add(PickerItem.App(it, isRecommended = false)) }
         } else {
-            val filtered = allApps.filter { it.appName.contains(query, ignoreCase = true) }
-            filtered.forEach { list.add(PickerItem.App(it, isRecommended = false)) }
+            val matches = allApps.mapNotNull { app ->
+                val match = matchAppQuery(app.appName, trimmedQuery) ?: return@mapNotNull null
+                Triple(app, match.score, match.ranges)
+            }.sortedWith(compareBy<Triple<AppInfo, Int, List<IntRange>>> { it.second }.thenBy { it.first.appName.lowercase() })
+
+            matches.forEach { (app, _, ranges) ->
+                list.add(PickerItem.App(app, isRecommended = false, matchRanges = ranges))
+            }
+            updateSearchActionCard(trimmedQuery, hasAppHits = matches.isNotEmpty())
         }
         return list
+    }
+
+    private fun updateSearchActionCard(query: String, hasAppHits: Boolean) {
+        if (query.isEmpty()) {
+            layoutSearchActionCard.visibility = View.GONE
+            searchActionHandler = null
+            return
+        }
+
+        val mathResult = evaluateMathExpression(query)
+        if (mathResult != null) {
+            layoutSearchActionCard.visibility = View.VISIBLE
+            tvSearchActionTitle.text = "= $mathResult"
+            tvSearchActionSubtitle.text = context.getString(R.string.search_calc_label)
+            tvSearchActionSubtitle.visibility = View.VISIBLE
+            searchActionHandler = {
+                if (panelPrefs.hapticEnabled) {
+                    layoutSearchActionCard.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                }
+                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                cm?.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.search_calc_label), mathResult))
+                Toast.makeText(context, "${context.getString(R.string.search_calc_label)}: $mathResult", Toast.LENGTH_SHORT).show()
+            }
+            return
+        }
+
+        if (!hasAppHits) {
+            layoutSearchActionCard.visibility = View.VISIBLE
+            tvSearchActionTitle.text = context.getString(R.string.search_web_prompt, query)
+            tvSearchActionSubtitle.visibility = View.GONE
+            searchActionHandler = {
+                if (panelPrefs.hapticEnabled) {
+                    layoutSearchActionCard.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                }
+                val webIntent = Intent(Intent.ACTION_WEB_SEARCH).apply {
+                    putExtra(SearchManager.QUERY, query)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                try {
+                    context.startActivity(webIntent)
+                } catch (_: Exception) {
+                    val encoded = Uri.encode(query)
+                    val fallbackIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=$encoded")).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    try {
+                        context.startActivity(fallbackIntent)
+                    } catch (_: Exception) {
+                        Toast.makeText(context, context.getString(R.string.toast_browser_error), Toast.LENGTH_SHORT).show()
+                    }
+                }
+                onAppLaunched?.invoke()
+            }
+            return
+        }
+
+        layoutSearchActionCard.visibility = View.GONE
+        searchActionHandler = null
+    }
+
+    private data class AppMatchResult(val score: Int, val ranges: List<IntRange>)
+
+    private fun matchAppQuery(appName: String, query: String): AppMatchResult? {
+        if (query.isEmpty()) return null
+        val subIdx = appName.indexOf(query, ignoreCase = true)
+        if (subIdx >= 0) {
+            val range = subIdx until (subIdx + query.length)
+            val score = when {
+                subIdx == 0 -> 0
+                !appName[subIdx - 1].isLetterOrDigit() -> 2
+                else -> 3
+            }
+            return AppMatchResult(score, listOf(range))
+        }
+
+        val compactQuery = query.filter { !it.isWhitespace() }
+        if (compactQuery.length < 2) return null
+
+        val anchorIndices = mutableListOf<Int>()
+        for (i in appName.indices) {
+            val ch = appName[i]
+            if (!ch.isLetterOrDigit()) continue
+            val isWordStart = i == 0 || !appName[i - 1].isLetterOrDigit()
+            val isCamelCase = i > 0 && ch.isUpperCase() && appName[i - 1].isLowerCase()
+            if (isWordStart || isCamelCase) {
+                anchorIndices.add(i)
+            }
+        }
+        if (anchorIndices.size < compactQuery.length) return null
+
+        val anchorString = buildString(anchorIndices.size) {
+            anchorIndices.forEach { append(appName[it]) }
+        }
+
+        val contiguousIdx = anchorString.indexOf(compactQuery, ignoreCase = true)
+        if (contiguousIdx >= 0) {
+            val matchedRanges = (contiguousIdx until contiguousIdx + compactQuery.length).map { pos ->
+                val idx = anchorIndices[pos]
+                idx..idx
+            }
+            val score = if (contiguousIdx == 0) 1 else 4
+            return AppMatchResult(score, matchedRanges)
+        }
+
+        // Ordered subsequence of word/CamelCase initials
+        var qPos = 0
+        val matchedRanges = mutableListOf<IntRange>()
+        for (idx in anchorIndices) {
+            if (appName[idx].equals(compactQuery[qPos], ignoreCase = true)) {
+                matchedRanges.add(idx..idx)
+                qPos++
+                if (qPos == compactQuery.length) break
+            }
+        }
+        return if (qPos == compactQuery.length) {
+            AppMatchResult(5, matchedRanges)
+        } else {
+            null
+        }
+    }
+
+    private fun evaluateMathExpression(rawExpr: String): String? {
+        val expr = rawExpr.replace('×', '*').replace('÷', '/').trim()
+        if (expr.isEmpty()) return null
+        if (!expr.any { it.isDigit() }) return null
+        if (!expr.any { it == '+' || it == '-' || it == '*' || it == '/' }) return null
+        if (!expr.all { it.isDigit() || it == '.' || it == '+' || it == '-' || it == '*' || it == '/' || it == '(' || it == ')' || it.isWhitespace() }) {
+            return null
+        }
+
+        val parser = object {
+            private var pos = 0
+
+            fun parse(): Double? {
+                val value = parseExpression() ?: return null
+                skipSpaces()
+                return if (pos == expr.length && value.isFinite()) value else null
+            }
+
+            private fun skipSpaces() {
+                while (pos < expr.length && expr[pos].isWhitespace()) pos++
+            }
+
+            private fun parseExpression(): Double? {
+                var left = parseTerm() ?: return null
+                while (true) {
+                    skipSpaces()
+                    if (pos >= expr.length) break
+                    val op = expr[pos]
+                    if (op != '+' && op != '-') break
+                    pos++
+                    val right = parseTerm() ?: return null
+                    left = if (op == '+') left + right else left - right
+                }
+                return left
+            }
+
+            private fun parseTerm(): Double? {
+                var left = parseFactor() ?: return null
+                while (true) {
+                    skipSpaces()
+                    if (pos >= expr.length) break
+                    val op = expr[pos]
+                    if (op != '*' && op != '/') break
+                    pos++
+                    val right = parseFactor() ?: return null
+                    if (op == '/') {
+                        if (abs(right) < 1e-12) return null
+                        left /= right
+                    } else {
+                        left *= right
+                    }
+                }
+                return left
+            }
+
+            private fun parseFactor(): Double? {
+                skipSpaces()
+                if (pos >= expr.length) return null
+                val ch = expr[pos]
+                if (ch == '+') {
+                    pos++
+                    return parseFactor()
+                }
+                if (ch == '-') {
+                    pos++
+                    return parseFactor()?.let { -it }
+                }
+                if (ch == '(') {
+                    pos++
+                    val inner = parseExpression() ?: return null
+                    skipSpaces()
+                    if (pos >= expr.length || expr[pos] != ')') return null
+                    pos++
+                    return inner
+                }
+                val start = pos
+                var hasDot = false
+                var hasDigit = false
+                while (pos < expr.length) {
+                    val c = expr[pos]
+                    if (c.isDigit()) {
+                        hasDigit = true
+                        pos++
+                    } else if (c == '.' && !hasDot) {
+                        hasDot = true
+                        pos++
+                    } else {
+                        break
+                    }
+                }
+                if (!hasDigit) return null
+                return expr.substring(start, pos).toDoubleOrNull()
+            }
+        }
+
+        val value = try { parser.parse() } catch (_: Exception) { null } ?: return null
+        return try {
+            val rounded = BigDecimal.valueOf(value)
+                .setScale(6, RoundingMode.HALF_UP)
+                .stripTrailingZeros()
+            if (rounded.compareTo(BigDecimal.ZERO) == 0) "0" else rounded.toPlainString()
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun submitCurrentList(onComplete: (() -> Unit)? = null) {
@@ -776,9 +1044,14 @@ class AppPickerPanelView @JvmOverloads constructor(
                 is HeaderViewHolder -> {
                     val headerItem = getItem(position) as PickerItem.Header
                     holder.tvTitle.text = headerItem.title
+                    holder.tvTitle.setTextColor(if (isLightMode) Color.parseColor("#475569") else Color.parseColor("#99FFFFFF"))
                     if (headerItem.actionText != null && headerItem.onAction != null) {
                         holder.btnAction.visibility = View.VISIBLE
                         holder.btnAction.text = headerItem.actionText
+                        holder.btnAction.setTextColor(if (isLightMode) Color.parseColor("#64748B") else Color.parseColor("#66FFFFFF"))
+                        holder.btnAction.backgroundTintList = android.content.res.ColorStateList.valueOf(
+                            if (isLightMode) Color.parseColor("#12000000") else Color.parseColor("#1AFFFFFF")
+                        )
                         holder.btnAction.setOnClickListener { headerItem.onAction.invoke() }
                     } else {
                         holder.btnAction.visibility = View.GONE
@@ -809,7 +1082,35 @@ class AppPickerPanelView @JvmOverloads constructor(
                     val showNames = panelPrefs.showAppNamesDrawer
                     if (showNames) {
                         holder.tvName.visibility = View.VISIBLE
-                        holder.tvName.text = app.appName
+                        if (appItem.matchRanges.isNotEmpty()) {
+                            val highlightColor = try {
+                                if (panelPrefs.useCustomAccent || isRich) {
+                                    Color.parseColor(panelPrefs.accentColor)
+                                } else if (isLightMode) {
+                                    Color.parseColor("#2563EB")
+                                } else {
+                                    Color.parseColor("#60A5FA")
+                                }
+                            } catch (_: Exception) {
+                                Color.parseColor("#60A5FA")
+                            }
+                            val spannable = SpannableString(app.appName)
+                            appItem.matchRanges.forEach { range ->
+                                val start = range.first.coerceIn(0, app.appName.length)
+                                val end = (range.last + 1).coerceIn(start, app.appName.length)
+                                if (start < end) {
+                                    spannable.setSpan(
+                                        ForegroundColorSpan(highlightColor),
+                                        start,
+                                        end,
+                                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                                    )
+                                }
+                            }
+                            holder.tvName.text = spannable
+                        } else {
+                            holder.tvName.text = app.appName
+                        }
                         if (isRich) {
                             holder.tvPackage?.visibility = View.VISIBLE
                             holder.tvPackage?.text = app.packageName
@@ -836,6 +1137,7 @@ class AppPickerPanelView @JvmOverloads constructor(
                         .into(holder.ivIcon)
 
                     IconShapeHelper.applyShape(holder.ivIcon, panelPrefs.iconShape)
+                    bindNotificationBadge(holder, app)
 
                     holder.itemView.setOnClickListener {
                         val currentPos = holder.bindingAdapterPosition
@@ -867,10 +1169,11 @@ class AppPickerPanelView @JvmOverloads constructor(
                         }
                     }
 
+                    val unselectedCheckColor = if (isLightMode) Color.parseColor("#64748B") else Color.parseColor("#B3FFFFFF")
                     val isSelected = panelPrefs.isInPanel(app.identifier)
                     if (isEditMode) {
                         holder.ivCheck.visibility = View.VISIBLE
-                        val iconTint = if (isSelected) accentColorStateList else android.content.res.ColorStateList.valueOf(Color.parseColor("#B3FFFFFF"))
+                        val iconTint = if (isSelected) accentColorStateList else android.content.res.ColorStateList.valueOf(unselectedCheckColor)
                         if (holder.ivCheck is ImageView) {
                             holder.ivCheck.imageTintList = iconTint
                         }
@@ -888,18 +1191,54 @@ class AppPickerPanelView @JvmOverloads constructor(
             } else if (holder is PickerViewHolder) {
                 val item = getItem(position) as? PickerItem.App ?: return
                 val app = item.app
-                if (isEditMode) {
-                    holder.ivCheck.visibility = View.VISIBLE
-                    val isSelected = app.isInPanel
-                    val iconTint = if (isSelected) accentColorStateList else android.content.res.ColorStateList.valueOf(Color.parseColor("#B3FFFFFF"))
-                    if (holder.ivCheck is ImageView) {
-                        holder.ivCheck.imageTintList = iconTint
-                    }
-                    holder.ivCheck.rotation = if (isSelected) 45f else 0f
-                } else {
-                    holder.ivCheck.visibility = View.GONE
+                if (payloads.contains("NOTIF_BADGE")) {
+                    bindNotificationBadge(holder, app)
                 }
-                holder.vHighlight.visibility = View.GONE
+                if (payloads.contains("EDIT_MODE_CHANGE") || payloads.contains("TOGGLE_STATE")) {
+                    val unselectedCheckColor = if (isLightMode) Color.parseColor("#64748B") else Color.parseColor("#B3FFFFFF")
+                    if (isEditMode) {
+                        holder.ivCheck.visibility = View.VISIBLE
+                        val isSelected = if (payloads.contains("TOGGLE_STATE")) app.isInPanel else panelPrefs.isInPanel(app.identifier)
+                        val iconTint = if (isSelected) accentColorStateList else android.content.res.ColorStateList.valueOf(unselectedCheckColor)
+                        if (holder.ivCheck is ImageView) {
+                            holder.ivCheck.imageTintList = iconTint
+                        }
+                        holder.ivCheck.rotation = if (isSelected) 45f else 0f
+                    } else {
+                        holder.ivCheck.visibility = View.GONE
+                    }
+                    holder.vHighlight.visibility = View.GONE
+                }
+            }
+        }
+
+        private fun bindNotificationBadge(holder: PickerViewHolder, app: AppInfo) {
+            val badgeView = holder.tvNotifBadge ?: return
+            if (!panelPrefs.showIconBadges || app.type != AppInfo.Type.APP) {
+                badgeView.visibility = View.GONE
+                return
+            }
+            val count = NotificationTrackingService.getNotificationCount(app.packageName)
+            if (count <= 0) {
+                badgeView.visibility = View.GONE
+                return
+            }
+            badgeView.visibility = View.VISIBLE
+            badgeView.text = if (count > 9) "9+" else count.toString()
+
+            val density = context.resources.displayMetrics.density
+            val badgeColor = try {
+                if (panelPrefs.useCustomAccent) Color.parseColor(panelPrefs.accentColor)
+                else Color.parseColor("#EF4444")
+            } catch (_: Exception) {
+                Color.parseColor("#EF4444")
+            }
+            val strokeColor = if (isLightMode) Color.WHITE else Color.parseColor("#FF1A1C1E")
+            badgeView.background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = 8f * density
+                setColor(badgeColor)
+                setStroke((1.5f * density).toInt(), strokeColor)
             }
         }
 
@@ -1086,7 +1425,8 @@ class AppPickerPanelView @JvmOverloads constructor(
 
         data class App(
             val app: AppInfo,
-            val isRecommended: Boolean = false
+            val isRecommended: Boolean = false,
+            val matchRanges: List<IntRange> = emptyList()
         ) : PickerItem(if (isRecommended) "rec_${app.identifier}" else app.identifier)
     }
 
@@ -1100,7 +1440,8 @@ class AppPickerPanelView @JvmOverloads constructor(
                 oldItem is PickerItem.App && newItem is PickerItem.App -> {
                     oldItem.app.appName == newItem.app.appName &&
                     oldItem.app.isInPanel == newItem.app.isInPanel &&
-                    oldItem.isRecommended == newItem.isRecommended
+                    oldItem.isRecommended == newItem.isRecommended &&
+                    oldItem.matchRanges == newItem.matchRanges
                 }
                 oldItem is PickerItem.Header && newItem is PickerItem.Header -> {
                     oldItem.title == newItem.title && oldItem.actionText == newItem.actionText
@@ -1128,6 +1469,7 @@ class AppPickerPanelView @JvmOverloads constructor(
         val ivCheck: View = view.findViewById(R.id.ivPickerCheck)
         val vHighlight: View = view.findViewById(R.id.vPickerBgHighlight)
         val tvPackage: TextView? = view.findViewById(R.id.tvPickerPackageName)
+        val tvNotifBadge: TextView? = view.findViewById(R.id.tvNotifBadge)
     }
 
     inner class HeaderViewHolder(view: View) : RecyclerView.ViewHolder(view) {

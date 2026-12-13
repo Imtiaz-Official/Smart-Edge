@@ -172,19 +172,30 @@ class PermissionsActivity : AppCompatActivity() {
         // Health Banner State
         val coreGranted = hasOverlay && (hasAccessibility || hasAutomation)
         val allGood = coreGranted && hasBattery
+        val isNightMode = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val tv = TypedValue()
 
         if (allGood) {
-            binding.healthIconContainer.setCardBackgroundColor(Color.parseColor("#10B981"))
-            binding.cardHealthStatus.setCardBackgroundColor(Color.parseColor("#0F10B981"))
+            val iconBg = if (isNightMode) Color.parseColor("#14532D") else Color.parseColor("#DCFCE7")
+            val iconFg = if (isNightMode) Color.parseColor("#6EE7B7") else Color.parseColor("#15803D")
+            binding.healthIconContainer.setCardBackgroundColor(iconBg)
+            binding.ivHealthIcon.setImageResource(R.drawable.ic_shield_check)
+            binding.ivHealthIcon.imageTintList = ColorStateList.valueOf(iconFg)
+            theme.resolveAttribute(com.google.android.material.R.attr.colorSurfaceContainer, tv, true)
+            binding.cardHealthStatus.setCardBackgroundColor(tv.data)
+            binding.cardHealthStatus.strokeColor = if (isNightMode) Color.parseColor("#1E6B3A") else Color.parseColor("#86EFAC")
             binding.tvHealthTitle.text = getString(R.string.permissions_status_all_good_title)
             binding.tvHealthDesc.text = getString(R.string.permissions_status_all_good_desc)
-            binding.btnFixAll.isEnabled = false
-            binding.btnFixAll.text = getString(R.string.perm_btn_all_good)
-            binding.btnFixAll.alpha = 0.5f
             binding.btnFixAll.visibility = View.GONE
         } else {
-            binding.healthIconContainer.setCardBackgroundColor(Color.parseColor("#F59E0B"))
-            binding.cardHealthStatus.setCardBackgroundColor(Color.parseColor("#0FF59E0B"))
+            val iconBg = if (isNightMode) Color.parseColor("#452A0A") else Color.parseColor("#FEF3C7")
+            val iconFg = if (isNightMode) Color.parseColor("#FCD34D") else Color.parseColor("#B45309")
+            binding.healthIconContainer.setCardBackgroundColor(iconBg)
+            binding.ivHealthIcon.setImageResource(R.drawable.ic_shield_alert)
+            binding.ivHealthIcon.imageTintList = ColorStateList.valueOf(iconFg)
+            theme.resolveAttribute(com.google.android.material.R.attr.colorSurfaceContainerHigh, tv, true)
+            binding.cardHealthStatus.setCardBackgroundColor(tv.data)
+            binding.cardHealthStatus.strokeColor = iconFg
             binding.tvHealthTitle.text = getString(R.string.permissions_status_warning_title)
             binding.tvHealthDesc.text = getString(R.string.permissions_status_warning_desc)
             binding.btnFixAll.isEnabled = true
@@ -201,14 +212,15 @@ class PermissionsActivity : AppCompatActivity() {
         missingText: String,
         isRequired: Boolean = false
     ) {
+        val isNightMode = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
         if (isGranted) {
             badge.text = grantedText
-            badge.setTextColor(Color.parseColor("#10B981"))
-            badge.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#1F10B981"))
+            badge.setTextColor(Color.parseColor(if (isNightMode) "#6EE7B7" else "#15803D"))
+            badge.backgroundTintList = ColorStateList.valueOf(Color.parseColor(if (isNightMode) "#14532D" else "#DCFCE7"))
         } else if (isRequired) {
             badge.text = missingText
-            badge.setTextColor(Color.parseColor("#F59E0B"))
-            badge.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#1FF59E0B"))
+            badge.setTextColor(Color.parseColor(if (isNightMode) "#FCD34D" else "#B45309"))
+            badge.backgroundTintList = ColorStateList.valueOf(Color.parseColor(if (isNightMode) "#452A0A" else "#FEF3C7"))
         } else {
             badge.text = missingText
             val typedValue = TypedValue()

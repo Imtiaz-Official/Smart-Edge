@@ -1,5 +1,6 @@
 package com.imi.smartedge.sidebar.panel
 
+import android.app.WallpaperManager
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -13,6 +14,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
+import androidx.core.graphics.ColorUtils
 import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.SpringForce
 import androidx.recyclerview.widget.GridLayoutManager
@@ -410,18 +412,18 @@ class SidePanelView @JvmOverloads constructor(
         val screenHeightDp = screenHeightPx / displayMetrics.density
         
         // Subtract estimated height of other UI elements (paddings, tools, close button)
-        // Top Padding (12) + Bottom Padding (4) + Tools Margin (4) + Close Btn (48) = 68dp
-        var nonAppHeightDp = 68f
+        // Top Padding (12) + Bottom Padding (8) + Tools Margin (4) + Close Btn (48) = 72dp
+        var nonAppHeightDp = 72f
         
         val isGameMode = false // panelPrefs.getGameApps().contains(panelPrefs.currentForegroundPackage)
         val showSysInfoEffective = panelPrefs.showSysInfo || isGameMode
         
         if (panelPrefs.showTools && navigationStack.isEmpty()) {
-            nonAppHeightDp += 50f // Divider + Screenshot + Labels
-            if (panelPrefs.showPowerMenu) nonAppHeightDp += 42f
-            if (showSysInfoEffective) nonAppHeightDp += 24f
-            if (panelPrefs.showVolumeKeys) nonAppHeightDp += 84f // Two buttons + labels
-            if (panelPrefs.showBrightnessKeys) nonAppHeightDp += 84f
+            nonAppHeightDp += 64f // Divider + Screenshot + Labels
+            if (panelPrefs.showPowerMenu) nonAppHeightDp += 58f
+            if (showSysInfoEffective) nonAppHeightDp += 28f
+            if (panelPrefs.showVolumeKeys) nonAppHeightDp += 114f // Two buttons + labels
+            if (panelPrefs.showBrightnessKeys) nonAppHeightDp += 114f
         }
         
         // Maximum allowed height for RV to keep panel within screen (with 24dp safety margin)
@@ -557,6 +559,8 @@ class SidePanelView @JvmOverloads constructor(
             (binding.rvPanelApps.layoutManager as? GridLayoutManager)?.spanCount = currentCols
             adapter.setColumns(currentCols)
         }
+        binding.rvPanelApps.recycledViewPool.clear()
+        adapter.notifyDataSetChanged()
         applyTheme()
         updateSideLayout()
     }
@@ -602,50 +606,12 @@ class SidePanelView @JvmOverloads constructor(
         if (panelPrefs.hideBackground) {
             binding.panelCard.background = null
         } else {
-            val theme = panelPrefs.uiTheme
-            val customBg = try { Color.parseColor(panelPrefs.panelBackgroundColor) } catch (e: Exception) { Color.parseColor("#E61A1C1E") }
-            val customAccent = try { Color.parseColor(panelPrefs.accentColor) } catch (e: Exception) { Color.parseColor("#4A9EFF") }
-            val hasCustomAccent = panelPrefs.useCustomAccent || theme == PanelPreferences.THEME_RICH
-            val hasCustomBg = panelPrefs.useCustomPanelBg
-            
-            // Revert to original dark-centric colors for floating panel unless customized
-            val bgColor = if (hasCustomBg) {
-                customBg
-            } else {
-                when (theme) {
-                    PanelPreferences.THEME_ORIGIN -> Color.parseColor("#1F1F1F")
-                    PanelPreferences.THEME_HYPEROS -> Color.parseColor("#E6252525")
-                    PanelPreferences.THEME_REALME -> Color.parseColor("#333333")
-                    else -> Color.parseColor(PanelPreferences.DEFAULT_PANEL_BG)
-                }
-            }
-            
-            val radius = context.dpToPx(if (theme == PanelPreferences.THEME_HYPEROS) 16 else panelPrefs.panelCornerRadius).toFloat()
-            
-            val shape = GradientDrawable().apply {
-                setColor(bgColor)
-                cornerRadius = radius
-                
-                if (hasCustomAccent) {
-                    val strokeWidth = context.dpToPx(if (theme == PanelPreferences.THEME_RICH) 2 else 1)
-                    setStroke(strokeWidth, customAccent)
-                } else if (theme == PanelPreferences.THEME_HYPEROS) {
-                    setStroke(context.dpToPx(1), Color.parseColor("#4DFFFFFF"))
-                } else if (theme == PanelPreferences.THEME_REALME) {
-                    if (!hasCustomBg) {
-                        val color1 = Color.parseColor("#333333")
-                        val color2 = Color.parseColor("#1A1A1A")
-                        colors = intArrayOf(color1, color2)
-                        orientation = GradientDrawable.Orientation.TOP_BOTTOM
-                    }
-                    setStroke(context.dpToPx(1), Color.parseColor("#33FFFFFF"))
-                }
-            }
-            binding.panelCard.background = shape
-            
-            // Accent color for interactive control buttons if custom accent is enabled
-            val controlTint = if (hasCustomAccent) ColorStateList.valueOf(customAccent) else ColorStateList.valueOf(Color.WHITE)
-            val iconColorList = ColorStateList.valueOf(Color.WHITE)
+            val style = PanelThemeHelper.buildPanelStyle(context, panelPrefs)
+            binding.panelCard.background = style.background
+
+            val onSurfaceColor = if (style.isLightMode) Color.parseColor("#D9000000") else Color.WHITE
+            val controlTint = if (style.hasCustomAccent) ColorStateList.valueOf(style.customAccent) else ColorStateList.valueOf(onSurfaceColor)
+            val iconColorList = ColorStateList.valueOf(onSurfaceColor)
             binding.btnClose.imageTintList = controlTint
             binding.btnScreenshot.imageTintList = iconColorList
             binding.btnVolumeUp.imageTintList = iconColorList
@@ -654,9 +620,9 @@ class SidePanelView @JvmOverloads constructor(
             binding.btnBrightnessDown.imageTintList = iconColorList
             binding.btnReboot.imageTintList = controlTint
             binding.btnBack.imageTintList = controlTint
-            
-            binding.tvRamUsage.setTextColor(Color.WHITE)
-            binding.tvBatTemp.setTextColor(Color.WHITE)
+
+            binding.tvRamUsage.setTextColor(onSurfaceColor)
+            binding.tvBatTemp.setTextColor(onSurfaceColor)
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 binding.panelCard.clipToOutline = true

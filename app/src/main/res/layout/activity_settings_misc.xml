@@ -10,16 +10,17 @@
         android:layout_height="wrap_content"
         android:background="?attr/colorSurface"
         app:elevation="0dp">
+
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="@string/section_misc"
             app:navigationIcon="@drawable/ic_arrow_back"
-            app:navigationIconTint="?attr/colorOnSurface" />
+            app:navigationIconTint="?attr/colorOnSurface"
+            app:title="@string/section_misc" />
     </com.google.android.material.appbar.AppBarLayout>
 
-    <ScrollView
+    <androidx.core.widget.NestedScrollView
         android:id="@+id/miscScrollView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -33,7 +34,7 @@
 
             <!-- Section: General -->
             <TextView
-                style="@style/App_SectionTitle"
+                style="@style/App_SectionHeader"
                 android:text="@string/misc_section_general" />
 
             <com.google.android.material.card.MaterialCardView
@@ -42,45 +43,34 @@
                 android:layout_height="wrap_content">
 
                 <LinearLayout
-                    style="@style/App_CardContainer"
+                    style="@style/App_CardContainer_Flush"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">
 
-                    <!-- Language Selector -->
-                    <LinearLayout
+                    <com.imi.smartedge.sidebar.panel.SettingsActionRow
                         android:id="@+id/feature_language"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:background="?attr/selectableItemBackground"
-                        android:paddingVertical="12dp">
+                        app:rowIcon="@drawable/ic_row_language"
+                        app:rowTitle="@string/misc_app_language" />
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/misc_app_language"
-                            android:textColor="?attr/colorOnSurface"
-                            android:textSize="16sp" />
+                    <View style="@style/App_SettingsDivider" />
 
-                        <TextView
-                            android:id="@+id/tvLanguageValue"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="English"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            android:textSize="14sp" />
-                    </LinearLayout>
+                    <com.imi.smartedge.sidebar.panel.SettingsActionRow
+                        android:id="@+id/feature_home_button"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_row_home"
+                        app:rowSummary="@string/home_button_summary"
+                        app:rowTitle="@string/service_button_style" />
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Section: Backup & Restore -->
+            <!-- Section: Backup & Diagnostics -->
             <TextView
-                style="@style/App_SectionTitle"
-                android:text="@string/misc_section_backup"
-                android:layout_marginTop="24dp" />
+                style="@style/App_SectionHeader"
+                android:text="Backup &amp; Diagnostics" />
 
             <com.google.android.material.card.MaterialCardView
                 style="@style/App_Card_Section"
@@ -88,116 +78,41 @@
                 android:layout_height="wrap_content">
 
                 <LinearLayout
-                    style="@style/App_CardContainer"
+                    style="@style/App_CardContainer_Flush"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">
 
-                    <!-- Export row -->
-                    <LinearLayout
+                    <com.imi.smartedge.sidebar.panel.SettingsActionRow
                         android:id="@+id/btnExportSettings"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:background="?attr/selectableItemBackground"
-                        android:paddingVertical="12dp">
+                        app:rowIcon="@drawable/ic_row_export"
+                        app:rowSummary="@string/misc_export_desc"
+                        app:rowTitle="@string/misc_export_title" />
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/misc_export_title"
-                            android:textColor="?attr/colorOnSurface"
-                            android:textSize="16sp" />
+                    <View style="@style/App_SettingsDivider" />
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/misc_export_desc"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            android:textSize="14sp" />
-                    </LinearLayout>
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:background="?attr/colorOutlineVariant"
-                        android:layout_marginVertical="4dp" />
-
-                    <!-- Import row -->
-                    <LinearLayout
+                    <com.imi.smartedge.sidebar.panel.SettingsActionRow
                         android:id="@+id/btnImportSettings"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:background="?attr/selectableItemBackground"
-                        android:paddingVertical="12dp">
+                        app:rowIcon="@drawable/ic_row_import"
+                        app:rowSummary="@string/misc_import_desc"
+                        app:rowTitle="@string/misc_import_title" />
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/misc_import_title"
-                            android:textColor="?attr/colorOnSurface"
-                            android:textSize="16sp" />
+                    <View style="@style/App_SettingsDivider" />
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/misc_import_desc"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            android:textSize="14sp" />
-                    </LinearLayout>
-
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- Section: Diagnostics -->
-            <TextView
-                style="@style/App_SectionTitle"
-                android:text="@string/misc_section_diagnostics"
-                android:layout_marginTop="24dp" />
-
-            <com.google.android.material.card.MaterialCardView
-                style="@style/App_Card_Section"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-
-                <LinearLayout
-                    style="@style/App_CardContainer"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-
-                    <!-- Crash Logs row -->
-                    <LinearLayout
+                    <com.imi.smartedge.sidebar.panel.SettingsActionRow
                         android:id="@+id/btnCrashLogs"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:background="?attr/selectableItemBackground"
-                        android:paddingVertical="12dp">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/misc_crash_logs_title"
-                            android:textColor="?attr/colorOnSurface"
-                            android:textSize="16sp" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/misc_crash_logs_desc"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            android:textSize="14sp" />
-                    </LinearLayout>
+                        app:rowIcon="@drawable/ic_row_bug"
+                        app:rowSummary="@string/misc_crash_logs_desc"
+                        app:rowTitle="@string/misc_crash_logs_title" />
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
         </LinearLayout>
-    </ScrollView>
+    </androidx.core.widget.NestedScrollView>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -3,14 +3,14 @@
     <!-- APP DESIGN SYSTEM DIMENSIONS -->
 
     <!-- Corner Radii -->
-    <dimen name="app_card_radius">28dp</dimen>
-    <dimen name="app_button_radius">28dp</dimen>
+    <dimen name="app_card_radius">24dp</dimen>
+    <dimen name="app_button_radius">24dp</dimen>
     <dimen name="app_small_radius">16dp</dimen>
 
     <!-- Spacing -->
-    <dimen name="app_screen_padding">20dp</dimen>
-    <dimen name="app_card_padding">20dp</dimen>
-    <dimen name="app_section_margin">24dp</dimen>
+    <dimen name="app_screen_padding">16dp</dimen>
+    <dimen name="app_card_padding">16dp</dimen>
+    <dimen name="app_section_margin">20dp</dimen>
     <dimen name="app_item_spacing">12dp</dimen>
     <dimen name="app_title_margin_start">12dp</dimen>
     <dimen name="app_title_margin_bottom">8dp</dimen>

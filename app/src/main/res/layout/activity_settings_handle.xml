@@ -10,13 +10,14 @@
         android:layout_height="wrap_content"
         android:background="?attr/colorSurface"
         app:elevation="0dp">
+
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="@string/section_handle"
             app:navigationIcon="@drawable/ic_arrow_back"
-            app:navigationIconTint="?attr/colorOnSurface" />
+            app:navigationIconTint="?attr/colorOnSurface"
+            app:title="@string/section_handle" />
     </com.google.android.material.appbar.AppBarLayout>
 
     <ScrollView
@@ -31,7 +32,9 @@
             android:orientation="vertical"
             android:padding="@dimen/app_screen_padding">
 
+            <!-- Card 0: Live Handle Preview -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardHandlePreview"
                 style="@style/App_Card_Section"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
@@ -41,81 +44,234 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">
 
-                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/feature_show_pill" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/visible_pill" android:textColor="?attr/colorOnSurface" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/visible_pill_desc" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="11sp" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/handle_preview_title"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
 
-                    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/colorOutlineVariant" android:layout_marginVertical="16dp" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:layout_marginBottom="12dp"
+                        android:text="@string/handle_preview_hint"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="12sp" />
 
-                    <LinearLayout android:id="@+id/feature_pill_style" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:background="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
-                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Pill Style" android:textColor="?attr/colorOnSurface" />
-                            <TextView android:id="@+id/tvPillStyleValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Modern Rounded" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="11sp" />
+                    <com.imi.smartedge.sidebar.panel.EdgeHandlePreviewView
+                        android:id="@+id/previewHandle"
+                        android:layout_width="match_parent"
+                        android:layout_height="200dp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Card 1: Style & Visibility -->
+            <TextView
+                style="@style/App_SectionHeader"
+                android:text="@string/section_style_visibility" />
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/App_Card_Section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <LinearLayout
+                    style="@style/App_CardContainer_Flush"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <com.imi.smartedge.sidebar.panel.SettingsSwitchRow
+                        android:id="@+id/feature_show_pill"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_section_handle"
+                        app:rowSummary="@string/visible_pill_desc"
+                        app:rowTitle="@string/visible_pill" />
+
+                    <View style="@style/App_SettingsDivider" />
+
+                    <com.imi.smartedge.sidebar.panel.SettingsSwitchRow
+                        android:id="@+id/feature_auto_fade"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_row_timer"
+                        app:rowSummary="Fades handle to low opacity after 2.5s of inactivity"
+                        app:rowTitle="Auto Fade When Idle" />
+
+                    <View style="@style/App_SettingsDivider" />
+
+                    <com.imi.smartedge.sidebar.panel.SettingsActionRow
+                        android:id="@+id/feature_pill_style"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_row_palette"
+                        app:rowSummary="Shape of the floating edge indicator"
+                        app:rowTitle="Pill Style"
+                        app:rowTrailingText="Modern Rounded" />
+
+                    <View style="@style/App_SettingsDivider" />
+
+                    <LinearLayout
+                        android:id="@+id/feature_pill_color"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:minHeight="58dp"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="16dp"
+                        android:paddingVertical="12dp">
+
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:layout_marginEnd="16dp"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_row_palette"
+                            app:tint="?attr/colorOnSurfaceVariant" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="sans-serif-medium"
+                                android:text="@string/pill_color"
+                                android:textColor="?attr/colorOnSurface"
+                                android:textSize="15.5sp" />
+
+                            <TextView
+                                android:id="@+id/tvPillColorHex"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:paddingTop="2dp"
+                                android:text="#FFFFFFFF"
+                                android:textColor="?attr/colorOnSurfaceVariant"
+                                android:textSize="13sp" />
                         </LinearLayout>
-                        <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" app:tint="?attr/colorOnSurfaceVariant" />
-                    </LinearLayout>
 
-                    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/colorOutlineVariant" android:layout_marginVertical="16dp" />
+                        <ImageView
+                            android:id="@+id/btnResetPillColor"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_marginEnd="10dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:clickable="true"
+                            android:contentDescription="@string/btn_reset"
+                            android:focusable="true"
+                            android:padding="6dp"
+                            android:src="@drawable/ic_restore"
+                            app:tint="?attr/colorPrimary" />
 
-                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/feature_auto_fade" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Auto Fade When Idle" android:textColor="?attr/colorOnSurface" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Fades handle to low opacity after 2.5s of inactivity" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="11sp" />
-
-                    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/colorOutlineVariant" android:layout_marginVertical="16dp" />
-
-                    <LinearLayout android:id="@+id/feature_pill_color" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
-                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/pill_color" android:textColor="?attr/colorOnSurface" />
-                        <ImageView android:id="@+id/btnResetPillColor" android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_restore" android:layout_marginEnd="8dp" android:background="?attr/selectableItemBackground" android:padding="2dp" app:tint="?attr/colorPrimary" />
-                        <com.google.android.material.button.MaterialButton
+                        <com.google.android.material.card.MaterialCardView
                             android:id="@+id/btnPickPillColor"
-                            style="@style/App_Button_Tonal"
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
-                            app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_App_Corner50"
-                            app:icon="@drawable/ic_color_picker_custom"
-                            app:iconTint="?attr/colorOnPrimary"
-                            app:iconGravity="textStart"
-                            android:padding="0dp"
-                            app:iconPadding="0dp" />
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:clickable="true"
+                            android:focusable="true"
+                            app:cardBackgroundColor="#FFFFFFFF"
+                            app:cardCornerRadius="16dp"
+                            app:cardElevation="0dp"
+                            app:strokeColor="?attr/colorOutlineVariant"
+                            app:strokeWidth="1dp" />
                     </LinearLayout>
 
-                    <LinearLayout android:id="@+id/feature_thickness" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="20dp">
-                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:layout_marginBottom="4dp">
-                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/pill_thickness" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="12sp" />
-                            <ImageView android:id="@+id/btnResetThickness" android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_restore" android:layout_marginEnd="8dp" android:background="?attr/selectableItemBackground" android:padding="2dp" app:tint="?attr/colorPrimary" />
-                            <TextView android:id="@+id/tvThicknessValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="2dp" android:textColor="?attr/colorPrimary" android:textSize="12sp" android:textStyle="bold" />
-                        </LinearLayout>
-                        <com.imi.smartedge.sidebar.panel.DefaultMarkerSlider style="@style/Widget.App.Slider"
-                            android:id="@+id/sbPillThickness" android:layout_width="match_parent" android:layout_height="wrap_content" android:valueFrom="1.0" android:valueTo="10.0" android:value="2.0" app:tickVisible="false" />
-                    </LinearLayout>
+                    <View style="@style/App_SettingsDivider" />
 
-                    <LinearLayout android:id="@+id/feature_trigger_width" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="20dp">
-                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:layout_marginBottom="4dp">
-                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/touch_area_width" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="12sp" />
-                            <ImageView android:id="@+id/btnResetWidth" android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_restore" android:layout_marginEnd="8dp" android:background="?attr/selectableItemBackground" android:padding="2dp" app:tint="?attr/colorPrimary" />
-                            <TextView android:id="@+id/tvWidthValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="15dp" android:textColor="?attr/colorPrimary" android:textSize="12sp" android:textStyle="bold" />
-                        </LinearLayout>
-                        <com.imi.smartedge.sidebar.panel.DefaultMarkerSlider style="@style/Widget.App.Slider"
-                            android:id="@+id/sbTriggerWidth" android:layout_width="match_parent" android:layout_height="wrap_content" android:valueFrom="5.0" android:valueTo="50.0" android:value="15.0" app:tickVisible="false" />
-                    </LinearLayout>
+                    <com.imi.smartedge.sidebar.panel.SettingsSliderRow
+                        android:id="@+id/feature_opacity"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_row_alpha"
+                        app:rowSummary="@string/handle_opacity_summary"
+                        app:rowTitle="@string/handle_opacity_title"
+                        app:sliderStepSize="5"
+                        app:sliderValue="100"
+                        app:sliderValueFrom="0"
+                        app:sliderValueTo="100"
+                        app:valueSuffix="%" />
 
-                    <LinearLayout android:id="@+id/feature_handle_height" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="20dp">
-                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:layout_marginBottom="4dp">
-                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/handle_height" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="12sp" />
-                            <ImageView android:id="@+id/btnResetHeight" android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_restore" android:layout_marginEnd="8dp" android:background="?attr/selectableItemBackground" android:padding="2dp" app:tint="?attr/colorPrimary" />
-                            <TextView android:id="@+id/tvHeightValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="150dp" android:textColor="?attr/colorPrimary" android:textSize="12sp" android:textStyle="bold" />
-                        </LinearLayout>
-                        <com.imi.smartedge.sidebar.panel.DefaultMarkerSlider style="@style/Widget.App.Slider"
-                            android:id="@+id/sbHandleHeight" android:layout_width="match_parent" android:layout_height="wrap_content" android:valueFrom="50.0" android:valueTo="400.0" android:value="150.0" app:tickVisible="false" />
-                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
-                    <LinearLayout android:id="@+id/feature_vpos" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="20dp">
-                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:layout_marginBottom="4dp">
-                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Vertical Position" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="12sp" />
-                            <ImageView android:id="@+id/btnResetPos" android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_restore" android:layout_marginEnd="8dp" android:background="?attr/selectableItemBackground" android:padding="2dp" app:tint="?attr/colorPrimary" />
-                            <TextView android:id="@+id/tvPosValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0dp" android:textColor="?attr/colorPrimary" android:textSize="12sp" android:textStyle="bold" />
-                        </LinearLayout>
-                        <com.imi.smartedge.sidebar.panel.DefaultMarkerSlider style="@style/Widget.App.Slider"
-                            android:id="@+id/sbHandlePos" android:layout_width="match_parent" android:layout_height="wrap_content" android:valueFrom="-500.0" android:valueTo="500.0" android:value="0.0" app:tickVisible="false" />
-                    </LinearLayout>
+            <!-- Card 2: Dimensions & Position -->
+            <TextView
+                style="@style/App_SectionHeader"
+                android:text="@string/section_dimensions_position" />
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/App_Card_Section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <LinearLayout
+                    style="@style/App_CardContainer_Flush"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <com.imi.smartedge.sidebar.panel.SettingsSliderRow
+                        android:id="@+id/feature_thickness"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_row_width"
+                        app:rowTitle="@string/pill_thickness"
+                        app:sliderStepSize="1"
+                        app:sliderValue="5"
+                        app:sliderValueFrom="1"
+                        app:sliderValueTo="10"
+                        app:valueSuffix="dp" />
+
+                    <View style="@style/App_SettingsDivider" />
+
+                    <com.imi.smartedge.sidebar.panel.SettingsSliderRow
+                        android:id="@+id/feature_trigger_width"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_row_width"
+                        app:rowTitle="@string/touch_area_width"
+                        app:sliderStepSize="1"
+                        app:sliderValue="32"
+                        app:sliderValueFrom="5"
+                        app:sliderValueTo="50"
+                        app:valueSuffix="dp" />
+
+                    <View style="@style/App_SettingsDivider" />
+
+                    <com.imi.smartedge.sidebar.panel.SettingsSliderRow
+                        android:id="@+id/feature_handle_height"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_row_height"
+                        app:rowTitle="@string/handle_height"
+                        app:sliderStepSize="5"
+                        app:sliderValue="80"
+                        app:sliderValueFrom="50"
+                        app:sliderValueTo="400"
+                        app:valueSuffix="dp" />
+
+                    <View style="@style/App_SettingsDivider" />
+
+                    <com.imi.smartedge.sidebar.panel.SettingsSliderRow
+                        android:id="@+id/feature_vpos"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_row_height"
+                        app:rowTitle="Vertical Position"
+                        app:sliderStepSize="5"
+                        app:sliderValue="0"
+                        app:sliderValueFrom="-500"
+                        app:sliderValueTo="500"
+                        app:valueSuffix="dp" />
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

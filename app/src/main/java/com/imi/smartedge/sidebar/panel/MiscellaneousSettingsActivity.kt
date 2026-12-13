@@ -34,6 +34,7 @@ class MiscellaneousSettingsActivity : AppCompatActivity() {
             stream.close()
             val success = panelPrefs.importFromJson(json)
             if (success) {
+                updateHomeButtonStyleLabel()
                 applyGlobalRefresh()
                 binding.root.showModernToast("Settings imported successfully!")
             } else {
@@ -54,7 +55,10 @@ class MiscellaneousSettingsActivity : AppCompatActivity() {
         binding.toolbar.setNavigationOnClickListener { finish() }
 
         updateLanguageLabel()
+        updateHomeButtonStyleLabel()
+
         binding.featureLanguage.setOnClickListener { showLanguagePicker() }
+        binding.featureHomeButton.setOnClickListener { showHomeButtonStylePicker() }
 
         binding.btnExportSettings.setOnClickListener {
             exportSettingsToDownloads()
@@ -73,7 +77,13 @@ class MiscellaneousSettingsActivity : AppCompatActivity() {
 
     private fun handleDeepLink() {
         val targetId = intent.getStringExtra(SettingsMainActivity.EXTRA_SCROLL_TO) ?: return
-        val viewId = resources.getIdentifier(targetId, "id", packageName)
+        val resolvedId = when (targetId) {
+            "feature_export_settings" -> "btnExportSettings"
+            "feature_import_settings" -> "btnImportSettings"
+            "feature_crash_logs" -> "btnCrashLogs"
+            else -> targetId
+        }
+        val viewId = resources.getIdentifier(resolvedId, "id", packageName)
         if (viewId != 0) {
             val targetView = findViewById<View>(viewId)
             targetView?.let { binding.miscScrollView.scrollToTargetView(it) }
@@ -81,13 +91,37 @@ class MiscellaneousSettingsActivity : AppCompatActivity() {
     }
 
     private fun updateLanguageLabel() {
-        binding.tvLanguageValue.text = when (LocaleHelper.getPersistedLanguage(this)) {
+        binding.featureLanguage.trailingText = when (LocaleHelper.getPersistedLanguage(this)) {
             "es" -> "Español"
             "uk" -> "Українська"
             "bn" -> "বাংলা"
             "hi" -> "हिन्दी"
             else -> "English"
         }
+    }
+
+    private fun updateHomeButtonStyleLabel() {
+        binding.featureHomeButton.trailingText = when (panelPrefs.homeButtonStyle) {
+            PanelPreferences.STYLE_POWER -> getString(R.string.button_style_power)
+            else -> getString(R.string.button_style_logo)
+        }
+    }
+
+    private fun showHomeButtonStylePicker() {
+        val options = arrayOf(getString(R.string.button_style_power), getString(R.string.button_style_logo))
+        val values = arrayOf(PanelPreferences.STYLE_POWER, PanelPreferences.STYLE_CLASSIC)
+        val selectedIndex = values.indexOf(panelPrefs.homeButtonStyle).let { if (it == -1) 0 else it }
+
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.service_button_style)
+            .setSingleChoiceItems(options, selectedIndex) { dialog, which ->
+                panelPrefs.homeButtonStyle = values[which]
+                binding.featureHomeButton.trailingText = options[which]
+                applyGlobalRefresh()
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun showLanguagePicker() {
@@ -104,7 +138,7 @@ class MiscellaneousSettingsActivity : AppCompatActivity() {
                 if (selected != currentLang) {
                     panelPrefs.appLanguage = selected
                     LocaleHelper.setLocale(this, selected)
-                    
+
                     // Restart app to apply everywhere
                     val intent = Intent(this, MainActivity::class.java).apply {
                         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK

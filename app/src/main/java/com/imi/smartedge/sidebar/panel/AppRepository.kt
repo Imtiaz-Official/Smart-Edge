@@ -1,7 +1,9 @@
 package com.imi.smartedge.sidebar.panel
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.os.Build
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -36,41 +38,57 @@ class AppRepository(context: Context) {
         val cacheKey = "pkg:$packageName|state:$appearanceKey"
         iconCache.get(cacheKey)?.let { return it }
 
-        val rawIcon = loadIconForAppSync(packageName) ?: return null
-
-        val processedIcon = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && rawIcon is android.graphics.drawable.AdaptiveIconDrawable) {
-            try {
-                val density = appContext.resources.displayMetrics.density
-                // Double the size for 2x super-sampling (ensures perfectly smooth edges)
-                val size = (144 * density).toInt().coerceAtLeast(256)
-                val bitmap = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
-                val canvas = android.graphics.Canvas(bitmap)
-
-                // To draw 108dp unclipped layers into a 72dp bitmap:
-                // The layers must be 1.5x larger than the bitmap.
-                val layerSize = (size * 1.5f).toInt()
-                val offset = (size - layerSize) / 2
-                val layerBounds = android.graphics.Rect(offset, offset, offset + layerSize, offset + layerSize)
-
-                rawIcon.background?.mutate()?.let {
-                    it.bounds = layerBounds
-                    it.draw(canvas)
-                }
-                rawIcon.foreground?.mutate()?.let {
-                    it.bounds = layerBounds
-                    it.draw(canvas)
-                }
-
-                android.graphics.drawable.BitmapDrawable(appContext.resources, bitmap)
-            } catch (e: Exception) {
-                rawIcon.mutate()
-            }
+        val (rawIcon, isCustomIconPack) = loadRawAndThemedIcon(packageName) ?: return null
+        val shape = appearanceKey.substringAfter("shape:", "").substringBefore("|")
+            .ifBlank { panelPrefs.iconShape }
+        val shadowEnabled = if (appearanceKey.contains("shadow:")) {
+            appearanceKey.substringAfter("shadow:").substringBefore("|").toBooleanStrictOrNull()
+                ?: panelPrefs.iconShadowEnabled
         } else {
-            rawIcon.mutate()
+            panelPrefs.iconShadowEnabled
         }
+        val monochromeEnabled = if (appearanceKey.contains("mono:")) {
+            appearanceKey.substringAfter("mono:").substringBefore("|").toBooleanStrictOrNull()
+                ?: panelPrefs.monochromeIconsEnabled
+        } else {
+            panelPrefs.monochromeIconsEnabled
+        }
+        val accentColor: Int? = if (appearanceKey.contains("accent:")) {
+            parseAccentColor(appearanceKey.substringAfter("accent:").substringBefore("|"))
+        } else if (panelPrefs.useCustomAccent) {
+            parseAccentColor(panelPrefs.accentColor)
+        } else {
+            null
+        }
+
+        val density = appContext.resources.displayMetrics.density
+        val size = (96 * density).toInt().coerceIn(192, 320)
+
+        val processedIcon = IconShapeHelper.createMaskedIcon(
+            context = appContext,
+            rawIcon = rawIcon,
+            shape = shape,
+            targetSizePx = size,
+            isCustomIconPack = isCustomIconPack,
+            shadowEnabled = shadowEnabled,
+            monochromeEnabled = monochromeEnabled,
+            accentColor = accentColor
+        )
 
         iconCache.put(cacheKey, processedIcon)
         return processedIcon
+    }
+
+    private fun parseAccentColor(raw: String): Int? {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty() || trimmed == "0" || trimmed.equals("null", ignoreCase = true)) {
+            return null
+        }
+        return try {
+            Color.parseColor(trimmed)
+        } catch (_: Exception) {
+            trimmed.toIntOrNull()
+        }
     }
 
     /**
@@ -78,35 +96,56 @@ class AppRepository(context: Context) {
      * Synchronous version for background threads.
      */
     fun loadIconForAppSync(packageName: String): android.graphics.drawable.Drawable? {
+        return loadRawAndThemedIcon(packageName)?.first
+    }
+
+    private fun loadRawAndThemedIcon(packageName: String): Pair<android.graphics.drawable.Drawable, Boolean>? {
         val selectedPack = panelPrefs.selectedIconPack
-        
-        // try getting the properly colored launcher icons using LauncherApps
-        val systemIcon = try {
+        val systemIcon = loadRawSystemIcon(packageName) ?: return null
+
+        val themedIcon = iconPackManager.getThemedIcon(packageName, systemIcon, selectedPack)
+        val isCustomPack = selectedPack != "none" && themedIcon !== systemIcon
+        return themedIcon to isCustomPack
+    }
+
+    /**
+     * Loads unmasked APK resource icons directly first (bypassing OEM pre-masking on OriginOS/HyperOS/OneUI),
+     * then falls back to LauncherApps.getIcon(0) and PackageManager.
+     */
+    private fun loadRawSystemIcon(packageName: String): android.graphics.drawable.Drawable? {
+        return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                 val launcherApps = appContext.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? android.content.pm.LauncherApps
                 val activityList = launcherApps?.getActivityList(packageName, android.os.Process.myUserHandle())
                 if (!activityList.isNullOrEmpty()) {
-                    activityList[0].getIcon(0)
+                    val info = activityList[0]
+                    val iconRes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        info.activityInfo.iconResource.takeIf { it != 0 } ?: info.applicationInfo.icon
+                    } else {
+                        info.applicationInfo.icon
+                    }
+                    val directResDrawable = if (iconRes != 0) {
+                        try {
+                            val appRes = packageManager.getResourcesForApplication(info.applicationInfo)
+                            appRes.getDrawableForDensity(iconRes, android.util.DisplayMetrics.DENSITY_XXXHIGH, null)
+                        } catch (_: Exception) {
+                            null
+                        }
+                    } else null
+                    directResDrawable ?: info.getIcon(0)
                 } else {
-                    val appInfo = packageManager.getApplicationInfo(packageName, 0)
-                    appInfo.loadIcon(packageManager)
+                    packageManager.getApplicationInfo(packageName, 0).loadIcon(packageManager)
                 }
             } else {
-                val appInfo = packageManager.getApplicationInfo(packageName, 0)
-                appInfo.loadIcon(packageManager)
+                packageManager.getApplicationInfo(packageName, 0).loadIcon(packageManager)
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             try {
                 packageManager.getApplicationIcon(packageName)
-            } catch (e2: Exception) {
+            } catch (_: Exception) {
                 null
             }
         }
-
-        if (systemIcon == null) return null
-
-        // Apply icon pack (with masking support)
-        return iconPackManager.getThemedIcon(packageName, systemIcon, selectedPack)
     }
 
     /**
@@ -118,24 +157,45 @@ class AppRepository(context: Context) {
         }
 
         val panelIdentifiers = panelPrefs.getPanelApps().toSet()
+        val seenPackages = HashSet<String>()
+        val seenComponents = HashSet<String>()
 
         val list = packageManager.queryIntentActivities(intent, 0)
-            .distinctBy { it.activityInfo.packageName }
-            .map { resolveInfo ->
-                val pkg = resolveInfo.activityInfo.packageName
-                    AppInfo(
-                        packageName = pkg,
-                        appName = resolveInfo.loadLabel(packageManager).toString(),
-                        isInPanel = panelIdentifiers.contains(pkg),
-                        type = AppInfo.Type.APP,
-                        appearanceKey = panelPrefs.appearanceKey
-                    )
+            .mapNotNull { resolveInfo ->
+                val actInfo = resolveInfo.activityInfo ?: return@mapNotNull null
+                val pkg = actInfo.packageName ?: return@mapNotNull null
+                val pkgKey = pkg.lowercase()
+                if (!seenPackages.add(pkgKey)) return@mapNotNull null
+
+                val label = resolveInfo.loadLabel(packageManager).toString().trim()
+                    .ifBlank { pkg }
+                val sourceKey = (actInfo.applicationInfo?.sourceDir ?: pkg).lowercase()
+                val targetName = (actInfo.targetActivity ?: actInfo.name ?: "").lowercase()
+                val componentKey = "$sourceKey|$targetName|${label.lowercase()}"
+                if (!seenComponents.add(componentKey)) return@mapNotNull null
+
+                AppInfo(
+                    packageName = pkg,
+                    appName = label,
+                    isInPanel = panelIdentifiers.contains(pkg),
+                    type = AppInfo.Type.APP,
+                    appearanceKey = panelPrefs.appearanceKey,
+                    category = resolveAppCategory(actInfo.applicationInfo)
+                )
             }
             .toMutableList()
 
         // Add Pseudo Shortcuts
         val oneHandPkg = "smartedge.shortcut.one_hand"
-        list.add(AppInfo(oneHandPkg, "One-Handed Mode", panelIdentifiers.contains(oneHandPkg), AppInfo.Type.SHORTCUT))
+        list.add(
+            AppInfo(
+                packageName = oneHandPkg,
+                appName = "One-Handed Mode",
+                isInPanel = panelIdentifiers.contains(oneHandPkg),
+                type = AppInfo.Type.SHORTCUT,
+                category = AppInfo.AppCategory.TOOLS
+            )
+        )
         
         val sortedList = list.sortedBy { it.appName.lowercase() }
 
@@ -258,7 +318,8 @@ class AppRepository(context: Context) {
                             appName = packageManager.getApplicationLabel(appInfo).toString(),
                             isInPanel = true,
                             type = AppInfo.Type.APP,
-                            appearanceKey = panelPrefs.appearanceKey
+                            appearanceKey = panelPrefs.appearanceKey,
+                            category = resolveAppCategory(appInfo)
                         )
                     } catch (e: Exception) {
                         null
@@ -362,4 +423,69 @@ class AppRepository(context: Context) {
             .distinctBy { it.packageName }
             .take(limit)
     }
+
+    private fun resolveAppCategory(applicationInfo: ApplicationInfo?): AppInfo.AppCategory {
+        if (applicationInfo == null) return AppInfo.AppCategory.OTHER
+
+        @Suppress("DEPRECATION")
+        if ((applicationInfo.flags and ApplicationInfo.FLAG_IS_GAME) != 0) {
+            return AppInfo.AppCategory.GAMES
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            when (applicationInfo.category) {
+                ApplicationInfo.CATEGORY_GAME -> return AppInfo.AppCategory.GAMES
+                ApplicationInfo.CATEGORY_AUDIO,
+                ApplicationInfo.CATEGORY_VIDEO,
+                ApplicationInfo.CATEGORY_IMAGE -> return AppInfo.AppCategory.MEDIA
+                ApplicationInfo.CATEGORY_SOCIAL,
+                ApplicationInfo.CATEGORY_NEWS -> return AppInfo.AppCategory.COMMUNICATION
+                ApplicationInfo.CATEGORY_PRODUCTIVITY,
+                ApplicationInfo.CATEGORY_MAPS -> return AppInfo.AppCategory.TOOLS
+                else -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                        applicationInfo.category == ApplicationInfo.CATEGORY_ACCESSIBILITY
+                    ) {
+                        return AppInfo.AppCategory.TOOLS
+                    }
+                }
+            }
+        }
+
+        val pkg = applicationInfo.packageName?.lowercase() ?: return AppInfo.AppCategory.OTHER
+        return when {
+            COMMUNICATION_KEYWORDS.any { pkg.contains(it) } -> AppInfo.AppCategory.COMMUNICATION
+            MEDIA_KEYWORDS.any { pkg.contains(it) } -> AppInfo.AppCategory.MEDIA
+            GAME_KEYWORDS.any { pkg.contains(it) } -> AppInfo.AppCategory.GAMES
+            TOOL_KEYWORDS.any { pkg.contains(it) } -> AppInfo.AppCategory.TOOLS
+            else -> AppInfo.AppCategory.OTHER
+        }
+    }
 }
+
+private val COMMUNICATION_KEYWORDS = listOf(
+    "whatsapp", "telegram", "messenger", "orca", "discord", "signal", "viber",
+    "skype", "slack", "teams", "zoom", "dialer", "contacts", "messaging",
+    "mms", "sms", "gmail", "outlook", "mail", "imo", "wechat", "line",
+    "snapchat", "instagram", "facebook", "twitter", "reddit", "threads", "linkedin"
+)
+
+private val MEDIA_KEYWORDS = listOf(
+    "youtube", "spotify", "netflix", "music", "audio", "video", "player",
+    "vlc", "mxtech", "gallery", "photos", "camera", "twitch", "tiktok",
+    "musically", "soundcloud", "podcast", "plex", "kodi", "primevideo",
+    "disney", "hotstar"
+)
+
+private val GAME_KEYWORDS = listOf(
+    "game", "pubg", "freefire", "minecraft", "roblox", "supercell", "clash",
+    "genshin", "mobilelegends", "codm", "gameloft", "epicgames", "steam"
+)
+
+private val TOOL_KEYWORDS = listOf(
+    "calculator", "calendar", "clock", "alarm", "notes", "keep", "files",
+    "filemanager", "browser", "chrome", "firefox", "brave", "opera",
+    "settings", "compass", "weather", "translate", "maps", "recorder",
+    "scanner", "authenticator", "bitwarden", "1password", "termux",
+    "drive", "docs", "sheets", "office", "pdf", "flashlight", "shizuku"
+)

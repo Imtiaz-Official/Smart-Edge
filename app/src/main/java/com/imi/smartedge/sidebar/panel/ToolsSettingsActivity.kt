@@ -1,37 +1,38 @@
 package com.imi.smartedge.sidebar.panel
 
+import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.os.Bundle
+import android.transition.ChangeBounds
+import android.transition.Fade
+import android.transition.TransitionManager
+import android.transition.TransitionSet
 import android.view.View
+import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatActivity
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import com.imi.smartedge.sidebar.panel.databinding.ActivitySettingsToolsBinding
-// import rikka.shizuku.Shizuku
-import android.content.pm.PackageManager
 
 class ToolsSettingsActivity : AppCompatActivity() {
 
-    override fun attachBaseContext(newBase: android.content.Context) {
+    override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.onAttach(newBase))
     }
 
     private lateinit var binding: ActivitySettingsToolsBinding
     private lateinit var panelPrefs: PanelPreferences
-    // private val SHIZUKU_CODE = 1001
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivitySettingsToolsBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-
-
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         binding.toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
 
         panelPrefs = PanelPreferences(this)
-        
+
         loadCurrentSettings()
         setupListeners()
         handleDeepLink()
@@ -39,6 +40,9 @@ class ToolsSettingsActivity : AppCompatActivity() {
 
     private fun handleDeepLink() {
         val targetId = intent.getStringExtra(SettingsMainActivity.EXTRA_SCROLL_TO) ?: return
+        if (targetId != "feature_tools_master" && !panelPrefs.showTools) {
+            binding.layoutToolsSubOptions.visibility = View.VISIBLE
+        }
         val viewId = resources.getIdentifier(targetId, "id", packageName)
         if (viewId != 0) {
             val targetView = findViewById<View>(viewId)
@@ -46,60 +50,63 @@ class ToolsSettingsActivity : AppCompatActivity() {
         }
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
-        // Shizuku.removeRequestPermissionResultListener(requestPermissionResultListener)
-    }
-
     private fun loadCurrentSettings() {
-        binding.featureToolsMaster.isChecked = panelPrefs.showTools
-        binding.layoutToolsSubOptions.alpha = if (panelPrefs.showTools) 1.0f else 0.5f
-        binding.layoutToolsSubOptions.isEnabled = panelPrefs.showTools
-        // binding.divTools.visibility = if (panelPrefs.showTools) View.VISIBLE else View.GONE
+        val toolsEnabled = panelPrefs.showTools
+        binding.featureToolsMaster.setCheckedSilently(toolsEnabled)
+        binding.layoutToolsSubOptions.visibility = if (toolsEnabled) View.VISIBLE else View.GONE
 
-        binding.featureSysInfo.isChecked = panelPrefs.showSysInfo
-        binding.featurePowerMenu.isChecked = panelPrefs.showPowerMenu
-        binding.featureVolumeKeys.isChecked = panelPrefs.showVolumeKeys
-        binding.featureBrightnessKeys.isChecked = panelPrefs.showBrightnessKeys
-        binding.featureScreenshot.isChecked = panelPrefs.showScreenshotTool
-        binding.featureToolsPanel.isChecked = panelPrefs.showToolsPanelButton
+        binding.featureSysInfo.setCheckedSilently(panelPrefs.showSysInfo)
+        binding.featurePowerMenu.setCheckedSilently(panelPrefs.showPowerMenu)
+        binding.featureVolumeKeys.setCheckedSilently(panelPrefs.showVolumeKeys)
+        binding.featureBrightnessKeys.setCheckedSilently(panelPrefs.showBrightnessKeys)
+        binding.featureScreenshot.setCheckedSilently(panelPrefs.showScreenshotTool)
+        binding.featureToolsPanel.setCheckedSilently(panelPrefs.showToolsPanelButton)
     }
 
     private fun setupListeners() {
-        binding.featureToolsMaster.setOnCheckedChangeListener { _, isChecked ->
+        binding.featureToolsMaster.setOnCheckedChangeListener { isChecked ->
             panelPrefs.showTools = isChecked
-            binding.layoutToolsSubOptions.alpha = if (isChecked) 1.0f else 0.5f
-            binding.layoutToolsSubOptions.isEnabled = isChecked
-            // binding.divTools.visibility = if (isChecked) View.VISIBLE else View.GONE
+            val transition = TransitionSet().apply {
+                ordering = TransitionSet.ORDERING_TOGETHER
+                addTransition(ChangeBounds())
+                addTransition(Fade())
+                duration = 320L
+                interpolator = FastOutSlowInInterpolator()
+            }
+            TransitionManager.beginDelayedTransition(
+                binding.toolsScrollView as? ViewGroup ?: binding.layoutToolsSubOptions,
+                transition
+            )
+            binding.layoutToolsSubOptions.visibility = if (isChecked) View.VISIBLE else View.GONE
             applyOnly()
         }
 
-        binding.featureSysInfo.setOnCheckedChangeListener { _, isChecked ->
+        binding.featureSysInfo.setOnCheckedChangeListener { isChecked ->
             panelPrefs.showSysInfo = isChecked
             applyOnly()
         }
 
-        binding.featurePowerMenu.setOnCheckedChangeListener { _, isChecked ->
+        binding.featurePowerMenu.setOnCheckedChangeListener { isChecked ->
             panelPrefs.showPowerMenu = isChecked
             applyOnly()
         }
 
-        binding.featureVolumeKeys.setOnCheckedChangeListener { _, isChecked ->
+        binding.featureVolumeKeys.setOnCheckedChangeListener { isChecked ->
             panelPrefs.showVolumeKeys = isChecked
             applyOnly()
         }
 
-        binding.featureBrightnessKeys.setOnCheckedChangeListener { _, isChecked ->
+        binding.featureBrightnessKeys.setOnCheckedChangeListener { isChecked ->
             panelPrefs.showBrightnessKeys = isChecked
             applyOnly()
         }
 
-        binding.featureScreenshot.setOnCheckedChangeListener { _, isChecked ->
+        binding.featureScreenshot.setOnCheckedChangeListener { isChecked ->
             panelPrefs.showScreenshotTool = isChecked
             applyOnly()
         }
 
-        binding.featureToolsPanel.setOnCheckedChangeListener { _, isChecked ->
+        binding.featureToolsPanel.setOnCheckedChangeListener { isChecked ->
             panelPrefs.showToolsPanelButton = isChecked
             applyOnly()
         }

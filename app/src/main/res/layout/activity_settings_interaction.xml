@@ -10,13 +10,70 @@
         android:layout_height="wrap_content"
         android:background="?attr/colorSurface"
         app:elevation="0dp">
+
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="@string/section_interaction"
             app:navigationIcon="@drawable/ic_arrow_back"
-            app:navigationIconTint="?attr/colorOnSurface" />
+            app:navigationIconTint="?attr/colorOnSurface"
+            app:title="@string/section_interaction" />
+
+        <HorizontalScrollView
+            android:id="@+id/chipScrollView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipToPadding="false"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="2dp"
+            android:paddingBottom="10dp"
+            android:scrollbars="none">
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chipGroupNav"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:selectionRequired="true"
+                app:singleLine="true"
+                app:singleSelection="true">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipAll"
+                    style="@style/App_JumpChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:text="@string/chip_all" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipTriggers"
+                    style="@style/App_JumpChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/chip_triggers" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipGestures"
+                    style="@style/App_JumpChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/chip_gestures" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipMultitasking"
+                    style="@style/App_JumpChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/chip_multitasking" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipBehavior"
+                    style="@style/App_JumpChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/chip_behavior" />
+            </com.google.android.material.chip.ChipGroup>
+        </HorizontalScrollView>
     </com.google.android.material.appbar.AppBarLayout>
 
     <androidx.core.widget.NestedScrollView
@@ -26,605 +83,544 @@
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
         <LinearLayout
+            android:id="@+id/interactionContent"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:padding="@dimen/app_screen_padding">
 
-            <!-- 1. MAIN TRIGGER & GESTURES -->
+            <!-- CARD 1: TRIGGERS & GESTURES -->
             <TextView
-                style="@style/App_SectionTitle"
-                android:text="@string/interaction_section_trigger" />
+                android:id="@+id/headerTriggersGestures"
+                style="@style/App_SectionHeader"
+                android:text="@string/section_triggers_gestures" />
 
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardTriggersGestures"
                 style="@style/App_Card_Section"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
                 <LinearLayout
-                    style="@style/App_CardContainer"
+                    style="@style/App_CardContainer_Flush"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">
 
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/panel_side_label" android:textColor="?attr/colorOnSurface" android:textSize="14sp" android:textStyle="bold" android:layout_marginBottom="8dp"/>
-
-                    <com.google.android.material.button.MaterialButtonToggleGroup
-                        android:id="@+id/togglePanelSide"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        app:singleSelection="false"
-                        app:selectionRequired="true"
-                        android:layout_marginBottom="16dp">
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnSideLeft"
-                            style="@style/Widget.Material3.Button.OutlinedButton"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="@string/panel_side_left" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnSideRight"
-                            style="@style/Widget.Material3.Button.OutlinedButton"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="@string/panel_side_right" />
-                    </com.google.android.material.button.MaterialButtonToggleGroup>
-
-                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/feature_gestures" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/edge_gestures" android:textColor="?attr/colorOnSurface" />
-                    
-                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/feature_only_on_home" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/only_on_home" android:textColor="?attr/colorOnSurface" android:layout_marginTop="8dp" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/only_on_home_desc" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="11sp" />
-
-                    <LinearLayout 
-                        android:id="@+id/layout_swipe_sensitivity"
-                        android:layout_width="match_parent" 
-                        android:layout_height="wrap_content" 
-                        android:orientation="vertical" 
-                        android:layout_marginTop="16dp">
-                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:layout_marginBottom="4dp">
-                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/edge_sensitivity" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="12sp" />
-                            <TextView android:id="@+id/tvSwipeSensitivityValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="50%" android:textColor="?attr/colorPrimary" android:textSize="12sp" android:textStyle="bold" />
-                        </LinearLayout>
-                        <com.google.android.material.slider.Slider style="@style/Widget.App.Slider"
-                            android:id="@+id/sbSwipeSensitivity" android:layout_width="match_parent" android:layout_height="wrap_content" android:valueFrom="1.0" android:valueTo="100.0" android:value="50.0" app:tickVisible="false" />
-                    </LinearLayout>
-
-                    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/colorOutlineVariant" android:layout_marginVertical="16dp" />
-
+                    <!-- Panel Side Segmented Toggle -->
                     <LinearLayout
-                        android:id="@+id/layoutTapGestures"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:background="?attr/selectableItemBackground"
-                        android:paddingVertical="8dp">
+                        android:paddingHorizontal="16dp"
+                        android:paddingTop="12dp"
+                        android:paddingBottom="14dp">
 
-                        <TextView
-                            android:layout_width="wrap_content"
+                        <LinearLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@string/tap_gestures"
-                            android:textColor="?attr/colorOnSurface"
-                            android:textSize="16sp" />
+                            android:layout_marginBottom="10dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
-                        <TextView
-                            android:id="@+id/tvTapGesturesValue"
-                            android:layout_width="wrap_content"
+                            <ImageView
+                                android:layout_width="24dp"
+                                android:layout_height="24dp"
+                                android:layout_marginEnd="16dp"
+                                android:src="@drawable/ic_row_side"
+                                app:tint="?attr/colorOnSurfaceVariant" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="sans-serif-medium"
+                                android:text="@string/panel_side_label"
+                                android:textColor="?attr/colorOnSurface"
+                                android:textSize="15.5sp" />
+                        </LinearLayout>
+
+                        <com.google.android.material.button.MaterialButtonToggleGroup
+                            android:id="@+id/togglePanelSide"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="@string/tap_gestures_desc"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            android:textSize="14sp" />
+                            app:selectionRequired="true"
+                            app:singleSelection="true">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnSideLeft"
+                                style="@style/Widget.Material3.Button.OutlinedButton"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/side_left" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnSideRight"
+                                style="@style/Widget.Material3.Button.OutlinedButton"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/side_right" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnSideBoth"
+                                style="@style/Widget.Material3.Button.OutlinedButton"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/side_both" />
+                        </com.google.android.material.button.MaterialButtonToggleGroup>
                     </LinearLayout>
 
-                    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/colorOutlineVariant" android:layout_marginVertical="16dp" />
+                    <View style="@style/App_SettingsDivider" />
 
-                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/feature_haptic" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/haptic_feedback" android:textColor="?attr/colorOnSurface" />
+                    <com.imi.smartedge.sidebar.panel.SettingsSwitchRow
+                        android:id="@+id/feature_gestures"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_row_gesture"
+                        app:rowTitle="@string/edge_gestures" />
+
+                    <com.imi.smartedge.sidebar.panel.SettingsSliderRow
+                        android:id="@+id/layout_swipe_sensitivity"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_row_speed"
+                        app:rowTitle="@string/edge_sensitivity"
+                        app:sliderValue="50.0"
+                        app:sliderValueFrom="1.0"
+                        app:sliderValueTo="100.0"
+                        app:valueSuffix="%" />
+
+                    <View style="@style/App_SettingsDivider" />
+
+                    <com.imi.smartedge.sidebar.panel.SettingsSwitchRow
+                        android:id="@+id/feature_only_on_home"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_row_home"
+                        app:rowSummary="@string/only_on_home_desc"
+                        app:rowTitle="@string/only_on_home" />
+
+                    <View style="@style/App_SettingsDivider" />
+
+                    <com.imi.smartedge.sidebar.panel.SettingsActionRow
+                        android:id="@+id/layoutTapGestures"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_row_gesture"
+                        app:rowSummary="@string/tap_gestures_desc"
+                        app:rowTitle="@string/tap_gestures" />
+
+                    <View style="@style/App_SettingsDivider" />
+
+                    <com.imi.smartedge.sidebar.panel.SettingsSwitchRow
+                        android:id="@+id/feature_haptic"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_row_vibration"
+                        app:rowTitle="@string/haptic_feedback" />
 
                     <LinearLayout
                         android:id="@+id/layout_haptic_intensity"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:layout_marginTop="12dp">
-                        <LinearLayout
+                        android:orientation="vertical">
+
+                        <View style="@style/App_SettingsDivider" />
+
+                        <com.imi.smartedge.sidebar.panel.SettingsActionRow
                             android:id="@+id/feature_haptic_intensity"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:background="?attr/selectableItemBackground"
-                            android:clickable="true"
-                            android:focusable="true">
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Haptic Intensity"
-                                    android:textColor="?attr/colorOnSurface" />
-                                <TextView
-                                    android:id="@+id/tvHapticIntensityValue"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Medium (Click)"
-                                    android:textColor="?attr/colorOnSurfaceVariant"
-                                    android:textSize="11sp" />
-                            </LinearLayout>
-                            <ImageView
-                                android:layout_width="20dp"
-                                android:layout_height="20dp"
-                                android:src="@drawable/ic_chevron_right"
-                                app:tint="?attr/colorOnSurfaceVariant" />
-                        </LinearLayout>
+                            app:rowIcon="@drawable/ic_row_vibration"
+                            app:rowTitle="Haptic Intensity"
+                            app:rowTrailingText="Medium (Click)" />
                     </LinearLayout>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
 
-            <!-- 2. SPECIALIZED INTERACTION -->
-            <TextView
-                style="@style/App_SectionTitle"
-                android:text="@string/interaction_section_specialized" />
+                    <View style="@style/App_SettingsDivider" />
 
-            <com.google.android.material.card.MaterialCardView
-                style="@style/App_Card_Section"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
+                    <com.imi.smartedge.sidebar.panel.SettingsSwitchRow
+                        android:id="@+id/feature_slide_brightness"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_brightness_up"
+                        app:rowSummary="@string/edge_seek_desc"
+                        app:rowTitle="@string/slide_brightness" />
 
-                <LinearLayout
-                    style="@style/App_CardContainer"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
+                    <View style="@style/App_SettingsDivider" />
 
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/edge_seek_title" android:textColor="?attr/colorOnSurface" android:textSize="14sp" android:textStyle="bold" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/edge_seek_desc" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="11sp" android:layout_marginBottom="8dp" />
+                    <com.imi.smartedge.sidebar.panel.SettingsSwitchRow
+                        android:id="@+id/feature_slide_volume"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_volume_up"
+                        app:rowSummary="@string/edge_seek_desc"
+                        app:rowTitle="@string/slide_volume" />
 
-                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/feature_slide_brightness" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/slide_brightness" android:textColor="?attr/colorOnSurface" />
-                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/feature_slide_volume" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/slide_volume" android:textColor="?attr/colorOnSurface" />
-
-                    <LinearLayout 
+                    <com.imi.smartedge.sidebar.panel.SettingsSliderRow
                         android:id="@+id/layoutSlideSensitivity"
-                        android:layout_width="match_parent" 
-                        android:layout_height="wrap_content" 
-                        android:orientation="vertical" 
-                        android:layout_marginTop="16dp">
-                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:layout_marginBottom="4dp">
-                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/seek_sensitivity" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="12sp" />
-                            <TextView android:id="@+id/tvSlideSensitivityValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="50%" android:textColor="?attr/colorPrimary" android:textSize="12sp" android:textStyle="bold" />
-                        </LinearLayout>
-                        <com.google.android.material.slider.Slider style="@style/Widget.App.Slider"
-                            android:id="@+id/sbSlideSensitivity" android:layout_width="match_parent" android:layout_height="wrap_content" android:valueFrom="1.0" android:valueTo="100.0" android:value="50.0" app:tickVisible="false" />
-                    </LinearLayout>
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_row_speed"
+                        app:rowTitle="@string/seek_sensitivity"
+                        app:sliderValue="50.0"
+                        app:sliderValueFrom="1.0"
+                        app:sliderValueTo="100.0"
+                        app:valueSuffix="%" />
 
-                    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/colorOutlineVariant" android:layout_marginVertical="16dp" />
+                    <View style="@style/App_SettingsDivider" />
 
-                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/feature_notch_gestures" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/enable_notch_gestures" android:textColor="?attr/colorOnSurface" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/notch_gestures_desc" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="11sp" />
+                    <com.imi.smartedge.sidebar.panel.SettingsSwitchRow
+                        android:id="@+id/feature_notch_gestures"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_row_gesture"
+                        app:rowSummary="@string/notch_gestures_desc"
+                        app:rowTitle="@string/enable_notch_gestures" />
 
-                    <LinearLayout
+                    <com.imi.smartedge.sidebar.panel.SettingsActionRow
                         android:id="@+id/layoutNotchTapGestures"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:background="?attr/selectableItemBackground"
-                        android:paddingVertical="8dp"
-                        android:layout_marginTop="8dp">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/notch_tap_gestures"
-                            android:textColor="?attr/colorOnSurface"
-                            android:textSize="16sp" />
-
-                        <TextView
-                            android:id="@+id/tvNotchTapGesturesValue"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="Disabled"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            android:textSize="14sp" />
-                    </LinearLayout>
+                        app:rowIcon="@drawable/ic_row_gesture"
+                        app:rowSummary="@string/action_none"
+                        app:rowTitle="@string/notch_tap_gestures" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- 3. PANEL EXPERIENCE -->
+            <!-- CARD 2: MULTITASKING & WINDOWING -->
             <TextView
-                style="@style/App_SectionTitle"
-                android:text="@string/section_panel_experience" />
+                android:id="@+id/headerMultitasking"
+                style="@style/App_SectionHeader"
+                android:text="@string/section_multitasking" />
 
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardMultitasking"
                 style="@style/App_Card_Section"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
                 <LinearLayout
-                    style="@style/App_CardContainer"
+                    style="@style/App_CardContainer_Flush"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">
 
-                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/feature_show_landscape" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/feature_landscape_label" android:textColor="?attr/colorOnSurface" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/feature_landscape_desc" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="11sp" />
+                    <com.imi.smartedge.sidebar.panel.SettingsSwitchRow
+                        android:id="@+id/feature_drag_split"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_row_split"
+                        app:rowSummary="@string/interaction_drag_split_desc"
+                        app:rowTitle="@string/interaction_drag_split" />
 
-                    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/colorOutlineVariant" android:layout_marginVertical="12dp" />
+                    <View style="@style/App_SettingsDivider" />
 
-                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/feature_notification_apps" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/feature_notification_apps_label" android:textColor="?attr/colorOnSurface" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/feature_notification_apps_desc" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="11sp" />
+                    <com.imi.smartedge.sidebar.panel.SettingsSwitchRow
+                        android:id="@+id/feature_freeform"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_row_split"
+                        app:rowSummary="@string/interaction_freeform_desc"
+                        app:rowTitle="@string/interaction_freeform" />
 
-                    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/colorOutlineVariant" android:layout_marginVertical="12dp" />
+                    <LinearLayout
+                        android:id="@+id/layoutFreeformSuboptions"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone">
 
-                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/feature_remember_scroll" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/feature_remember_scroll_label" android:textColor="?attr/colorOnSurface" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/feature_remember_scroll_desc" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="11sp" />
+                        <View style="@style/App_SettingsDivider" />
 
-                    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/colorOutlineVariant" android:layout_marginVertical="12dp" />
+                        <com.imi.smartedge.sidebar.panel.SettingsActionRow
+                            android:id="@+id/layout_freeform_size"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            app:rowIcon="@drawable/ic_row_split"
+                            app:rowTitle="@string/interaction_window_size"
+                            app:rowTrailingText="@string/freeform_size_standard" />
 
-                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/feature_auto_show_keyboard" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/feature_auto_show_keyboard_label" android:textColor="?attr/colorOnSurface" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/feature_auto_show_keyboard_desc" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="11sp" />
+                        <View style="@style/App_SettingsDivider" />
 
+                        <com.imi.smartedge.sidebar.panel.SettingsActionRow
+                            android:id="@+id/layout_custom_windowing_mode"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            app:rowIcon="@drawable/ic_row_split"
+                            app:rowTitle="@string/freeform_custom_windowing_mode"
+                            app:rowTrailingText="5 (Standard)" />
+
+                        <View style="@style/App_SettingsDivider" />
+
+                        <com.imi.smartedge.sidebar.panel.SettingsSwitchRow
+                            android:id="@+id/layout_freeform_use_shell"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            app:rowIcon="@drawable/ic_row_shizuku"
+                            app:rowSummary="@string/freeform_use_shell_desc"
+                            app:rowTitle="@string/freeform_use_shell" />
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- 4. MULTITASKING & WINDOWING -->
+            <!-- CARD 3: SHORTCUTS & AUTOMATION -->
             <TextView
-                style="@style/App_SectionTitle"
-                android:text="@string/interaction_section_multitasking" />
+                android:id="@+id/headerShortcutsAutomation"
+                style="@style/App_SectionHeader"
+                android:text="@string/section_shortcuts_automation" />
 
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardShortcutsAutomation"
                 style="@style/App_Card_Section"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
                 <LinearLayout
-                    style="@style/App_CardContainer"
+                    style="@style/App_CardContainer_Flush"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">
 
-                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/feature_drag_split" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/interaction_drag_split" android:textColor="?attr/colorOnSurface" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/interaction_drag_split_desc" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="11sp" />
-
-                    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/colorOutlineVariant" android:layout_marginVertical="16dp" />
-
-                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/feature_freeform" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/interaction_freeform" android:textColor="?attr/colorOnSurface" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/interaction_freeform_desc" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="11sp" />
-
-                    <!-- Window size mode picker — only visible when freeform is ON -->
-                    <LinearLayout
-                        android:id="@+id/layout_freeform_size"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:orientation="vertical"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:background="?attr/selectableItemBackground"
-                        android:paddingVertical="8dp"
-                        android:visibility="gone">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/interaction_window_size"
-                            android:textColor="?attr/colorOnSurface"
-                            android:textSize="16sp" />
-
-                        <TextView
-                            android:id="@+id/tvFreeformSizeValue"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="@string/freeform_size_standard"
-                            android:textColor="?attr/colorPrimary"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/layout_custom_windowing_mode"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:orientation="vertical"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:background="?attr/selectableItemBackground"
-                        android:paddingVertical="8dp"
-                        android:visibility="gone">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/freeform_custom_windowing_mode"
-                            android:textColor="?attr/colorOnSurface"
-                            android:textSize="16sp" />
-
-                        <TextView
-                            android:id="@+id/tvCustomWindowingModeValue"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="5 (Standard)"
-                            android:textColor="?attr/colorPrimary"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/layout_freeform_use_shell"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:background="?attr/selectableItemBackground"
-                        android:paddingVertical="8dp"
-                        android:visibility="gone">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/freeform_use_shell"
-                                android:textColor="?attr/colorOnSurface"
-                                android:textSize="16sp" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="@string/freeform_use_shell_desc"
-                                android:textColor="?attr/colorOnSurfaceVariant"
-                                android:textSize="12sp" />
-                        </LinearLayout>
-
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/feature_freeform_use_shell"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:clickable="false"
-                            android:focusable="false" />
-                    </LinearLayout>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- 5. SHORTCUTS & AUTOMATION -->
-            <TextView
-                style="@style/App_SectionTitle"
-                android:text="@string/interaction_section_shortcuts" />
-
-            <com.google.android.material.card.MaterialCardView
-                style="@style/App_Card_Section"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-
-                <LinearLayout
-                    style="@style/App_CardContainer"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-
-                    <LinearLayout
+                    <com.imi.smartedge.sidebar.panel.SettingsActionRow
                         android:id="@+id/feature_add_shortcut"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:background="?attr/selectableItemBackground"
-                        android:paddingVertical="8dp">
+                        app:rowIcon="@drawable/ic_tile_sidebar"
+                        app:rowSummary="@string/feature_add_shortcut_desc"
+                        app:rowTitle="@string/feature_add_shortcut_label" />
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/feature_add_shortcut_label"
-                            android:textColor="?attr/colorOnSurface"
-                            android:textSize="16sp" />
+                    <View style="@style/App_SettingsDivider" />
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="@string/feature_add_shortcut_desc"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-
-                    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/colorOutlineVariant" android:layout_marginVertical="12dp" />
-
-                    <LinearLayout
+                    <com.imi.smartedge.sidebar.panel.SettingsSwitchRow
+                        android:id="@+id/feature_automation_gestures"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
-                        
-                        <com.google.android.material.materialswitch.MaterialSwitch 
-                            android:id="@+id/feature_automation_gestures" 
-                            android:layout_width="0dp" 
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="@string/automation_title" 
-                            android:textColor="?attr/colorOnSurface" />
+                        app:rowIcon="@drawable/ic_native_gesture"
+                        app:rowSummary="@string/automation_desc"
+                        app:rowTitle="@string/automation_title" />
 
-                        <ImageView
-                            android:id="@+id/btnAutomationSettings"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_marginStart="8dp"
-                            android:padding="8dp"
-                            android:src="@drawable/ic_settings"
-                            android:tint="?attr/colorPrimary"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            android:clickable="true"
-                            android:focusable="true" />
-                    </LinearLayout>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/automation_desc" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="11sp" />
+                    <View style="@style/App_SettingsDivider" />
 
+                    <com.imi.smartedge.sidebar.panel.SettingsActionRow
+                        android:id="@+id/btnAutomationSettings"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_row_shizuku"
+                        app:rowSummary="@string/secure_desc"
+                        app:rowTitle="@string/secure_dialog_title"
+                        app:rowTrailingText="@string/perm_btn_configure" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- 6. ADVANCED OPTIONS -->
+            <!-- CARD 4: SYSTEM BEHAVIOR -->
             <TextView
-                style="@style/App_SectionTitle"
-                android:text="@string/section_advanced_options" />
+                android:id="@+id/headerBehavior"
+                style="@style/App_SectionHeader"
+                android:text="@string/section_behavior" />
 
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardBehavior"
                 style="@style/App_Card_Section"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
                 <LinearLayout
-                    style="@style/App_CardContainer"
+                    style="@style/App_CardContainer_Flush"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">
 
-                    <LinearLayout
+                    <com.imi.smartedge.sidebar.panel.SettingsActionRow
+                        android:id="@+id/feature_auto_close"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_row_timer"
+                        app:rowSummary="@string/auto_close_summary"
+                        app:rowTitle="@string/appearance_auto_close"
+                        app:rowTrailingText="@string/auto_close_never" />
+
+                    <View style="@style/App_SettingsDivider" />
+
+                    <com.imi.smartedge.sidebar.panel.SettingsSwitchRow
+                        android:id="@+id/feature_auto_start"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_setup_autostart"
+                        app:rowSummary="@string/feature_auto_start_desc"
+                        app:rowTitle="@string/feature_auto_start_label" />
+
+                    <View style="@style/App_SettingsDivider" />
+
+                    <com.imi.smartedge.sidebar.panel.SettingsSwitchRow
+                        android:id="@+id/feature_show_landscape"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_row_side"
+                        app:rowSummary="@string/feature_landscape_desc"
+                        app:rowTitle="@string/feature_landscape_label" />
+
+                    <View style="@style/App_SettingsDivider" />
+
+                    <com.imi.smartedge.sidebar.panel.SettingsSwitchRow
+                        android:id="@+id/feature_notification_apps"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_row_badge"
+                        app:rowSummary="@string/feature_notification_apps_desc"
+                        app:rowTitle="@string/feature_notification_apps_label" />
+
+                    <View style="@style/App_SettingsDivider" />
+
+                    <com.imi.smartedge.sidebar.panel.SettingsSwitchRow
+                        android:id="@+id/feature_remember_scroll"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_row_apps"
+                        app:rowSummary="@string/feature_remember_scroll_desc"
+                        app:rowTitle="@string/feature_remember_scroll_label" />
+
+                    <View style="@style/App_SettingsDivider" />
+
+                    <com.imi.smartedge.sidebar.panel.SettingsSwitchRow
+                        android:id="@+id/feature_auto_show_keyboard"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_search"
+                        app:rowSummary="@string/feature_auto_show_keyboard_desc"
+                        app:rowTitle="@string/feature_auto_show_keyboard_label" />
+
+                    <View style="@style/App_SettingsDivider" />
+
+                    <com.imi.smartedge.sidebar.panel.SettingsActionRow
                         android:id="@+id/layoutFullscreenWhitelist"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:background="?attr/selectableItemBackground"
-                        android:paddingVertical="8dp">
+                        app:rowIcon="@drawable/ic_shield_check"
+                        app:rowSummary="@string/fullscreen_desc"
+                        app:rowTitle="@string/fullscreen_protection"
+                        app:rowTrailingText="@string/apps_selected_none" />
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/fullscreen_protection"
-                            android:textColor="?attr/colorOnSurface"
-                            android:textSize="16sp" />
+                    <View style="@style/App_SettingsDivider" />
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="@string/fullscreen_desc"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            android:textSize="12sp" />
+                    <com.imi.smartedge.sidebar.panel.SettingsSwitchRow
+                        android:id="@+id/feature_gameMode"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_shield_alert"
+                        app:rowSummary="@string/game_mode_desc"
+                        app:rowTitle="@string/game_mode" />
 
-                        <TextView
-                            android:id="@+id/tvFullscreenWhitelistValue"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="0 apps selected"
-                            android:textColor="?attr/colorPrimary"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
+                    <View style="@style/App_SettingsDivider" />
 
-                    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/colorOutlineVariant" android:layout_marginVertical="12dp" />
-
-                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/feature_gameMode" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/game_mode" android:textColor="?attr/colorOnSurface" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/game_mode_desc" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="11sp" />
-
-                    <LinearLayout
+                    <com.imi.smartedge.sidebar.panel.SettingsActionRow
                         android:id="@+id/layoutGameApps"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:background="?attr/selectableItemBackground"
-                        android:paddingVertical="8dp"
-                        android:layout_marginTop="8dp">
+                        app:rowIcon="@drawable/ic_row_apps"
+                        app:rowTitle="@string/picker_title_game"
+                        app:rowTrailingText="@string/apps_selected_none" />
 
-                        <TextView
-                            android:id="@+id/tvGameAppsValue"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="0 apps selected"
-                            android:textColor="?attr/colorPrimary"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+                    <View style="@style/App_SettingsDivider" />
 
-            <!-- 7. SYSTEM & BEHAVIOR -->
-            <TextView
-                style="@style/App_SectionTitle"
-                android:text="@string/section_system_behavior" />
-
-            <com.google.android.material.card.MaterialCardView
-                style="@style/App_Card_Section"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-
-                <LinearLayout
-                    style="@style/App_CardContainer"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-
-                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/feature_auto_start" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/feature_auto_start_label" android:textColor="?attr/colorOnSurface" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/feature_auto_start_desc" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="11sp" />
-
-                    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/colorOutlineVariant" android:layout_marginVertical="12dp" />
-
-                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/feature_show_logs" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/feature_show_logs_label" android:textColor="?attr/colorOnSurface" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/feature_show_logs_desc" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="11sp" />
-
-                    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/colorOutlineVariant" android:layout_marginVertical="12dp" />
-
-                    <LinearLayout
+                    <com.imi.smartedge.sidebar.panel.SettingsActionRow
                         android:id="@+id/feature_anim_feel"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:background="?attr/selectableItemBackground"
-                        android:paddingVertical="12dp">
+                        app:rowIcon="@drawable/ic_row_speed"
+                        app:rowTitle="@string/feature_anim_feel_label"
+                        app:rowTrailingText="@string/anim_balanced" />
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/feature_anim_feel_label"
-                            android:textColor="?attr/colorOnSurface"
-                            android:textSize="16sp" />
+                    <View style="@style/App_SettingsDivider" />
 
-                        <TextView
-                            android:id="@+id/tvAnimFeelValue"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Balanced (Default)"
-                            android:textColor="?attr/colorPrimary"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/colorOutlineVariant" android:layout_marginVertical="4dp" />
-
+                    <!-- Picker Spacing (Gap) with Reset -->
                     <LinearLayout
                         android:id="@+id/layout_picker_gap"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
-                        android:layout_marginTop="8dp">
-                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:layout_marginBottom="4dp">
-                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/feature_picker_gap_label" android:textColor="?attr/colorOnSurface" android:textSize="16sp" />
-                            <ImageView android:id="@+id/btnResetPickerGap" android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_restore" android:layout_marginEnd="8dp" android:background="?attr/selectableItemBackground" android:padding="2dp" app:tint="?attr/colorPrimary" />
-                            <TextView android:id="@+id/tvPickerGapValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="12dp" android:textColor="?attr/colorPrimary" android:textSize="13sp" android:textStyle="bold" />
+                        android:paddingHorizontal="16dp"
+                        android:paddingTop="12dp"
+                        android:paddingBottom="8dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:layout_width="24dp"
+                                android:layout_height="24dp"
+                                android:layout_marginEnd="16dp"
+                                android:src="@drawable/ic_row_width"
+                                app:tint="?attr/colorOnSurfaceVariant" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginEnd="8dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:text="@string/feature_picker_gap_label"
+                                    android:textColor="?attr/colorOnSurface"
+                                    android:textSize="15.5sp" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="@string/feature_picker_gap_desc"
+                                    android:textColor="?attr/colorOnSurfaceVariant"
+                                    android:textSize="12.5sp" />
+                            </LinearLayout>
+
+                            <ImageView
+                                android:id="@+id/btnResetPickerGap"
+                                android:layout_width="28dp"
+                                android:layout_height="28dp"
+                                android:layout_marginEnd="6dp"
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:clickable="true"
+                                android:contentDescription="@string/btn_reset"
+                                android:focusable="true"
+                                android:padding="4dp"
+                                android:src="@drawable/ic_restore"
+                                app:tint="?attr/colorPrimary" />
+
+                            <TextView
+                                android:id="@+id/tvPickerGapValue"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="sans-serif-medium"
+                                android:text="12dp"
+                                android:textColor="?attr/colorPrimary"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
                         </LinearLayout>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/feature_picker_gap_desc" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="11sp" android:layout_marginBottom="8dp" />
-                        <com.google.android.material.slider.Slider style="@style/Widget.App.Slider"
-                            android:id="@+id/sbPickerGap" android:layout_width="match_parent" android:layout_height="wrap_content" android:valueFrom="0.0" android:valueTo="36.0" android:value="12.0" app:tickVisible="false" />
+
+                        <com.imi.smartedge.sidebar.panel.DefaultMarkerSlider
+                            android:id="@+id/sbPickerGap"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:value="12.0"
+                            android:valueFrom="0.0"
+                            android:valueTo="36.0"
+                            app:tickVisible="false" />
                     </LinearLayout>
 
+                    <View style="@style/App_SettingsDivider" />
+
+                    <com.imi.smartedge.sidebar.panel.SettingsSwitchRow
+                        android:id="@+id/feature_show_logs"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_row_bug"
+                        app:rowSummary="@string/feature_show_logs_desc"
+                        app:rowTitle="@string/feature_show_logs_label" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

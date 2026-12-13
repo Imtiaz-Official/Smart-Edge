@@ -84,7 +84,7 @@
                                 android:id="@+id/statusDot"
                                 android:layout_width="8dp"
                                 android:layout_height="8dp"
-                                android:src="@android:drawable/presence_online"
+                                android:src="@drawable/ic_status_active"
                                 android:layout_marginEnd="6dp"
                                 app:tint="#FF5252" />
 
@@ -124,7 +124,7 @@
                     android:backgroundTint="#0DFFFFFF"
                     android:textColor="#FFFFFF"
                     app:cornerRadius="16dp"
-                    app:icon="@android:drawable/ic_menu_view"
+                    app:icon="@drawable/ic_test_directions"
                     app:iconGravity="textStart"
                     app:iconTint="#FFFFFF" />
 
@@ -257,7 +257,7 @@
                     <ImageView
                         android:layout_width="32dp"
                         android:layout_height="32dp"
-                        android:src="@android:drawable/ic_menu_add"
+                        android:src="@drawable/ic_plus"
                         app:tint="@color/accent_blue" />
 
                     <TextView

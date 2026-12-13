@@ -65,4 +65,12 @@
     <color name="md_theme_surfaceBright">#F8FAFC</color>
     <color name="md_theme_surfaceContainerLowest">#FFFFFF</color>
     <color name="md_theme_surfaceContainerLow">#F1F5F9</color>
+
+    <!-- Support Development Card (Light) -->
+    <color name="support_card_bg">#FFF1F2</color>
+    <color name="support_card_stroke">#FECDD3</color>
+    <color name="support_badge_bg">#FFE4E6</color>
+    <color name="support_accent">#E11D48</color>
+    <color name="support_pill_bg">#FFE4E6</color>
+    <color name="support_pill_text">#BE123C</color>
 </resources>

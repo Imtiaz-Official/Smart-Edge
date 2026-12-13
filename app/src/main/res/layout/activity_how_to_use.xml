@@ -1,0 +1,277 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/colorSurface">
+
+    <com.google.android.material.appbar.AppBarLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/colorSurface"
+        app:elevation="0dp">
+
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            app:navigationIcon="@drawable/ic_arrow_back"
+            app:title="@string/main_how_to_use" />
+    </com.google.android.material.appbar.AppBarLayout>
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="@dimen/app_screen_padding">
+
+            <!-- Interactive Hero Card -->
+            <com.google.android.material.card.MaterialCardView
+                style="@style/App_Card_Section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="@string/guide_demo_title"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="16sp" />
+
+                    <com.imi.smartedge.sidebar.panel.HowToUseDemoView
+                        android:id="@+id/demoView"
+                        android:layout_width="match_parent"
+                        android:layout_height="196dp"
+                        android:layout_marginTop="12dp" />
+
+                    <HorizontalScrollView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:clipToPadding="false"
+                        android:overScrollMode="never"
+                        android:scrollbars="none">
+
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/chipGroupDemo"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            app:checkedChip="@id/chipDemoSwipe"
+                            app:selectionRequired="true"
+                            app:singleLine="true"
+                            app:singleSelection="true">
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chipDemoSwipe"
+                                style="@style/App_JumpChip"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:checked="true"
+                                android:text="@string/guide_chip_swipe" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chipDemoDrawer"
+                                style="@style/App_JumpChip"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/guide_chip_drawer" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chipDemoFreeform"
+                                style="@style/App_JumpChip"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/guide_chip_freeform" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chipDemoSlide"
+                                style="@style/App_JumpChip"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/guide_chip_slide" />
+                        </com.google.android.material.chip.ChipGroup>
+                    </HorizontalScrollView>
+
+                    <TextView
+                        android:id="@+id/tvDemoCaption"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:lineSpacingExtra="2dp"
+                        android:text="@string/guide_caption_swipe"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="13sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Quick Start Section -->
+            <TextView
+                style="@style/App_SectionHeader"
+                android:text="@string/guide_section_quickstart" />
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/App_Card_Section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <LinearLayout
+                    style="@style/App_CardContainer_Flush"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <com.imi.smartedge.sidebar.panel.SettingsActionRow
+                        android:id="@+id/stepEnable"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_power"
+                        app:rowIconTint="?attr/colorPrimary"
+                        app:rowSummary="@string/guide_step1_summary"
+                        app:rowTitle="@string/guide_step1_title"
+                        app:showChevron="false" />
+
+                    <View style="@style/App_SettingsDivider" />
+
+                    <com.imi.smartedge.sidebar.panel.SettingsActionRow
+                        android:id="@+id/stepSwipe"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_row_gesture"
+                        app:rowIconTint="?attr/colorPrimary"
+                        app:rowSummary="@string/guide_step2_summary"
+                        app:rowTitle="@string/guide_step2_title"
+                        app:showChevron="false" />
+
+                    <View style="@style/App_SettingsDivider" />
+
+                    <com.imi.smartedge.sidebar.panel.SettingsActionRow
+                        android:id="@+id/stepDrawer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_row_apps"
+                        app:rowIconTint="?attr/colorPrimary"
+                        app:rowSummary="@string/guide_step3_summary"
+                        app:rowTitle="@string/guide_step3_title"
+                        app:showChevron="false" />
+
+                    <View style="@style/App_SettingsDivider" />
+
+                    <com.imi.smartedge.sidebar.panel.SettingsActionRow
+                        android:id="@+id/stepEdit"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_edit_pen"
+                        app:rowIconTint="?attr/colorPrimary"
+                        app:rowSummary="@string/guide_step4_summary"
+                        app:rowTitle="@string/guide_step4_title"
+                        app:showChevron="false" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Power Tips Section -->
+            <TextView
+                style="@style/App_SectionHeader"
+                android:text="@string/guide_section_tips" />
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/App_Card_Section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <LinearLayout
+                    style="@style/App_CardContainer_Flush"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <com.imi.smartedge.sidebar.panel.SettingsActionRow
+                        android:id="@+id/rowTipHandle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_section_handle"
+                        app:rowSummary="@string/guide_tip_handle_summary"
+                        app:rowTitle="@string/guide_tip_handle_title" />
+
+                    <View style="@style/App_SettingsDivider" />
+
+                    <com.imi.smartedge.sidebar.panel.SettingsActionRow
+                        android:id="@+id/rowTipWindow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_row_split"
+                        app:rowSummary="@string/guide_tip_window_summary"
+                        app:rowTitle="@string/guide_tip_window_title" />
+
+                    <View style="@style/App_SettingsDivider" />
+
+                    <com.imi.smartedge.sidebar.panel.SettingsActionRow
+                        android:id="@+id/rowTipGestures"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_brightness_up"
+                        app:rowSummary="@string/guide_tip_gestures_summary"
+                        app:rowTitle="@string/guide_tip_gestures_title" />
+
+                    <View style="@style/App_SettingsDivider" />
+
+                    <com.imi.smartedge.sidebar.panel.SettingsActionRow
+                        android:id="@+id/rowTipStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_row_palette"
+                        app:rowSummary="@string/guide_tip_style_summary"
+                        app:rowTitle="@string/guide_tip_style_title" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Troubleshooting Section -->
+            <TextView
+                style="@style/App_SectionHeader"
+                android:text="@string/guide_section_help" />
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/App_Card_Section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <LinearLayout
+                    style="@style/App_CardContainer_Flush"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <com.imi.smartedge.sidebar.panel.SettingsActionRow
+                        android:id="@+id/rowPermissionsHelp"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_shield_check"
+                        app:rowSummary="@string/guide_help_perms_summary"
+                        app:rowTitle="@string/guide_help_perms_title" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnTrySidebar"
+                style="@style/App_Button_Continue"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginBottom="24dp"
+                android:text="@string/guide_try_sidebar_btn"
+                app:cornerRadius="24dp"
+                app:icon="@drawable/ic_test_directions"
+                app:iconGravity="textStart" />
+
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

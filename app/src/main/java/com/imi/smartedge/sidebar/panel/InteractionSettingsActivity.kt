@@ -2,15 +2,21 @@ package com.imi.smartedge.sidebar.panel
 
 import android.content.Intent
 import android.os.Bundle
+import android.transition.ChangeBounds
+import android.transition.Fade
+import android.transition.TransitionManager
+import android.transition.TransitionSet
 import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import com.imi.smartedge.sidebar.panel.databinding.ActivitySettingsInteractionBinding
-import com.google.android.material.snackbar.Snackbar
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.slider.Slider
+import com.imi.smartedge.sidebar.panel.databinding.ActivitySettingsInteractionBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 class InteractionSettingsActivity : AppCompatActivity() {
 
@@ -31,8 +37,10 @@ class InteractionSettingsActivity : AppCompatActivity() {
         binding.toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
 
         panelPrefs = PanelPreferences(this)
-        
+
+        configureSliderFormatters()
         loadCurrentSettings()
+        setupJumpChips()
         setupListeners()
         handleDeepLink()
     }
@@ -42,8 +50,22 @@ class InteractionSettingsActivity : AppCompatActivity() {
         updateSecureSettingsUI()
     }
 
+    private fun configureSliderFormatters() {
+        binding.layoutSwipeSensitivity.valueFormatter = { "${it.roundToInt()}%" }
+        binding.layoutSlideSensitivity.valueFormatter = { "${it.roundToInt()}%" }
+    }
+
     private fun handleDeepLink() {
         val targetId = intent.getStringExtra(SettingsMainActivity.EXTRA_SCROLL_TO) ?: return
+        when (targetId) {
+            "layout_swipe_sensitivity" -> binding.layoutSwipeSensitivity.visibility = View.VISIBLE
+            "layoutSlideSensitivity" -> binding.layoutSlideSensitivity.visibility = View.VISIBLE
+            "layout_haptic_intensity", "feature_haptic_intensity" -> binding.layoutHapticIntensity.visibility = View.VISIBLE
+            "layoutNotchTapGestures" -> binding.layoutNotchTapGestures.visibility = View.VISIBLE
+            "layout_freeform_size",
+            "layout_custom_windowing_mode",
+            "layout_freeform_use_shell" -> binding.layoutFreeformSuboptions.visibility = View.VISIBLE
+        }
         val viewId = resources.getIdentifier(targetId, "id", packageName)
         if (viewId != 0) {
             val targetView = findViewById<View>(viewId)
@@ -51,129 +73,177 @@ class InteractionSettingsActivity : AppCompatActivity() {
         }
     }
 
-    private fun loadCurrentSettings() {
-        updateSecureSettingsUI()
-        
-        // 1. MAIN TRIGGER & GESTURES
-        when (panelPrefs.panelSide) {
-            PanelPreferences.SIDE_LEFT -> {
-                binding.togglePanelSide.check(R.id.btnSideLeft)
-                binding.togglePanelSide.uncheck(R.id.btnSideRight)
-            }
-            PanelPreferences.SIDE_BOTH -> {
-                binding.togglePanelSide.check(R.id.btnSideLeft)
-                binding.togglePanelSide.check(R.id.btnSideRight)
-            }
-            else -> {
-                binding.togglePanelSide.check(R.id.btnSideRight)
-                binding.togglePanelSide.uncheck(R.id.btnSideLeft)
+    private fun setupJumpChips() {
+        binding.chipGroupNav.setOnCheckedStateChangeListener { _, checkedIds ->
+            when (checkedIds.firstOrNull()) {
+                R.id.chipAll -> binding.interactionScrollView.smoothScrollTo(0, 0)
+                R.id.chipTriggers -> scrollToSection(binding.headerTriggersGestures)
+                R.id.chipGestures -> scrollToSection(binding.featureGestures)
+                R.id.chipMultitasking -> scrollToSection(binding.headerMultitasking)
+                R.id.chipBehavior -> scrollToSection(binding.headerBehavior)
             }
         }
+    }
 
-        binding.featureGestures.isChecked = panelPrefs.gesturesEnabled
-        binding.featureOnlyOnHome.isChecked = panelPrefs.onlyOnHome
-        binding.featureAutomationGestures.isChecked = panelPrefs.useAutomationForGestures
-        binding.sbSwipeSensitivity.value = panelPrefs.swipeSensitivity.toFloat()
-        binding.tvSwipeSensitivityValue.text = "${panelPrefs.swipeSensitivity}%"
+    private fun scrollToSection(target: View) {
+        binding.interactionScrollView.post {
+            val rect = android.graphics.Rect()
+            target.getDrawingRect(rect)
+            binding.interactionScrollView.offsetDescendantRectToMyCoords(target, rect)
+            val topMargin = (12 * resources.displayMetrics.density).toInt()
+            val targetY = (binding.interactionScrollView.scrollY + rect.top - topMargin).coerceAtLeast(0)
+            binding.interactionScrollView.smoothScrollTo(0, targetY)
+        }
+    }
+
+    private fun beginSmoothTransition() {
+        val transition = TransitionSet().apply {
+            ordering = TransitionSet.ORDERING_TOGETHER
+            addTransition(ChangeBounds())
+            addTransition(Fade())
+            duration = 260L
+            interpolator = FastOutSlowInInterpolator()
+        }
+        TransitionManager.beginDelayedTransition(binding.interactionContent, transition)
+    }
+
+    private fun loadCurrentSettings() {
+        updateSecureSettingsUI()
+
+        // 1. TRIGGERS & GESTURES
+        val checkedSideId = when (panelPrefs.panelSide) {
+            PanelPreferences.SIDE_LEFT -> R.id.btnSideLeft
+            PanelPreferences.SIDE_BOTH -> R.id.btnSideBoth
+            else -> R.id.btnSideRight
+        }
+        if (binding.togglePanelSide.checkedButtonId != checkedSideId) {
+            binding.togglePanelSide.check(checkedSideId)
+        }
+
+        binding.featureGestures.setCheckedSilently(panelPrefs.gesturesEnabled)
+        binding.featureOnlyOnHome.setCheckedSilently(panelPrefs.onlyOnHome)
+        binding.layoutSwipeSensitivity.setValueSilently(panelPrefs.swipeSensitivity.toFloat())
         binding.layoutSwipeSensitivity.visibility = if (panelPrefs.gesturesEnabled) View.VISIBLE else View.GONE
-        
-        binding.tvTapGesturesValue.text = getString(R.string.tap_gestures_summary, actionLabel(panelPrefs.tapAction), actionLabel(panelPrefs.doubleTapAction), actionLabel(panelPrefs.tripleTapAction), actionLabel(panelPrefs.longPressAction))
-        binding.featureHaptic.isChecked = panelPrefs.hapticEnabled
+
+        binding.layoutTapGestures.summary = getString(
+            R.string.tap_gestures_summary,
+            actionLabel(panelPrefs.tapAction),
+            actionLabel(panelPrefs.doubleTapAction),
+            actionLabel(panelPrefs.tripleTapAction),
+            actionLabel(panelPrefs.longPressAction)
+        )
+
+        binding.featureHaptic.setCheckedSilently(panelPrefs.hapticEnabled)
         binding.layoutHapticIntensity.visibility = if (panelPrefs.hapticEnabled) View.VISIBLE else View.GONE
-        binding.tvHapticIntensityValue.text = when (panelPrefs.hapticIntensity) {
+        binding.featureHapticIntensity.trailingText = when (panelPrefs.hapticIntensity) {
             PanelPreferences.HAPTIC_LIGHT -> "Light (Tick)"
             PanelPreferences.HAPTIC_STRONG -> "Strong (Heavy Click)"
             else -> "Medium (Click)"
         }
 
-        // 2. SPECIALIZED INTERACTION
-        binding.featureSlideBrightness.isChecked = panelPrefs.slideBrightnessEnabled
-        binding.featureSlideVolume.isChecked = panelPrefs.slideVolumeEnabled
-        binding.sbSlideSensitivity.value = panelPrefs.slideSensitivity.toFloat()
-        binding.tvSlideSensitivityValue.text = "${panelPrefs.slideSensitivity}%"
+        binding.featureSlideBrightness.setCheckedSilently(panelPrefs.slideBrightnessEnabled)
+        binding.featureSlideVolume.setCheckedSilently(panelPrefs.slideVolumeEnabled)
+        binding.layoutSlideSensitivity.setValueSilently(panelPrefs.slideSensitivity.toFloat())
         updateSlideSeekUI()
 
-        binding.featureNotchGestures.isChecked = panelPrefs.notchGesturesEnabled
-        binding.tvNotchTapGesturesValue.text = getString(R.string.tap_gestures_summary, actionLabel(panelPrefs.notchTapAction), actionLabel(panelPrefs.notchDoubleTapAction), actionLabel(panelPrefs.notchTripleTapAction), actionLabel(panelPrefs.notchLongPressAction))
+        binding.featureNotchGestures.setCheckedSilently(panelPrefs.notchGesturesEnabled)
+        binding.layoutNotchTapGestures.summary = getString(
+            R.string.tap_gestures_summary,
+            actionLabel(panelPrefs.notchTapAction),
+            actionLabel(panelPrefs.notchDoubleTapAction),
+            actionLabel(panelPrefs.notchTripleTapAction),
+            actionLabel(panelPrefs.notchLongPressAction)
+        )
         binding.layoutNotchTapGestures.visibility = if (panelPrefs.notchGesturesEnabled) View.VISIBLE else View.GONE
 
-        // 3. PANEL EXPERIENCE
-        binding.featureShowLandscape.isChecked = panelPrefs.showInLandscape
-        binding.featureNotificationApps.isChecked = panelPrefs.showNotificationApps
-        binding.featureRememberScroll.isChecked = panelPrefs.rememberScroll
-        binding.featureAutoShowKeyboard.isChecked = panelPrefs.autoShowKeyboard
+        // 2. MULTITASKING & WINDOWING
+        binding.featureDragSplit.setCheckedSilently(panelPrefs.dragToSplit)
+        binding.featureFreeform.setCheckedSilently(panelPrefs.freeformEnabled)
+        binding.layoutFreeformSuboptions.visibility = if (panelPrefs.freeformEnabled) View.VISIBLE else View.GONE
+        binding.layoutFreeformUseShell.setCheckedSilently(panelPrefs.useShellForFreeform)
 
-        // 4. MULTITASKING & WINDOWING
-        binding.featureDragSplit.isChecked = panelPrefs.dragToSplit
-        binding.featureFreeform.isChecked = panelPrefs.freeformEnabled
-        binding.layoutFreeformSize.visibility = if (panelPrefs.freeformEnabled) View.VISIBLE else View.GONE
-        binding.layoutCustomWindowingMode.visibility = if (panelPrefs.freeformEnabled) View.VISIBLE else View.GONE
-        binding.layoutFreeformUseShell.visibility = if (panelPrefs.freeformEnabled) View.VISIBLE else View.GONE
-        
-        binding.featureFreeformUseShell.isChecked = panelPrefs.useShellForFreeform
-        
-        val sizeModeStr = when(panelPrefs.freeformWindowMode) {
-            PanelPreferences.FREEFORM_MODE_STANDARD -> "Standard (80%)"
-            PanelPreferences.FREEFORM_MODE_PORTRAIT -> "Portrait (Narrow)"
-            PanelPreferences.FREEFORM_MODE_MAXIMIZED -> "Maximized"
+        val sizeModeStr = when (panelPrefs.freeformWindowMode) {
+            PanelPreferences.FREEFORM_MODE_STANDARD -> getString(R.string.freeform_size_standard)
+            PanelPreferences.FREEFORM_MODE_PORTRAIT -> getString(R.string.freeform_size_portrait)
+            PanelPreferences.FREEFORM_MODE_MAXIMIZED -> getString(R.string.freeform_size_maximized)
             PanelPreferences.FREEFORM_MODE_CUSTOM -> "Custom (${panelPrefs.freeformCustomWidth}x${panelPrefs.freeformCustomHeight})"
-            else -> "Standard (80%)"
+            else -> getString(R.string.freeform_size_standard)
         }
-        binding.tvFreeformSizeValue.text = sizeModeStr
-        binding.tvCustomWindowingModeValue.text = "${panelPrefs.freeformWindowingModeInt} ${if (panelPrefs.freeformWindowingModeInt == 5) "(Standard)" else ""}"
+        binding.layoutFreeformSize.trailingText = sizeModeStr
+        binding.layoutCustomWindowingMode.trailingText =
+            "${panelPrefs.freeformWindowingModeInt} ${if (panelPrefs.freeformWindowingModeInt == 5) "(Standard)" else ""}"
 
-        // 5. SHORTCUTS & AUTOMATION
-        binding.featureAutomationGestures.isChecked = panelPrefs.useAutomationForGestures
+        // 3. SHORTCUTS & AUTOMATION
+        binding.featureAutomationGestures.setCheckedSilently(panelPrefs.useAutomationForGestures)
 
-        // 6. ADVANCED OPTIONS
+        // 4. SYSTEM BEHAVIOR
+        binding.featureAutoClose.trailingText = autoCloseLabel(panelPrefs.autoCloseTimeout)
+        binding.featureAutoStart.setCheckedSilently(panelPrefs.autoStart)
+        binding.featureShowLandscape.setCheckedSilently(panelPrefs.showInLandscape)
+        binding.featureNotificationApps.setCheckedSilently(panelPrefs.showNotificationApps)
+        binding.featureRememberScroll.setCheckedSilently(panelPrefs.rememberScroll)
+        binding.featureAutoShowKeyboard.setCheckedSilently(panelPrefs.autoShowKeyboard)
+        binding.featureShowLogs.setCheckedSilently(panelPrefs.showLogs)
+
         val whitelistCount = panelPrefs.getFullscreenWhitelist().size
-        binding.tvFullscreenWhitelistValue.text = if (whitelistCount == 1) getString(R.string.apps_selected_singular) else getString(R.string.apps_selected_plural, whitelistCount)
+        binding.layoutFullscreenWhitelist.trailingText =
+            if (whitelistCount == 1) getString(R.string.apps_selected_singular)
+            else getString(R.string.apps_selected_plural, whitelistCount)
 
         val gameAppsCount = panelPrefs.getGameApps().size
-        binding.tvGameAppsValue.text = if (gameAppsCount == 1) getString(R.string.apps_selected_singular) else getString(R.string.apps_selected_plural, gameAppsCount)
-        binding.featureGameMode.isChecked = panelPrefs.deliberateGestureInGames
+        binding.layoutGameApps.trailingText =
+            if (gameAppsCount == 1) getString(R.string.apps_selected_singular)
+            else getString(R.string.apps_selected_plural, gameAppsCount)
+        binding.featureGameMode.setCheckedSilently(panelPrefs.deliberateGestureInGames)
 
-        // 7. SYSTEM & BEHAVIOR
-        binding.featureAutoStart.isChecked = panelPrefs.autoStart
-        binding.featureShowLogs.isChecked = panelPrefs.showLogs
-
-        binding.tvAnimFeelValue.text = when (panelPrefs.animSpeed) {
-            200 -> "Calm (Slow)"
-            400 -> "Balanced (Default)"
-            700 -> "Snappy"
-            1000 -> "Instant"
-            0 -> "Disabled"
-            else -> "Balanced (Default)"
+        binding.featureAnimFeel.trailingText = when (panelPrefs.animSpeed) {
+            200 -> getString(R.string.anim_calm)
+            400 -> getString(R.string.anim_balanced)
+            700 -> getString(R.string.anim_feel_snappy)
+            1000 -> getString(R.string.anim_instant)
+            0 -> getString(R.string.anim_disabled)
+            else -> getString(R.string.anim_balanced)
         }
 
-        binding.sbPickerGap.value = panelPrefs.pickerGap.toFloat()
+        binding.sbPickerGap.value = panelPrefs.pickerGap.toFloat().coerceIn(0f, 36f)
         binding.tvPickerGapValue.text = "${panelPrefs.pickerGap}dp"
     }
 
+    private fun autoCloseLabel(seconds: Int): String = when (seconds) {
+        3 -> getString(R.string.auto_close_3s)
+        5 -> getString(R.string.auto_close_5s)
+        10 -> getString(R.string.auto_close_10s)
+        else -> if (seconds <= 0) getString(R.string.auto_close_never) else "${seconds} Seconds"
+    }
+
     private fun updateSlideSeekUI() {
-        val brightnessOn = panelPrefs.slideBrightnessEnabled
-        val volumeOn = panelPrefs.slideVolumeEnabled
-        val anyOn = brightnessOn || volumeOn
+        val anyOn = panelPrefs.slideBrightnessEnabled || panelPrefs.slideVolumeEnabled
         binding.layoutSlideSensitivity.visibility = if (anyOn) View.VISIBLE else View.GONE
     }
 
     private fun updateSecureSettingsUI() {
-        // Simple placeholder for M3 UI as it doesn't have a specific status TextView currently visible in the provided layout
+        if (AutomationManager.isShizukuAvailable()) {
+            binding.btnAutomationSettings.trailingText = getString(R.string.tools_connected)
+            return
+        }
+        binding.btnAutomationSettings.trailingText = getString(R.string.perm_btn_configure)
+        lifecycleScope.launch {
+            val rootAvailable = withContext(Dispatchers.IO) { AutomationManager.isRootAvailable() }
+            if (!isDestroyed && !isFinishing && rootAvailable) {
+                binding.btnAutomationSettings.trailingText = getString(R.string.perm_status_active)
+            }
+        }
     }
 
     private fun setupListeners() {
-        binding.togglePanelSide.addOnButtonCheckedListener { group, _, _ ->
-            val checkedIds = group.checkedButtonIds
-            val hasLeft = checkedIds.contains(R.id.btnSideLeft)
-            val hasRight = checkedIds.contains(R.id.btnSideRight)
-            if (!hasLeft && !hasRight) {
-                group.check(if (panelPrefs.panelSide == PanelPreferences.SIDE_LEFT) R.id.btnSideLeft else R.id.btnSideRight)
-                return@addOnButtonCheckedListener
-            }
-            val newSide = when {
-                hasLeft && hasRight -> PanelPreferences.SIDE_BOTH
-                hasLeft -> PanelPreferences.SIDE_LEFT
-                else -> PanelPreferences.SIDE_RIGHT
+        // 1. TRIGGERS & GESTURES
+        binding.togglePanelSide.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            val newSide = when (checkedId) {
+                R.id.btnSideLeft -> PanelPreferences.SIDE_LEFT
+                R.id.btnSideBoth -> PanelPreferences.SIDE_BOTH
+                R.id.btnSideRight -> PanelPreferences.SIDE_RIGHT
+                else -> return@addOnButtonCheckedListener
             }
             if (panelPrefs.panelSide != newSide) {
                 panelPrefs.panelSide = newSide
@@ -181,59 +251,35 @@ class InteractionSettingsActivity : AppCompatActivity() {
             }
         }
 
-        binding.featureGestures.setOnCheckedChangeListener { _, isChecked ->
+        binding.featureGestures.setOnCheckedChangeListener { isChecked ->
             panelPrefs.gesturesEnabled = isChecked
+            beginSmoothTransition()
             binding.layoutSwipeSensitivity.visibility = if (isChecked) View.VISIBLE else View.GONE
             applyOnly()
         }
 
-        binding.featureOnlyOnHome.setOnCheckedChangeListener { _, isChecked ->
-            panelPrefs.onlyOnHome = isChecked
-            applyOnly()
-        }
-
-        binding.featureAutomationGestures.setOnCheckedChangeListener { buttonView, isChecked ->
-            if (isChecked && !AutomationManager.isAutomationPossible()) {
-                AutomationManager.checkRootAndRequestPermission(this) { success ->
-                    runOnUiThread {
-                        if (success) {
-                            panelPrefs.useAutomationForGestures = true
-                            buttonView.isChecked = true
-                            applyOnly()
-                        } else {
-                            buttonView.isChecked = false
-                            showAutomationSetupDialog(buttonView)
-                        }
-                    }
-                }
-                return@setOnCheckedChangeListener
-            }
-            panelPrefs.useAutomationForGestures = isChecked
-            applyOnly()
-        }
-
-        findViewById<android.view.View>(R.id.btnAutomationSettings)?.setOnClickListener {
-            SecureSettingsDialog.show(this) {
-                updateSecureSettingsUI()
-                if (AutomationManager.isAutomationPossible()) {
-                    binding.featureAutomationGestures.isChecked = true
-                }
-            }
-        }
-
-        binding.sbSwipeSensitivity.addOnChangeListener { _, value, fromUser ->
+        binding.layoutSwipeSensitivity.setOnSliderChangeListener { value, fromUser ->
             if (fromUser) {
-                val sens = value.toInt()
-                panelPrefs.swipeSensitivity = sens
-                binding.tvSwipeSensitivityValue.text = "$sens%"
+                panelPrefs.swipeSensitivity = value.roundToInt()
             }
         }
-        binding.sbSwipeSensitivity.addOnSliderTouchListener(object : com.google.android.material.slider.Slider.OnSliderTouchListener {
-            override fun onStartTrackingTouch(slider: com.google.android.material.slider.Slider) {}
-            override fun onStopTrackingTouch(slider: com.google.android.material.slider.Slider) {
+        binding.layoutSwipeSensitivity.setOnResetClickListener {
+            val def = PanelPreferences.DEFAULT_SWIPE_SENSITIVITY
+            panelPrefs.swipeSensitivity = def
+            binding.layoutSwipeSensitivity.setValueSilently(def.toFloat())
+            applyOnly()
+        }
+        binding.layoutSwipeSensitivity.slider.addOnSliderTouchListener(object : Slider.OnSliderTouchListener {
+            override fun onStartTrackingTouch(slider: Slider) {}
+            override fun onStopTrackingTouch(slider: Slider) {
                 applyOnly()
             }
         })
+
+        binding.featureOnlyOnHome.setOnCheckedChangeListener { isChecked ->
+            panelPrefs.onlyOnHome = isChecked
+            applyOnly()
+        }
 
         binding.layoutTapGestures.setOnClickListener {
             val mainOptions = arrayOf("Single Tap Action", "Double Tap Action", "Triple Tap Action", "Long Press Action")
@@ -251,8 +297,65 @@ class InteractionSettingsActivity : AppCompatActivity() {
                 .show()
         }
 
-        binding.featureNotchGestures.setOnCheckedChangeListener { _, isChecked ->
+        binding.featureHaptic.setOnCheckedChangeListener { isChecked ->
+            panelPrefs.hapticEnabled = isChecked
+            beginSmoothTransition()
+            binding.layoutHapticIntensity.visibility = if (isChecked) View.VISIBLE else View.GONE
+            if (isChecked) ActionDispatcher.vibrateHaptic(this, panelPrefs)
+        }
+
+        binding.featureHapticIntensity.setOnClickListener {
+            val options = arrayOf("Light (Tick)", "Medium (Click)", "Strong (Heavy Click)")
+            val values = intArrayOf(PanelPreferences.HAPTIC_LIGHT, PanelPreferences.HAPTIC_MEDIUM, PanelPreferences.HAPTIC_STRONG)
+            val selectedIndex = values.indexOf(panelPrefs.hapticIntensity).coerceAtLeast(0)
+
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle("Haptic Intensity")
+                .setSingleChoiceItems(options, selectedIndex) { dialog, which ->
+                    panelPrefs.hapticIntensity = values[which]
+                    binding.featureHapticIntensity.trailingText = options[which]
+                    ActionDispatcher.vibrateHaptic(this, panelPrefs)
+                    dialog.dismiss()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
+
+        binding.featureSlideBrightness.setOnCheckedChangeListener { isChecked ->
+            panelPrefs.slideBrightnessEnabled = isChecked
+            beginSmoothTransition()
+            updateSlideSeekUI()
+            applyOnly()
+        }
+
+        binding.featureSlideVolume.setOnCheckedChangeListener { isChecked ->
+            panelPrefs.slideVolumeEnabled = isChecked
+            beginSmoothTransition()
+            updateSlideSeekUI()
+            applyOnly()
+        }
+
+        binding.layoutSlideSensitivity.setOnSliderChangeListener { value, fromUser ->
+            if (fromUser) {
+                panelPrefs.slideSensitivity = value.roundToInt()
+            }
+        }
+        binding.layoutSlideSensitivity.setOnResetClickListener {
+            val def = PanelPreferences.DEFAULT_SLIDE_SENSITIVITY
+            panelPrefs.slideSensitivity = def
+            binding.layoutSlideSensitivity.setValueSilently(def.toFloat())
+            applyOnly()
+        }
+        binding.layoutSlideSensitivity.slider.addOnSliderTouchListener(object : Slider.OnSliderTouchListener {
+            override fun onStartTrackingTouch(slider: Slider) {}
+            override fun onStopTrackingTouch(slider: Slider) {
+                applyOnly()
+            }
+        })
+
+        binding.featureNotchGestures.setOnCheckedChangeListener { isChecked ->
             panelPrefs.notchGesturesEnabled = isChecked
+            beginSmoothTransition()
             binding.layoutNotchTapGestures.visibility = if (isChecked) View.VISIBLE else View.GONE
             applyOnly()
         }
@@ -273,174 +376,37 @@ class InteractionSettingsActivity : AppCompatActivity() {
                 .show()
         }
 
-        binding.featureHaptic.setOnCheckedChangeListener { _, isChecked ->
-            panelPrefs.hapticEnabled = isChecked
-            binding.layoutHapticIntensity.visibility = if (isChecked) View.VISIBLE else View.GONE
-            if (isChecked) ActionDispatcher.vibrateHaptic(this, panelPrefs)
-        }
-
-        binding.featureHapticIntensity.setOnClickListener {
-            val options = arrayOf("Light (Tick)", "Medium (Click)", "Strong (Heavy Click)")
-            val values = intArrayOf(PanelPreferences.HAPTIC_LIGHT, PanelPreferences.HAPTIC_MEDIUM, PanelPreferences.HAPTIC_STRONG)
-            val selectedIndex = values.indexOf(panelPrefs.hapticIntensity).coerceAtLeast(0)
-
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle("Haptic Intensity")
-                .setSingleChoiceItems(options, selectedIndex) { dialog, which ->
-                    panelPrefs.hapticIntensity = values[which]
-                    binding.tvHapticIntensityValue.text = options[which]
-                    ActionDispatcher.vibrateHaptic(this, panelPrefs)
-                    dialog.dismiss()
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
-        }
-
-        // Panel Experience Listeners
-        binding.featureShowLandscape.setOnCheckedChangeListener { _, isChecked ->
-            panelPrefs.showInLandscape = isChecked
-            applyOnly()
-        }
-        binding.featureNotificationApps.setOnCheckedChangeListener { _, isChecked ->
-            panelPrefs.showNotificationApps = isChecked
-            applyOnly()
-        }
-        binding.featureRememberScroll.setOnCheckedChangeListener { _, isChecked ->
-            panelPrefs.rememberScroll = isChecked
-            applyOnly()
-        }
-        binding.featureAutoShowKeyboard.setOnCheckedChangeListener { _, isChecked ->
-            panelPrefs.autoShowKeyboard = isChecked
-            applyOnly()
-        }
-
-        // System & Behavior Listeners
-        binding.featureAutoStart.setOnCheckedChangeListener { _, isChecked ->
-            panelPrefs.autoStart = isChecked
-        }
-        binding.featureShowLogs.setOnCheckedChangeListener { _, isChecked ->
-            panelPrefs.showLogs = isChecked
-            applyOnly()
-        }
-
-        binding.featureAddShortcut.setOnClickListener {
-            pinShortcut()
-        }
-
-        binding.featureAnimFeel.setOnClickListener {
-            val options = arrayOf(getString(R.string.anim_calm), getString(R.string.anim_balanced), getString(R.string.anim_feel_snappy), getString(R.string.anim_instant), getString(R.string.anim_disabled))
-            val values = intArrayOf(200, 400, 700, 1000, 0)
-            var selectedIndex = values.indexOf(panelPrefs.animSpeed)
-            if (selectedIndex == -1) selectedIndex = 1
-
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.feature_anim_feel_label)
-                .setSingleChoiceItems(options, selectedIndex) { dialog, which ->
-                    panelPrefs.animSpeed = values[which]
-                    binding.tvAnimFeelValue.text = options[which]
-                    applyOnly()
-                    dialog.dismiss()
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
-        }
-
-        binding.sbPickerGap.addOnChangeListener { _, value, fromUser ->
-            if (fromUser) {
-                val gap = value.toInt()
-                panelPrefs.pickerGap = gap
-                binding.tvPickerGapValue.text = "${gap}dp"
-            }
-        }
-        binding.sbPickerGap.addOnSliderTouchListener(object : com.google.android.material.slider.Slider.OnSliderTouchListener {
-            override fun onStartTrackingTouch(slider: com.google.android.material.slider.Slider) {}
-            override fun onStopTrackingTouch(slider: com.google.android.material.slider.Slider) {
-                applyOnly()
-            }
-        })
-
-        binding.btnResetPickerGap.setOnClickListener {
-            val default = PanelPreferences.DEFAULT_PICKER_GAP
-            panelPrefs.pickerGap = default
-            binding.sbPickerGap.value = default.toFloat()
-            binding.tvPickerGapValue.text = "${default}dp"
-            applyOnly()
-        }
-
-        binding.featureSlideBrightness.setOnCheckedChangeListener { _, isChecked ->
-            panelPrefs.slideBrightnessEnabled = isChecked
-            updateSlideSeekUI()
-            applyOnly()
-        }
-
-        binding.featureSlideVolume.setOnCheckedChangeListener { _, isChecked ->
-            panelPrefs.slideVolumeEnabled = isChecked
-            updateSlideSeekUI()
-            applyOnly()
-        }
-
-        binding.sbSlideSensitivity.addOnChangeListener { _, value, fromUser ->
-            if (fromUser) {
-                val sens = value.toInt()
-                panelPrefs.slideSensitivity = sens
-                binding.tvSlideSensitivityValue.text = "$sens%"
-            }
-        }
-        binding.sbSlideSensitivity.addOnSliderTouchListener(object : com.google.android.material.slider.Slider.OnSliderTouchListener {
-            override fun onStartTrackingTouch(slider: com.google.android.material.slider.Slider) {}
-            override fun onStopTrackingTouch(slider: com.google.android.material.slider.Slider) {
-                applyOnly()
-            }
-        })
-
-        binding.featureGameMode.setOnCheckedChangeListener { _, isChecked ->
-            panelPrefs.deliberateGestureInGames = isChecked
-            applyOnly()
-        }
-
-        val dragSplitSwitch = findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.feature_drag_split)
-        dragSplitSwitch?.setOnCheckedChangeListener { _, isChecked ->
+        // 2. MULTITASKING & WINDOWING
+        binding.featureDragSplit.setOnCheckedChangeListener { isChecked ->
             panelPrefs.dragToSplit = isChecked
             applyOnly()
         }
 
-        val freeformSwitch = findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.feature_freeform)
-        val freeformSizeLayout = findViewById<android.view.View>(R.id.layout_freeform_size)
-        val tvFreeformSizeValue = findViewById<android.widget.TextView>(R.id.tvFreeformSizeValue)
-        
-        freeformSwitch?.setOnCheckedChangeListener { _, isChecked ->
+        binding.featureFreeform.setOnCheckedChangeListener { isChecked ->
             panelPrefs.freeformEnabled = isChecked
-            freeformSizeLayout?.visibility = if (isChecked) View.VISIBLE else View.GONE
-            binding.layoutCustomWindowingMode.visibility = if (isChecked) View.VISIBLE else View.GONE
-            binding.layoutFreeformUseShell.visibility = if (isChecked) View.VISIBLE else View.GONE
+            beginSmoothTransition()
+            binding.layoutFreeformSuboptions.visibility = if (isChecked) View.VISIBLE else View.GONE
             applyOnly()
         }
 
-        binding.layoutFreeformUseShell.setOnClickListener {
-            if (!AutomationManager.isAutomationPossible()) {
-                com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.dialog_permission_required)
-                    .setMessage(R.string.dialog_native_shell_desc)
-                    .setPositiveButton(android.R.string.ok, null)
-                    .show()
-                return@setOnClickListener
-            }
-            val newState = !binding.featureFreeformUseShell.isChecked
-            binding.featureFreeformUseShell.isChecked = newState
-            panelPrefs.useShellForFreeform = newState
-            applyOnly()
-        }
-
-        freeformSizeLayout?.setOnClickListener {
-            val options = arrayOf(getString(R.string.freeform_size_standard), getString(R.string.freeform_size_portrait), getString(R.string.freeform_size_maximized))
-            val values = arrayOf(PanelPreferences.FREEFORM_MODE_STANDARD, PanelPreferences.FREEFORM_MODE_PORTRAIT, PanelPreferences.FREEFORM_MODE_MAXIMIZED)
+        binding.layoutFreeformSize.setOnClickListener {
+            val options = arrayOf(
+                getString(R.string.freeform_size_standard),
+                getString(R.string.freeform_size_portrait),
+                getString(R.string.freeform_size_maximized)
+            )
+            val values = arrayOf(
+                PanelPreferences.FREEFORM_MODE_STANDARD,
+                PanelPreferences.FREEFORM_MODE_PORTRAIT,
+                PanelPreferences.FREEFORM_MODE_MAXIMIZED
+            )
             val currentIdx = values.indexOf(panelPrefs.freeformWindowMode).coerceAtLeast(0)
 
             com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.dialog_freeform_window_size)
                 .setSingleChoiceItems(options, currentIdx) { dialog, which ->
                     panelPrefs.freeformWindowMode = values[which]
-                    tvFreeformSizeValue?.text = options[which]
+                    binding.layoutFreeformSize.trailingText = options[which]
                     dialog.dismiss()
                 }
                 .setNegativeButton(android.R.string.cancel, null)
@@ -459,7 +425,7 @@ class InteractionSettingsActivity : AppCompatActivity() {
                 hint = "Enter Windowing Mode ID"
                 addView(input)
             }
-            
+
             val hintText = android.widget.TextView(this).apply {
                 text = "Common OEM Windowing IDs:\n• Nothing OS: 102\n• Xiaomi / HyperOS: 12\n• iQOO / OriginOS / Vivo: 100\n• Realme / Oppo / OnePlus: 100\n• AOSP Default: 5"
                 textSize = 12f
@@ -470,7 +436,7 @@ class InteractionSettingsActivity : AppCompatActivity() {
             val container = android.widget.LinearLayout(this).apply {
                 orientation = android.widget.LinearLayout.VERTICAL
                 val pad = (24 * resources.displayMetrics.density).toInt()
-                setPadding(pad, pad/2, pad, pad/2)
+                setPadding(pad, pad / 2, pad, pad / 2)
                 addView(inputLayout)
                 addView(hintText)
             }
@@ -481,31 +447,191 @@ class InteractionSettingsActivity : AppCompatActivity() {
                 .setPositiveButton(R.string.btn_save) { _, _ ->
                     val newVal = input.text.toString().toIntOrNull() ?: 5
                     panelPrefs.freeformWindowingModeInt = newVal
-                    binding.tvCustomWindowingModeValue.text = "$newVal ${if (newVal == 5) "(Standard)" else ""}"
+                    binding.layoutCustomWindowingMode.trailingText =
+                        "$newVal ${if (newVal == 5) "(Standard)" else ""}"
                     applyOnly()
                 }
                 .setNegativeButton(android.R.string.cancel, null)
                 .show()
         }
 
+        binding.layoutFreeformUseShell.setOnCheckedChangeListener { isChecked ->
+            if (isChecked && !AutomationManager.isAutomationPossible()) {
+                binding.layoutFreeformUseShell.setCheckedSilently(false)
+                com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.dialog_permission_required)
+                    .setMessage(R.string.dialog_native_shell_desc)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
+                return@setOnCheckedChangeListener
+            }
+            panelPrefs.useShellForFreeform = isChecked
+            applyOnly()
+        }
+
+        // 3. SHORTCUTS & AUTOMATION
+        binding.featureAddShortcut.setOnClickListener {
+            pinShortcut()
+        }
+
+        binding.featureAutomationGestures.setOnCheckedChangeListener { isChecked ->
+            if (isChecked && !AutomationManager.isAutomationPossible()) {
+                binding.featureAutomationGestures.setCheckedSilently(false)
+                AutomationManager.checkRootAndRequestPermission(this) { success ->
+                    runOnUiThread {
+                        if (success) {
+                            panelPrefs.useAutomationForGestures = true
+                            binding.featureAutomationGestures.setCheckedSilently(true)
+                            updateSecureSettingsUI()
+                            applyOnly()
+                        } else {
+                            binding.featureAutomationGestures.setCheckedSilently(false)
+                            showAutomationSetupDialog()
+                        }
+                    }
+                }
+                return@setOnCheckedChangeListener
+            }
+            panelPrefs.useAutomationForGestures = isChecked
+            applyOnly()
+        }
+
+        binding.btnAutomationSettings.setOnClickListener {
+            SecureSettingsDialog.show(this) {
+                updateSecureSettingsUI()
+                if (AutomationManager.isAutomationPossible()) {
+                    panelPrefs.useAutomationForGestures = true
+                    binding.featureAutomationGestures.setCheckedSilently(true)
+                    applyOnly()
+                }
+            }
+        }
+
+        // 4. SYSTEM BEHAVIOR
+        binding.featureAutoClose.setOnClickListener {
+            val options = arrayOf(
+                getString(R.string.auto_close_never),
+                getString(R.string.auto_close_3s),
+                getString(R.string.auto_close_5s),
+                getString(R.string.auto_close_10s)
+            )
+            val values = arrayOf(0, 3, 5, 10)
+            val currentIdx = values.indexOf(panelPrefs.autoCloseTimeout).coerceAtLeast(0)
+
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.appearance_auto_close)
+                .setSingleChoiceItems(options, currentIdx) { dialog, which ->
+                    panelPrefs.autoCloseTimeout = values[which]
+                    binding.featureAutoClose.trailingText = options[which]
+                    applyOnly()
+                    dialog.dismiss()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
+
+        binding.featureAutoStart.setOnCheckedChangeListener { isChecked ->
+            panelPrefs.autoStart = isChecked
+        }
+
+        binding.featureShowLandscape.setOnCheckedChangeListener { isChecked ->
+            panelPrefs.showInLandscape = isChecked
+            applyOnly()
+        }
+
+        binding.featureNotificationApps.setOnCheckedChangeListener { isChecked ->
+            panelPrefs.showNotificationApps = isChecked
+            applyOnly()
+        }
+
+        binding.featureRememberScroll.setOnCheckedChangeListener { isChecked ->
+            panelPrefs.rememberScroll = isChecked
+            applyOnly()
+        }
+
+        binding.featureAutoShowKeyboard.setOnCheckedChangeListener { isChecked ->
+            panelPrefs.autoShowKeyboard = isChecked
+            applyOnly()
+        }
+
         binding.layoutFullscreenWhitelist.setOnClickListener {
             showAppMultiPicker(getString(R.string.picker_title_hide), panelPrefs.getFullscreenWhitelist()) { newWhitelist ->
                 panelPrefs.setFullscreenWhitelist(newWhitelist)
-                binding.tvFullscreenWhitelistValue.text = if (newWhitelist.size == 1) getString(R.string.apps_selected_singular) else getString(R.string.apps_selected_plural, newWhitelist.size)
+                binding.layoutFullscreenWhitelist.trailingText =
+                    if (newWhitelist.size == 1) getString(R.string.apps_selected_singular)
+                    else getString(R.string.apps_selected_plural, newWhitelist.size)
                 applyOnly()
             }
+        }
+
+        binding.featureGameMode.setOnCheckedChangeListener { isChecked ->
+            panelPrefs.deliberateGestureInGames = isChecked
+            applyOnly()
         }
 
         binding.layoutGameApps.setOnClickListener {
             showAppMultiPicker(getString(R.string.picker_title_game), panelPrefs.getGameApps()) { newGames ->
                 panelPrefs.setGameApps(newGames)
-                binding.tvGameAppsValue.text = if (newGames.size == 1) getString(R.string.apps_selected_singular) else getString(R.string.apps_selected_plural, newGames.size)
+                binding.layoutGameApps.trailingText =
+                    if (newGames.size == 1) getString(R.string.apps_selected_singular)
+                    else getString(R.string.apps_selected_plural, newGames.size)
                 applyOnly()
             }
         }
+
+        binding.featureAnimFeel.setOnClickListener {
+            val options = arrayOf(
+                getString(R.string.anim_calm),
+                getString(R.string.anim_balanced),
+                getString(R.string.anim_feel_snappy),
+                getString(R.string.anim_instant),
+                getString(R.string.anim_disabled)
+            )
+            val values = intArrayOf(200, 400, 700, 1000, 0)
+            var selectedIndex = values.indexOf(panelPrefs.animSpeed)
+            if (selectedIndex == -1) selectedIndex = 1
+
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.feature_anim_feel_label)
+                .setSingleChoiceItems(options, selectedIndex) { dialog, which ->
+                    panelPrefs.animSpeed = values[which]
+                    binding.featureAnimFeel.trailingText = options[which]
+                    applyOnly()
+                    dialog.dismiss()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
+
+        binding.sbPickerGap.addOnChangeListener { _, value, fromUser ->
+            if (fromUser) {
+                val gap = value.roundToInt()
+                panelPrefs.pickerGap = gap
+                binding.tvPickerGapValue.text = "${gap}dp"
+            }
+        }
+        binding.sbPickerGap.addOnSliderTouchListener(object : Slider.OnSliderTouchListener {
+            override fun onStartTrackingTouch(slider: Slider) {}
+            override fun onStopTrackingTouch(slider: Slider) {
+                applyOnly()
+            }
+        })
+
+        binding.btnResetPickerGap.setOnClickListener {
+            val defaultGap = PanelPreferences.DEFAULT_PICKER_GAP
+            panelPrefs.pickerGap = defaultGap
+            binding.sbPickerGap.value = defaultGap.toFloat()
+            binding.tvPickerGapValue.text = "${defaultGap}dp"
+            applyOnly()
+        }
+
+        binding.featureShowLogs.setOnCheckedChangeListener { isChecked ->
+            panelPrefs.showLogs = isChecked
+            applyOnly()
+        }
     }
 
-    private fun showAutomationSetupDialog(buttonView: android.widget.CompoundButton) {
+    private fun showAutomationSetupDialog() {
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle(R.string.dialog_automation_title)
             .setMessage(R.string.dialog_automation_msg)
@@ -513,7 +639,9 @@ class InteractionSettingsActivity : AppCompatActivity() {
                 SecureSettingsDialog.show(this) {
                     updateSecureSettingsUI()
                     if (AutomationManager.isAutomationPossible()) {
-                        buttonView.isChecked = true
+                        panelPrefs.useAutomationForGestures = true
+                        binding.featureAutomationGestures.setCheckedSilently(true)
+                        applyOnly()
                     }
                 }
             }
@@ -534,7 +662,7 @@ class InteractionSettingsActivity : AppCompatActivity() {
 
             val sortedApps = allApps.sortedBy { it.appName.lowercase() }
             val selectedPkgs = currentSelected.toMutableSet()
-            
+
             val density = resources.displayMetrics.density
             val container = android.widget.LinearLayout(this@InteractionSettingsActivity).apply {
                 orientation = android.widget.LinearLayout.VERTICAL
@@ -564,13 +692,13 @@ class InteractionSettingsActivity : AppCompatActivity() {
             fun updateList(query: String) {
                 displayApps = if (query.isEmpty()) sortedApps
                 else sortedApps.filter { it.appName.contains(query, ignoreCase = true) }
-                
+
                 listView.adapter = android.widget.ArrayAdapter(
                     this@InteractionSettingsActivity,
                     android.R.layout.simple_list_item_multiple_choice,
                     displayApps.map { it.appName }.toTypedArray()
                 )
-                
+
                 displayApps.forEachIndexed { index, app ->
                     listView.setItemChecked(index, selectedPkgs.contains(app.packageName))
                 }
@@ -640,7 +768,11 @@ class InteractionSettingsActivity : AppCompatActivity() {
             fun updateList(query: String) {
                 displayApps = if (query.isEmpty()) sortedApps
                 else sortedApps.filter { it.appName.contains(query, ignoreCase = true) }
-                listView.adapter = android.widget.ArrayAdapter(this@InteractionSettingsActivity, android.R.layout.simple_list_item_1, displayApps.map { it.appName }.toTypedArray())
+                listView.adapter = android.widget.ArrayAdapter(
+                    this@InteractionSettingsActivity,
+                    android.R.layout.simple_list_item_1,
+                    displayApps.map { it.appName }.toTypedArray()
+                )
             }
 
             updateList("")
@@ -658,7 +790,9 @@ class InteractionSettingsActivity : AppCompatActivity() {
 
             searchBar.addTextChangedListener(object : android.text.TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { updateList(s.toString()) }
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    updateList(s.toString())
+                }
                 override fun afterTextChanged(s: android.text.Editable?) {}
             })
         }
@@ -690,14 +824,16 @@ class InteractionSettingsActivity : AppCompatActivity() {
                 Toast.makeText(this, R.string.toast_launcher_no_shortcut, Toast.LENGTH_SHORT).show()
             }
         } else {
-            // Legacy way for Android < 8.0
             val shortcutIntent = Intent(this, ToggleActivity::class.java).apply {
                 action = ToggleActivity.ACTION_TOGGLE
             }
             val addIntent = Intent().apply {
                 putExtra(Intent.EXTRA_SHORTCUT_INTENT, shortcutIntent)
                 putExtra(Intent.EXTRA_SHORTCUT_NAME, getString(R.string.label_toggle_sidebar))
-                val iconResource = Intent.ShortcutIconResource.fromContext(this@InteractionSettingsActivity, R.mipmap.ic_launcher)
+                val iconResource = Intent.ShortcutIconResource.fromContext(
+                    this@InteractionSettingsActivity,
+                    R.mipmap.ic_launcher
+                )
                 putExtra(Intent.EXTRA_SHORTCUT_ICON_RESOURCE, iconResource)
                 action = "com.android.launcher.action.INSTALL_SHORTCUT"
             }

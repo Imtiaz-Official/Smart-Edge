@@ -345,6 +345,15 @@ class SettingsActivity : AppCompatActivity() {
             if (fromUser) {
                 val offset = value.toInt()
                 panelPrefs.handleVerticalOffset = offset
+                val screenH = resources.displayMetrics.heightPixels
+                if (screenH > 0) {
+                    val fraction = ((offset * resources.displayMetrics.density) / screenH + 0.5f).coerceIn(0.05f, 0.95f)
+                    if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
+                        panelPrefs.handleYFractionLandscape = fraction
+                    } else {
+                        panelPrefs.handleYFraction = fraction
+                    }
+                }
                 binding.tvOffsetValue.text = "${offset}dp"
             }
         }
@@ -358,6 +367,8 @@ class SettingsActivity : AppCompatActivity() {
         binding.btnResetOffset.setOnClickListener {
             val default = 0
             panelPrefs.handleVerticalOffset = default
+            panelPrefs.handleYFraction = 0.5f
+            panelPrefs.handleYFractionLandscape = 0.5f
             binding.sbHandleOffset.value = default.toFloat()
             binding.tvOffsetValue.text = "${default}dp"
             applyAndShow()
@@ -499,7 +510,7 @@ class SettingsActivity : AppCompatActivity() {
         binding.btnPickAccent.setOnClickListener {
             val currentAccent = try { Color.parseColor(panelPrefs.accentColor) } catch (e: Exception) { Color.parseColor(PanelPreferences.DEFAULT_ACCENT_COLOR) }
             openColorPicker(currentAccent) { newColor ->
-                val hex = String.format("#%06X", (0xFFFFFF and newColor))
+                val hex = String.format("#%08X", newColor)
                 panelPrefs.accentColor = hex
                 panelPrefs.useCustomAccent = true
                 loadCurrentSettings()
@@ -517,7 +528,7 @@ class SettingsActivity : AppCompatActivity() {
         binding.btnPickBg.setOnClickListener {
             val currentBg = try { Color.parseColor(panelPrefs.panelBackgroundColor) } catch (e: Exception) { Color.parseColor(PanelPreferences.DEFAULT_PANEL_BG) }
             openColorPicker(currentBg) { newColor ->
-                val hex = String.format("#E6%06X", (0xFFFFFF and newColor))
+                val hex = String.format("#%08X", newColor)
                 panelPrefs.panelBackgroundColor = hex
                 panelPrefs.useCustomPanelBg = true
                 loadCurrentSettings()

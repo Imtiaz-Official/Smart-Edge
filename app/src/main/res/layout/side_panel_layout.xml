@@ -25,7 +25,7 @@
     android:background="@drawable/bg_panel"
     android:elevation="32dp"
     android:paddingTop="12dp"
-    android:paddingBottom="4dp">
+    android:paddingBottom="8dp">
 
     <!-- Rich Vertical Handle -->
     <View
@@ -69,8 +69,8 @@
         <View
             android:layout_width="24dp"
             android:layout_height="1dp"
-            android:background="#33FFFFFF"
-            android:layout_marginBottom="8dp" />
+            android:background="#26FFFFFF"
+            android:layout_marginBottom="10dp" />
 
         <!-- Power Menu Section (Shizuku) -->
         <LinearLayout
@@ -83,22 +83,23 @@
             
             <ImageButton
                 android:id="@+id/btnReboot"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
                 android:background="@drawable/bg_close_btn"
-                android:backgroundTint="#1AFFFFFF"
+                android:backgroundTint="#1FFFFFFF"
                 android:padding="8dp"
                 android:scaleType="fitCenter"
-                android:src="@android:drawable/ic_lock_power_off"
+                android:src="@drawable/ic_power"
                 android:tint="#D9FFFFFF" />
             
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="PWR"
-                android:textColor="#80FFFFFF"
+                android:textColor="#B3FFFFFF"
                 android:textSize="9sp"
-                android:layout_marginTop="2dp"
+                android:letterSpacing="0.03"
+                android:layout_marginTop="3dp"
                 android:layout_marginBottom="8dp" />
         </LinearLayout>
 
@@ -113,44 +114,44 @@
 
             <ImageButton
                 android:id="@+id/btnVolumeUp"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
                 android:background="@drawable/bg_close_btn"
-                android:backgroundTint="#1AFFFFFF"
+                android:backgroundTint="#1FFFFFFF"
                 android:padding="8dp"
                 android:scaleType="fitCenter"
-                android:src="@android:drawable/ic_media_play"
-                android:rotation="-90"
+                android:src="@drawable/ic_volume_up"
                 android:tint="#D9FFFFFF" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="VOL +"
-                android:textColor="#80FFFFFF"
+                android:textColor="#B3FFFFFF"
                 android:textSize="9sp"
-                android:layout_marginTop="2dp"
-                android:layout_marginBottom="4dp" />
+                android:letterSpacing="0.03"
+                android:layout_marginTop="3dp"
+                android:layout_marginBottom="6dp" />
 
             <ImageButton
                 android:id="@+id/btnVolumeDown"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
                 android:background="@drawable/bg_close_btn"
-                android:backgroundTint="#1AFFFFFF"
+                android:backgroundTint="#1FFFFFFF"
                 android:padding="8dp"
                 android:scaleType="fitCenter"
-                android:src="@android:drawable/ic_media_play"
-                android:rotation="90"
+                android:src="@drawable/ic_volume_down"
                 android:tint="#D9FFFFFF" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="VOL -"
-                android:textColor="#80FFFFFF"
+                android:textColor="#B3FFFFFF"
                 android:textSize="9sp"
-                android:layout_marginTop="2dp"
+                android:letterSpacing="0.03"
+                android:layout_marginTop="3dp"
                 android:layout_marginBottom="8dp" />
         </LinearLayout>
 
@@ -165,10 +166,10 @@
 
             <ImageButton
                 android:id="@+id/btnBrightnessUp"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
                 android:background="@drawable/bg_close_btn"
-                android:backgroundTint="#1AFFFFFF"
+                android:backgroundTint="#1FFFFFFF"
                 android:padding="8dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_brightness_up"
@@ -178,17 +179,18 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="BRI +"
-                android:textColor="#80FFFFFF"
+                android:textColor="#B3FFFFFF"
                 android:textSize="9sp"
-                android:layout_marginTop="2dp"
-                android:layout_marginBottom="4dp" />
+                android:letterSpacing="0.03"
+                android:layout_marginTop="3dp"
+                android:layout_marginBottom="6dp" />
 
             <ImageButton
                 android:id="@+id/btnBrightnessDown"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
                 android:background="@drawable/bg_close_btn"
-                android:backgroundTint="#1AFFFFFF"
+                android:backgroundTint="#1FFFFFFF"
                 android:padding="8dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_brightness_down"
@@ -198,32 +200,34 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="BRI -"
-                android:textColor="#80FFFFFF"
+                android:textColor="#B3FFFFFF"
                 android:textSize="9sp"
-                android:layout_marginTop="2dp"
+                android:letterSpacing="0.03"
+                android:layout_marginTop="3dp"
                 android:layout_marginBottom="8dp" />
         </LinearLayout>
 
         <!-- Screenshot Button -->
         <ImageButton
             android:id="@+id/btnScreenshot"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
             android:background="@drawable/bg_close_btn"
-            android:backgroundTint="#1AFFFFFF"
+            android:backgroundTint="#1FFFFFFF"
             android:padding="8dp"
             android:scaleType="fitCenter"
-            android:src="@android:drawable/ic_menu_camera"
+            android:src="@drawable/ic_screenshot_camera"
             android:tint="#D9FFFFFF" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="SC"
-            android:textColor="#80FFFFFF"
+            android:textColor="#B3FFFFFF"
             android:textSize="9sp"
-            android:layout_marginTop="2dp"
-            android:layout_marginBottom="4dp" />
+            android:letterSpacing="0.03"
+            android:layout_marginTop="3dp"
+            android:layout_marginBottom="6dp" />
 
         <!-- System Info -->
         <LinearLayout
@@ -256,14 +260,14 @@
             <!-- Back button for folder navigation -->
             <ImageButton
                 android:id="@+id/btnBack"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="8dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginTop="6dp"
+                android:layout_marginBottom="6dp"
                 android:background="@drawable/bg_close_btn"
-                android:backgroundTint="#1AFFFFFF"
+                android:backgroundTint="#1FFFFFFF"
                 android:contentDescription="Back"
-                android:padding="4dp"
+                android:padding="7dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_arrow_back"
                 android:tint="#D9FFFFFF"
@@ -276,14 +280,14 @@
             <!-- Chevron at bottom of pill (now handles picker toggle) -->
             <ImageButton
                 android:id="@+id/btnClose"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="8dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginTop="6dp"
+                android:layout_marginBottom="6dp"
                 android:background="@drawable/bg_close_btn"
-                android:backgroundTint="#1AFFFFFF"
+                android:backgroundTint="#1FFFFFFF"
                 android:contentDescription="Toggle Picker"
-                android:padding="4dp"
+                android:padding="7dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_chevron_right"
                 android:rotation="180"

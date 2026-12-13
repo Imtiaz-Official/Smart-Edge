@@ -307,7 +307,7 @@
                             android:id="@+id/iconBattery"
                             android:layout_width="24dp"
                             android:layout_height="24dp"
-                            android:src="@android:drawable/ic_lock_idle_charging"
+                            android:src="@drawable/ic_bolt_battery"
                             android:layout_gravity="center"
                             app:tint="?attr/colorOnSurface" />
                     </com.google.android.material.card.MaterialCardView>

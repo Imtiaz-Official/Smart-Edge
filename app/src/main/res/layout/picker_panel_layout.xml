@@ -16,7 +16,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="14dp"
+        android:layout_marginBottom="10dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -45,13 +45,15 @@
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:background="@android:color/transparent"
+                android:ellipsize="end"
                 android:gravity="center_vertical"
-                android:hint="@string/hint_search_smart_edge"
+                android:hint="@string/hint_search_apps"
                 android:imeOptions="actionSearch"
                 android:inputType="text"
                 android:maxLines="1"
                 android:paddingStart="10dp"
                 android:paddingEnd="4dp"
+                android:singleLine="true"
                 android:textColor="#FFFFFF"
                 android:textColorHint="#66FFFFFF"
                 android:textSize="13.5sp"
@@ -212,13 +214,68 @@
             android:layout_marginTop="12dp" />
     </LinearLayout>
 
+    <!-- Inline Quick-Action Banner (Calculator / Web Search) -->
+    <LinearLayout
+        android:id="@+id/layoutSearchActionCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/bg_search_bar"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="10dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/ivSearchActionIcon"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:src="@drawable/ic_search"
+            app:tint="#4A9EFF" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvSearchActionTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/tvSearchActionSubtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="#99FFFFFF"
+                android:textSize="11sp"
+                android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
+
     <!-- Grid with fixed max height -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvPickerGrid"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:clipToPadding="false"
+        android:fadingEdgeLength="6dp"
         android:overScrollMode="never"
+        android:paddingTop="2dp"
+        android:paddingBottom="10dp"
+        android:requiresFadingEdge="vertical"
         android:scrollbarStyle="outsideOverlay"
         android:scrollbars="vertical" />
 

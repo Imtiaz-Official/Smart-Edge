@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <declare-styleable name="SettingsRow">
+        <attr name="rowTitle" format="string" />
+        <attr name="rowSummary" format="string" />
+        <attr name="rowIcon" format="reference" />
+        <attr name="rowIconTint" format="color" />
+        <attr name="rowTrailingText" format="string" />
+        <attr name="showChevron" format="boolean" />
+        <attr name="rowChecked" format="boolean" />
+        <attr name="sliderValueFrom" format="float" />
+        <attr name="sliderValueTo" format="float" />
+        <attr name="sliderStepSize" format="float" />
+        <attr name="sliderValue" format="float" />
+        <attr name="valueSuffix" format="string" />
+    </declare-styleable>
+</resources>

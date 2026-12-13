@@ -78,6 +78,8 @@ class EdgeHandleView @JvmOverloads constructor(
     private var dragStartRawX = 0f
     private var lastMoveRawY = 0f
     private var lastMoveRawX = 0f
+    private var isImeShifted = false
+    private var imeAnimator: android.animation.ValueAnimator? = null
 
     fun hasAnyTapAction(): Boolean {
         return panelPrefs.tapAction != PanelPreferences.ACTION_NONE ||
@@ -279,52 +281,68 @@ class EdgeHandleView @JvmOverloads constructor(
     private fun setupImeListener() {
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
             if (isDragMode) return@setOnApplyWindowInsetsListener insets
-            
+
             val imeVisible = insets.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime())
             val imeHeight = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom
-            
+
             val params = layoutParams as? WindowManager.LayoutParams
             if (params != null) {
                 val screenHeight = resources.displayMetrics.heightPixels
                 if (imeVisible && imeHeight > 0) {
                     val keyboardTop = screenHeight - imeHeight
                     val h = height
-                    val handleCenterAbsY = (screenHeight / 2) + params.y
-                    val handleBottomAbsY = handleCenterAbsY + (h / 2)
+                    val baseTargetY = computeConfiguredTargetY(panelPrefs)
+                    val baseCenterAbsY = (screenHeight / 2) + baseTargetY
+                    val baseBottomAbsY = baseCenterAbsY + (h / 2)
 
-                    if (handleBottomAbsY > keyboardTop) {
-                        val overlap = handleBottomAbsY - keyboardTop
+                    if (baseBottomAbsY > keyboardTop) {
+                        val overlap = baseBottomAbsY - keyboardTop
                         val margin = (32 * density).toInt()
-                        val newY = params.y - overlap - margin
-                        
-                        val animator = android.animation.ValueAnimator.ofInt(params.y, newY.toInt())
-                        animator.duration = 200
-                        animator.addUpdateListener { animation ->
-                            params.y = animation.animatedValue as Int
-                            updateLayoutSafely(params)
+                        val newY = (baseTargetY - overlap - margin).coerceAtLeast(-(screenHeight / 2) + (h / 2))
+                        if (!isImeShifted || kotlin.math.abs(params.y - newY) > (2 * density).toInt()) {
+                            isImeShifted = true
+                            animateHandleY(params, newY)
                         }
-                        animator.start()
                     }
-                } else {
-                    val h = if (showPill) (panelPrefs.handleHeight * density).toInt()
-                            else (panelPrefs.handleHeight * 1.5f * density).toInt()
-                    val safeMargin = (10 * density).toInt()
-                    val maxOffset = ((screenHeight / 2) - (h / 2) - safeMargin).coerceAtLeast(0)
-                    val targetY = (panelPrefs.handleVerticalOffset * density).toInt().coerceIn(-maxOffset, maxOffset)
-                    
+                } else if (isImeShifted) {
+                    isImeShifted = false
+                    val targetY = computeConfiguredTargetY(panelPrefs)
                     if (params.y != targetY) {
-                        val animator = android.animation.ValueAnimator.ofInt(params.y, targetY)
-                        animator.duration = 200
-                        animator.addUpdateListener { animation ->
-                            params.y = animation.animatedValue as Int
-                            updateLayoutSafely(params)
-                        }
-                        animator.start()
+                        animateHandleY(params, targetY)
                     }
                 }
             }
             insets
         }
+    }
+
+    private fun animateHandleY(params: WindowManager.LayoutParams, targetY: Int) {
+        imeAnimator?.cancel()
+        imeAnimator = android.animation.ValueAnimator.ofInt(params.y, targetY).apply {
+            duration = 200
+            addUpdateListener { animation ->
+                params.y = animation.animatedValue as Int
+                updateLayoutSafely(params)
+            }
+            start()
+        }
+    }
+
+    private fun computeConfiguredTargetY(prefs: PanelPreferences): Int {
+        val screenH = resources.displayMetrics.heightPixels
+        val h = if (showPill) (prefs.handleHeight * density).toInt()
+                else (prefs.handleHeight * 1.5f * density).toInt()
+        val safeMargin = (10 * density).toInt()
+        val maxOffset = ((screenH / 2) - (h / 2) - safeMargin).coerceAtLeast(0)
+        val isLandscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        val yFraction = if (isLandscape) prefs.handleYFractionLandscape else prefs.handleYFraction
+        val requestedOffset = if (prefs.handleVerticalOffset != PanelPreferences.DEFAULT_HANDLE_OFFSET) {
+            val computed = ((yFraction - 0.5f) * screenH).toInt()
+            if (Math.abs(computed) > 0 || yFraction != 0.5f) computed else (prefs.handleVerticalOffset * density).toInt()
+        } else {
+            ((yFraction - 0.5f) * screenH).toInt()
+        }
+        return requestedOffset.coerceIn(-maxOffset, maxOffset)
     }
 
     private fun updateLayoutSafely(params: WindowManager.LayoutParams) {
@@ -808,6 +826,8 @@ class EdgeHandleView @JvmOverloads constructor(
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
+        imeAnimator?.cancel()
+        imeAnimator = null
         internalInsetsListenerProxy?.let { proxy ->
             try {
                 val listenerClass = Class.forName("android.view.ViewTreeObserver\$OnComputeInternalInsetsListener")
@@ -822,30 +842,19 @@ class EdgeHandleView @JvmOverloads constructor(
         val prefs = PanelPreferences(context)
         isRightSide = prefs.panelSide == PanelPreferences.SIDE_RIGHT
         showPill = prefs.showPill
-        
+        imeAnimator?.cancel()
+        isImeShifted = false
+
         if (!isTempHighAlpha) {
             alpha = prefs.panelOpacity / 100f
         }
 
         val params = layoutParams as? WindowManager.LayoutParams
         if (params != null) {
-            val screenH = resources.displayMetrics.heightPixels
-            val safeMargin = (10 * density).toInt()
-
             val h = if (showPill) (prefs.handleHeight * density).toInt()
                     else (prefs.handleHeight * 1.5f * density).toInt()
 
-            val maxOffset = ((screenH / 2) - (h / 2) - safeMargin).coerceAtLeast(0)
-            val isLandscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-            val yFraction = if (isLandscape) prefs.handleYFractionLandscape else prefs.handleYFraction
-            val requestedOffset = if (prefs.handleVerticalOffset != PanelPreferences.DEFAULT_HANDLE_OFFSET) {
-                val computed = ((yFraction - 0.5f) * screenH).toInt()
-                if (Math.abs(computed) > 0 || yFraction != 0.5f) computed else (prefs.handleVerticalOffset * density).toInt()
-            } else {
-                ((yFraction - 0.5f) * screenH).toInt()
-            }
-
-            params.y = requestedOffset.coerceIn(-maxOffset, maxOffset)
+            params.y = computeConfiguredTargetY(prefs)
             params.width = (prefs.handleWidth * density).toInt()
             params.height = h
 
