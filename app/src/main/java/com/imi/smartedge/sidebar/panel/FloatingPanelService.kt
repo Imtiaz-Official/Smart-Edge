@@ -1447,7 +1447,7 @@ class FloatingPanelService : Service() {
         if (delta == 0) return
         try {
             if (!android.provider.Settings.System.canWrite(this)) {
-                android.widget.Toast.makeText(this, "Requires 'Write System Settings' permission", android.widget.Toast.LENGTH_SHORT).show()
+                showModernToast("Requires 'Write System Settings' permission")
                 val intent = Intent(android.provider.Settings.ACTION_MANAGE_WRITE_SETTINGS).apply {
                     data = android.net.Uri.parse("package:$packageName")
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

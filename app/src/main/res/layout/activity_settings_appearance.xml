@@ -428,17 +428,18 @@
                             android:src="@drawable/ic_restore"
                             app:tint="?attr/colorPrimary" />
 
-                        <com.google.android.material.button.MaterialButton
+                        <com.google.android.material.card.MaterialCardView
                             android:id="@+id/btnPickAccent"
-                            style="@style/App_Button_Tonal"
-                            android:layout_width="44dp"
-                            android:layout_height="44dp"
-                            android:padding="0dp"
-                            app:icon="@drawable/ic_color_picker_custom"
-                            app:iconGravity="textStart"
-                            app:iconPadding="0dp"
-                            app:iconTint="?attr/colorOnPrimary"
-                            app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_App_Corner50" />
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:clickable="true"
+                            android:contentDescription="@string/accent_color"
+                            android:focusable="true"
+                            app:cardBackgroundColor="?attr/colorPrimary"
+                            app:cardCornerRadius="16dp"
+                            app:cardElevation="0dp"
+                            app:strokeColor="?attr/colorOutlineVariant"
+                            app:strokeWidth="1dp" />
                     </LinearLayout>
 
                     <View style="@style/App_SettingsDivider" />
@@ -488,17 +489,18 @@
                             android:src="@drawable/ic_restore"
                             app:tint="?attr/colorPrimary" />
 
-                        <com.google.android.material.button.MaterialButton
+                        <com.google.android.material.card.MaterialCardView
                             android:id="@+id/btnPickBg"
-                            style="@style/App_Button_Tonal"
-                            android:layout_width="44dp"
-                            android:layout_height="44dp"
-                            android:padding="0dp"
-                            app:icon="@drawable/ic_color_picker_custom"
-                            app:iconGravity="textStart"
-                            app:iconPadding="0dp"
-                            app:iconTint="?attr/colorOnPrimary"
-                            app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_App_Corner50" />
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:clickable="true"
+                            android:contentDescription="@string/panel_bg_color"
+                            android:focusable="true"
+                            app:cardBackgroundColor="?attr/colorSurfaceContainer"
+                            app:cardCornerRadius="16dp"
+                            app:cardElevation="0dp"
+                            app:strokeColor="?attr/colorOutlineVariant"
+                            app:strokeWidth="1dp" />
                     </LinearLayout>
 
                     <com.google.android.material.button.MaterialButton

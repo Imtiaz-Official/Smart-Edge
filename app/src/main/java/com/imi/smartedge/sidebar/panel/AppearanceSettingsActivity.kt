@@ -174,15 +174,8 @@ class AppearanceSettingsActivity : AppCompatActivity() {
             Color.parseColor(PanelPreferences.DEFAULT_ACCENT_COLOR)
         }
 
-        binding.btnPickAccent.backgroundTintList = ColorStateList.valueOf(accentColorInt)
-        binding.btnPickAccent.iconTint = ColorStateList.valueOf(
-            if (ColorUtils.calculateLuminance(accentColorInt) > 0.5) Color.BLACK else Color.WHITE
-        )
-
-        binding.btnPickBg.backgroundTintList = ColorStateList.valueOf(effectiveBgColor)
-        binding.btnPickBg.iconTint = ColorStateList.valueOf(
-            if (ColorUtils.calculateLuminance(effectiveBgColor) > 0.5) Color.BLACK else Color.WHITE
-        )
+        binding.btnPickAccent.setCardBackgroundColor(accentColorInt)
+        binding.btnPickBg.setCardBackgroundColor(effectiveBgColor)
 
         binding.featureIconPack.trailingText = panelPrefs.iconPackLabel
         renderIconShapePicker()

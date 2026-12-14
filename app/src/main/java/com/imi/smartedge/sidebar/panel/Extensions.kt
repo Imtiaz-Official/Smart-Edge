@@ -32,6 +32,10 @@ import java.lang.reflect.Method
 
 private const val TAG_MODERN_TOAST = "smart_edge_modern_toast"
 
+private var activeOverlayToast: View? = null
+private var activeOverlayDismiss: Runnable? = null
+private val toastMainHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+
 internal object PendingToastBus {
     private var pendingMessage: String? = null
     private var pendingLong: Boolean = false
@@ -111,24 +115,16 @@ fun View.showModernToast(message: String, duration: Int = Snackbar.LENGTH_SHORT)
     }
 
     val density = resources.displayMetrics.density
-    val nightMask = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-    val isDark = nightMask == Configuration.UI_MODE_NIGHT_YES
-
+    val isDark = isModernToastDark(context)
     val fallbackBg = if (isDark) 0xFF1F222C.toInt() else Color.WHITE
     val fallbackText = if (isDark) 0xFFECEEF4.toInt() else 0xFF111318.toInt()
-    val fallbackPrimary = if (isDark) 0xFFA5A1FF.toInt() else 0xFF4F46E5.toInt()
+    val fallbackPrimary = resolveToastAccentFallback(context, isDark)
 
     val surfaceBase = MaterialColors.getColor(
         this,
         com.google.android.material.R.attr.colorSurfaceContainerHigh,
         fallbackBg
     )
-    val cardBg = if (isDark) {
-        ColorUtils.compositeColors(ColorUtils.setAlphaComponent(Color.WHITE, 14), surfaceBase or (0xFF shl 24))
-    } else {
-        Color.WHITE
-    }
-    val cardBorder = if (isDark) 0x26FFFFFF else 0x1A000000
     val textColor = MaterialColors.getColor(
         this,
         com.google.android.material.R.attr.colorOnSurface,
@@ -140,69 +136,14 @@ fun View.showModernToast(message: String, duration: Int = Snackbar.LENGTH_SHORT)
         fallbackPrimary
     )
 
-    val tone = classifyToastTone(message)
-    val accentColor = when (tone) {
-        ToastTone.SUCCESS -> if (isDark) 0xFF34D399.toInt() else 0xFF059669.toInt()
-        ToastTone.ERROR -> if (isDark) 0xFFFB7185.toInt() else 0xFFE11D48.toInt()
-        ToastTone.INFO -> colorPrimary
-    }
-    val iconRes = when (tone) {
-        ToastTone.SUCCESS -> R.drawable.ic_check
-        ToastTone.ERROR -> R.drawable.ic_clear
-        ToastTone.INFO -> R.drawable.ic_check
-    }
-
-    val container = LinearLayout(context).apply {
-        tag = TAG_MODERN_TOAST
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        setPadding(
-            (12 * density).toInt(),
-            (10 * density).toInt(),
-            (16 * density).toInt(),
-            (10 * density).toInt()
-        )
-        background = GradientDrawable().apply {
-            cornerRadius = 24f * density
-            setColor(cardBg)
-            setStroke((1f * density).toInt().coerceAtLeast(1), cardBorder)
-        }
-        elevation = 8f * density
-        isClickable = true
-        isFocusable = false
-    }
-
-    val badgeSize = (22 * density).toInt()
-    val badge = FrameLayout(context).apply {
-        layoutParams = LinearLayout.LayoutParams(badgeSize, badgeSize).apply {
-            marginEnd = (10 * density).toInt()
-        }
-        background = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setColor(ColorUtils.setAlphaComponent(accentColor, if (isDark) 52 else 36))
-        }
-        addView(ImageView(context).apply {
-            layoutParams = FrameLayout.LayoutParams((13 * density).toInt(), (13 * density).toInt(), Gravity.CENTER)
-            setImageResource(iconRes)
-            imageTintList = ColorStateList.valueOf(accentColor)
-        })
-    }
-    container.addView(badge)
-
-    val maxTextWidth = (resources.displayMetrics.widthPixels - (96 * density)).toInt()
-        .coerceAtMost((310 * density).toInt())
-        .coerceAtLeast((160 * density).toInt())
-
-    val textView = TextView(context).apply {
-        text = message
-        setTextColor(textColor)
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
-        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        maxWidth = maxTextWidth
-        maxLines = 3
-        setLineSpacing(0f, 1.12f)
-    }
-    container.addView(textView)
+    val container = buildModernToastCapsule(
+        context = context,
+        message = message,
+        isDark = isDark,
+        surfaceBase = surfaceBase,
+        textColor = textColor,
+        colorPrimary = colorPrimary
+    )
 
     val navInsetBottom = ViewCompat.getRootWindowInsets(host)
         ?.getInsets(WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.ime())
@@ -258,13 +199,228 @@ fun View.showModernToast(message: String, duration: Int = Snackbar.LENGTH_SHORT)
 }
 
 fun Context.showModernToast(message: String, isLong: Boolean = false) {
-    val duration = if (isLong) Snackbar.LENGTH_LONG else Snackbar.LENGTH_SHORT
-    val activityRoot = findActivity()?.findViewById<View>(android.R.id.content)
-    if (activityRoot != null) {
-        activityRoot.showModernToast(message, duration)
-    } else {
+    val runAction = Runnable {
+        val duration = if (isLong) Snackbar.LENGTH_LONG else Snackbar.LENGTH_SHORT
+        val activityRoot = findActivity()?.takeIf { !it.isFinishing && !it.isDestroyed }
+            ?.findViewById<View>(android.R.id.content)
+        if (activityRoot != null) {
+            activityRoot.showModernToast(message, duration)
+            return@Runnable
+        }
+
+        if (showModernOverlayToast(message, isLong)) {
+            return@Runnable
+        }
+
         val len = if (isLong) android.widget.Toast.LENGTH_LONG else android.widget.Toast.LENGTH_SHORT
         android.widget.Toast.makeText(applicationContext, message, len).show()
+    }
+    if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+        runAction.run()
+    } else {
+        toastMainHandler.post(runAction)
+    }
+}
+
+private fun isModernToastDark(context: Context): Boolean {
+    return when (PanelPreferences(context).themeMode) {
+        PanelPreferences.MODE_LIGHT -> false
+        PanelPreferences.MODE_DARK -> true
+        else -> (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    }
+}
+
+private fun resolveToastAccentFallback(context: Context, isDark: Boolean): Int {
+    val prefs = PanelPreferences(context)
+    if (prefs.dynamicColorEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        try {
+            return androidx.core.content.ContextCompat.getColor(
+                context,
+                if (isDark) android.R.color.system_accent1_300 else android.R.color.system_accent1_600
+            )
+        } catch (_: Throwable) {}
+    }
+    if (prefs.appAccentPreset == PanelPreferences.ACCENT_CUSTOM) {
+        return AppAccentHelper.parseCustomColor(prefs.appAccentCustomHex)
+    }
+    return AppAccentHelper.PRESETS.firstOrNull { it.key == prefs.appAccentPreset }?.swatchColor
+        ?: if (isDark) 0xFFA5A1FF.toInt() else 0xFF4F46E5.toInt()
+}
+
+private fun buildModernToastCapsule(
+    context: Context,
+    message: String,
+    isDark: Boolean,
+    surfaceBase: Int,
+    textColor: Int,
+    colorPrimary: Int
+): LinearLayout {
+    val density = context.resources.displayMetrics.density
+    val cardBg = if (isDark) {
+        ColorUtils.compositeColors(ColorUtils.setAlphaComponent(Color.WHITE, 14), surfaceBase or (0xFF shl 24))
+    } else {
+        Color.WHITE
+    }
+    val cardBorder = if (isDark) 0x26FFFFFF else 0x1A000000
+
+    val tone = classifyToastTone(message)
+    val accentColor = when (tone) {
+        ToastTone.SUCCESS -> if (isDark) 0xFF34D399.toInt() else 0xFF059669.toInt()
+        ToastTone.ERROR -> if (isDark) 0xFFFB7185.toInt() else 0xFFE11D48.toInt()
+        ToastTone.INFO -> colorPrimary
+    }
+    val iconRes = when (tone) {
+        ToastTone.SUCCESS -> R.drawable.ic_check
+        ToastTone.ERROR -> R.drawable.ic_clear
+        ToastTone.INFO -> R.drawable.ic_check
+    }
+
+    return LinearLayout(context).apply {
+        tag = TAG_MODERN_TOAST
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(
+            (12 * density).toInt(),
+            (10 * density).toInt(),
+            (16 * density).toInt(),
+            (10 * density).toInt()
+        )
+        background = GradientDrawable().apply {
+            cornerRadius = 24f * density
+            setColor(cardBg)
+            setStroke((1f * density).toInt().coerceAtLeast(1), cardBorder)
+        }
+        elevation = 8f * density
+        isClickable = true
+        isFocusable = false
+
+        val badgeSize = (22 * density).toInt()
+        val badge = FrameLayout(context).apply {
+            layoutParams = LinearLayout.LayoutParams(badgeSize, badgeSize).apply {
+                marginEnd = (10 * density).toInt()
+            }
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(ColorUtils.setAlphaComponent(accentColor, if (isDark) 52 else 36))
+            }
+            addView(ImageView(context).apply {
+                layoutParams = FrameLayout.LayoutParams((13 * density).toInt(), (13 * density).toInt(), Gravity.CENTER)
+                setImageResource(iconRes)
+                imageTintList = ColorStateList.valueOf(accentColor)
+            })
+        }
+        addView(badge)
+
+        val maxTextWidth = (context.resources.displayMetrics.widthPixels - (96 * density)).toInt()
+            .coerceAtMost((310 * density).toInt())
+            .coerceAtLeast((160 * density).toInt())
+
+        addView(TextView(context).apply {
+            text = message
+            setTextColor(textColor)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            maxWidth = maxTextWidth
+            maxLines = 3
+            setLineSpacing(0f, 1.12f)
+        })
+    }
+}
+
+private fun Context.showModernOverlayToast(message: String, isLong: Boolean): Boolean {
+    val windowType = when {
+        this is android.accessibilityservice.AccessibilityService ->
+            android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+        Settings.canDrawOverlays(this) ->
+            android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        else -> return false
+    }
+
+    val wm = getSystemService(Context.WINDOW_SERVICE) as? android.view.WindowManager ?: return false
+    val appCtx = applicationContext
+    val density = resources.displayMetrics.density
+    val isDark = isModernToastDark(appCtx)
+    val surfaceBase = if (isDark) 0xFF1F222C.toInt() else Color.WHITE
+    val textColor = if (isDark) 0xFFECEEF4.toInt() else 0xFF111318.toInt()
+    val colorPrimary = resolveToastAccentFallback(appCtx, isDark)
+
+    // Remove previous overlay toast cleanly before presenting the next one.
+    activeOverlayDismiss?.let { toastMainHandler.removeCallbacks(it) }
+    activeOverlayDismiss = null
+    activeOverlayToast?.let { old ->
+        old.animate().cancel()
+        try {
+            if (old.isAttachedToWindow) wm.removeViewImmediate(old)
+        } catch (_: Throwable) {}
+    }
+    activeOverlayToast = null
+
+    val wrapper = FrameLayout(appCtx)
+    val capsule = buildModernToastCapsule(appCtx, message, isDark, surfaceBase, textColor, colorPrimary)
+    wrapper.addView(
+        capsule,
+        FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
+            val hMargin = (20 * density).toInt()
+            leftMargin = hMargin
+            rightMargin = hMargin
+            topMargin = (8 * density).toInt()
+            bottomMargin = (8 * density).toInt()
+        }
+    )
+
+    val lp = android.view.WindowManager.LayoutParams(
+        android.view.WindowManager.LayoutParams.WRAP_CONTENT,
+        android.view.WindowManager.LayoutParams.WRAP_CONTENT,
+        windowType,
+        android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+            android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+        android.graphics.PixelFormat.TRANSLUCENT
+    ).apply {
+        gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+        y = (76 * density).toInt()
+    }
+
+    return try {
+        wm.addView(wrapper, lp)
+        activeOverlayToast = wrapper
+        capsule.alpha = 0f
+        capsule.translationY = 18f * density
+        capsule.scaleX = 0.94f
+        capsule.scaleY = 0.94f
+        capsule.animate()
+            .alpha(1f)
+            .translationY(0f)
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(220L)
+            .setInterpolator(FastOutSlowInInterpolator())
+            .start()
+
+        val dismissDelayMs = if (isLong) 3400L else 2200L
+        val dismissRunnable = Runnable {
+            capsule.animate()
+                .alpha(0f)
+                .translationY(10f * density)
+                .scaleX(0.96f)
+                .scaleY(0.96f)
+                .setDuration(180L)
+                .withEndAction {
+                    try {
+                        if (wrapper.isAttachedToWindow) wm.removeViewImmediate(wrapper)
+                    } catch (_: Throwable) {}
+                    if (activeOverlayToast === wrapper) {
+                        activeOverlayToast = null
+                        activeOverlayDismiss = null
+                    }
+                }
+                .start()
+        }
+        activeOverlayDismiss = dismissRunnable
+        toastMainHandler.postDelayed(dismissRunnable, dismissDelayMs)
+        true
+    } catch (_: Throwable) {
+        false
     }
 }
 

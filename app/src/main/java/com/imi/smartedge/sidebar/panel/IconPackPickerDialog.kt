@@ -253,7 +253,8 @@ class IconPackPickerDialog : DialogFragment() {
             holder.checkBadge.isVisible = isSelected
 
             holder.card.setCardBackgroundColor(if (isSelected) palette.selectedBg else Color.TRANSPARENT)
-            holder.card.strokeWidth = 0
+            holder.card.strokeWidth = if (isSelected) (1.5f * density).toInt().coerceAtLeast(1) else 0
+            holder.card.strokeColor = palette.selectedStroke
             holder.row.background = null
 
             holder.card.setOnClickListener { onSelect(item) }

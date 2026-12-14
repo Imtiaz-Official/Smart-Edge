@@ -162,10 +162,7 @@ class PanelAccessibilityService : AccessibilityService() {
                 }
             }
             ACTION_ONE_HANDED -> {
-                val handler = android.os.Handler(android.os.Looper.getMainLooper())
-                handler.post {
-                    android.widget.Toast.makeText(this, "One-Handed Mode triggered", android.widget.Toast.LENGTH_SHORT).show()
-                }
+                showModernToast("One-Handed Mode triggered")
             }
             ACTION_PREVIOUS_APP -> {
                 performGlobalAction(GLOBAL_ACTION_RECENTS)
@@ -186,10 +183,7 @@ class PanelAccessibilityService : AccessibilityService() {
             ACTION_TRIGGER_SHORTCUT -> {
                 val shortcut = intent.getStringExtra("shortcut")
                 if (shortcut == "smartedge.shortcut.one_hand") {
-                    val handler = android.os.Handler(android.os.Looper.getMainLooper())
-                    handler.post {
-                        android.widget.Toast.makeText(this, "One-Handed Mode triggered", android.widget.Toast.LENGTH_SHORT).show()
-                    }
+                    showModernToast("One-Handed Mode triggered")
                     // Attempting standard fallback if the OEM supports it via AccessibilityService
                     // true specific one-handed mode intents are heavily fragmented
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {

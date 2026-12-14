@@ -76,6 +76,7 @@ internal data class ModalPalette(
     val optionBg: Int,
     val optionStroke: Int,
     val selectedBg: Int,
+    val selectedStroke: Int,
     val wellBg: Int
 )
 
@@ -108,7 +109,13 @@ internal fun Context.resolveModalPalette(): ModalPalette {
     val optionBg = ColorUtils.setAlphaComponent(colorOnSurface, if (isDark) 13 else 10)
     val optionStroke = if (isDark) 0x1AFFFFFF else colorOutlineVariant
 
-    val selectedBg = ColorUtils.setAlphaComponent(colorPrimary, if (isDark) 42 else 28)
+    val selectedBg = if (isDark) {
+        val focusBase = ColorUtils.blendARGB(colorSurfaceContainer, Color.BLACK, 0.45f)
+        ColorUtils.compositeColors(ColorUtils.setAlphaComponent(colorPrimary, 72), focusBase)
+    } else {
+        ColorUtils.setAlphaComponent(colorPrimary, 40)
+    }
+    val selectedStroke = ColorUtils.setAlphaComponent(colorPrimary, if (isDark) 200 else 170)
     val wellBg = if (isDark) {
         ColorUtils.setAlphaComponent(Color.BLACK, 68)
     } else {
@@ -127,6 +134,7 @@ internal fun Context.resolveModalPalette(): ModalPalette {
         optionBg = optionBg,
         optionStroke = optionStroke,
         selectedBg = selectedBg,
+        selectedStroke = selectedStroke,
         wellBg = wellBg
     )
 }
@@ -416,9 +424,11 @@ fun <T> Context.showSelectionSheet(
             }
             radius = dpInt(14f).toFloat()
             cardElevation = 0f
-            strokeWidth = 0
+            strokeWidth = if (isSelected) dpInt(1.5f).coerceAtLeast(1) else 0
+            strokeColor = palette.selectedStroke
             setContentPadding(0, 0, 0, 0)
             setCardBackgroundColor(if (isSelected) palette.selectedBg else Color.TRANSPARENT)
+            alpha = if (showSelectionCheck && !isSelected) 0.78f else 1f
             isClickable = true
             isFocusable = true
             if (rippleAttr.resourceId != 0) {
@@ -450,7 +460,7 @@ fun <T> Context.showSelectionSheet(
             text = option.title
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             typeface = Typeface.create("sans-serif-medium", if (isSelected) Typeface.BOLD else Typeface.NORMAL)
-            setTextColor(colorOnSurface)
+            setTextColor(if (isSelected && palette.isDark) Color.WHITE else colorOnSurface)
         })
         if (!option.subtitle.isNullOrBlank()) {
             textCol.addView(TextView(this).apply {
@@ -690,7 +700,8 @@ fun Context.showAppPickerSheet(
                     .into(holder.icon)
 
                 holder.card.setCardBackgroundColor(if (isSelected) palette.selectedBg else Color.TRANSPARENT)
-                holder.card.strokeWidth = 0
+                holder.card.strokeWidth = if (isSelected) dpInt(1.5f).coerceAtLeast(1) else 0
+                holder.card.strokeColor = palette.selectedStroke
                 holder.row.background = null
 
                 if (multiSelect) {

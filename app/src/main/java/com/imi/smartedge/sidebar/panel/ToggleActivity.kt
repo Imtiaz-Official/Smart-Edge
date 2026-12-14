@@ -6,7 +6,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 
 /**
@@ -42,7 +41,7 @@ class ToggleActivity : AppCompatActivity() {
 
         // 2. Check basic permissions
         if (!Settings.canDrawOverlays(this)) {
-            Toast.makeText(this, "Overlay permission required", Toast.LENGTH_SHORT).show()
+            applicationContext.showModernToast("Overlay permission required")
             val pIntent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
             startActivity(pIntent)
             finish()
@@ -50,7 +49,7 @@ class ToggleActivity : AppCompatActivity() {
         }
 
         if (!hasActiveControlEngine()) {
-            Toast.makeText(this, "Accessibility service or Shizuku/Root required", Toast.LENGTH_SHORT).show()
+            applicationContext.showModernToast("Accessibility service or Shizuku/Root required")
             finish()
             return
         }
