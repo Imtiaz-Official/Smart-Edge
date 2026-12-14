@@ -49,8 +49,8 @@ class ToggleActivity : AppCompatActivity() {
             return
         }
 
-        if (!PanelAccessibilityService.isRunning) {
-            Toast.makeText(this, "Accessibility service required", Toast.LENGTH_SHORT).show()
+        if (!hasActiveControlEngine()) {
+            Toast.makeText(this, "Accessibility service or Shizuku/Root required", Toast.LENGTH_SHORT).show()
             finish()
             return
         }

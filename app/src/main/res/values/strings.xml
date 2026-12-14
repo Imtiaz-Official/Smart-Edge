@@ -99,6 +99,7 @@
     <string name="game_mode_desc">Require deliberate swipes in selected apps</string>
 
     <string name="main_hero_subtitle">Fluid Control Center</string>
+    <string name="main_permissions_setup_short">Setup</string>
     <string name="main_service_title">Sidebar Service</string>
     <string name="main_service_stopped">Service is Stopped</string>
     <string name="main_service_running">Service is Active</string>
@@ -292,6 +293,8 @@
     <string name="setup_grant_all">Grant all</string>
     <string name="setup_all_granted">All granted</string>
     <string name="setup_continue">Continue</string>
+    <string name="setup_progress_required">%1$d of 2 required permissions ready</string>
+    <string name="setup_ready_to_continue">Ready to launch Smart Edge</string>
     <string name="tools_enable_master">Enable Dashboard Tools</string>
     <string name="tools_enable_master_desc">Master switch for the sidebar dashboard section (bottom area)</string>
     <string name="tools_dedicated_folder">Dedicated Tools Folder</string>
@@ -523,4 +526,10 @@
     <string name="theme_auto_short">System</string>
     <string name="theme_light_short">Light</string>
     <string name="theme_dark_short">Dark</string>
+    <string name="drag_zone_top_title">Top split</string>
+    <string name="drag_zone_top_sub">Pin to upper half</string>
+    <string name="drag_zone_freeform_title">Freeform</string>
+    <string name="drag_zone_freeform_sub">Open as floating window</string>
+    <string name="drag_zone_bottom_title">Bottom split</string>
+    <string name="drag_zone_bottom_sub">Pin to lower half</string>
 </resources>

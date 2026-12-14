@@ -557,6 +557,7 @@ object VivoUtils {
  * Checks if 'Enable freeform windows' is turned on in Developer Options.
  */
 fun Context.isFreeformEnabled(): Boolean {
+    if (VivoUtils.isVivo()) return true
     val freeformPref = android.provider.Settings.Global.getInt(contentResolver, "freeform_window_management", 0) != 0
     val freeformSupport = android.provider.Settings.Global.getInt(contentResolver, "enable_freeform_support", 0) != 0
     val forceResizable = android.provider.Settings.Global.getInt(contentResolver, "force_resizable_activities", 0) != 0
@@ -672,6 +673,50 @@ fun Context.isAccessibilityServiceEnabled(): Boolean {
         }
     }
     return false
+}
+
+/**
+ * Returns true only when a live gesture/control engine is active:
+ * either the Accessibility Service is enabled OR user-enabled Native Automation
+ * has active Shizuku/Root permission.
+ */
+fun Context.hasActiveControlEngine(panelPrefs: PanelPreferences = PanelPreferences(this)): Boolean {
+    if (isAccessibilityServiceEnabled()) return true
+    return panelPrefs.useAutomationForGestures && AutomationManager.isAutomationPossible()
+}
+
+/**
+ * Returns true when both Draw Over Other Apps and an active control engine are available.
+ */
+fun Context.canRunFloatingService(panelPrefs: PanelPreferences = PanelPreferences(this)): Boolean {
+    return Settings.canDrawOverlays(this) && hasActiveControlEngine(panelPrefs)
+}
+
+/**
+ * Stops [FloatingPanelService] and optionally clears `service_enabled` so no stale
+ * notification or overlay handle survives after Shizuku/Accessibility turns off.
+ */
+fun Context.stopFloatingPanelService(disablePref: Boolean = true) {
+    if (disablePref) {
+        PanelPreferences(this).setServiceEnabled(false, commit = true)
+    }
+    try {
+        stopService(Intent(this, FloatingPanelService::class.java))
+    } catch (_: Exception) {}
+}
+
+/**
+ * Sends [FloatingPanelService.ACTION_REFRESH] only when the service is already active
+ * or enabled, avoiding spurious service launches when stopped.
+ */
+fun Context.notifyFloatingPanelRefresh() {
+    if (!FloatingPanelService.isRunning && !PanelPreferences(this).serviceEnabled) return
+    val intent = Intent(this, FloatingPanelService::class.java).apply {
+        action = FloatingPanelService.ACTION_REFRESH
+    }
+    try {
+        startService(intent)
+    } catch (_: Exception) {}
 }
 
 /**
@@ -936,4 +981,39 @@ fun Context.openColorPicker(initialColor: Int, onPick: (Int) -> Unit) {
     )
     scaffold.bodyHost.addView(btnRow)
     scaffold.dialog.show()
+}
+
+/**
+ * Applies cohesive green / warm-amber / muted pill styling to permission status badges
+ * across [SetupActivity] and [PermissionsActivity].
+ */
+internal fun Context.applyPermissionBadge(
+    badge: android.widget.TextView,
+    isGranted: Boolean,
+    grantedText: String,
+    missingText: String,
+    isRequired: Boolean = false
+) {
+    val isNightMode = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+        android.content.res.Configuration.UI_MODE_NIGHT_YES
+    if (isGranted) {
+        badge.text = grantedText
+        badge.setTextColor(android.graphics.Color.parseColor(if (isNightMode) "#6EE7B7" else "#15803D"))
+        badge.backgroundTintList = android.content.res.ColorStateList.valueOf(
+            android.graphics.Color.parseColor(if (isNightMode) "#14532D" else "#DCFCE7")
+        )
+    } else if (isRequired) {
+        badge.text = missingText
+        badge.setTextColor(android.graphics.Color.parseColor(if (isNightMode) "#FCD34D" else "#B45309"))
+        badge.backgroundTintList = android.content.res.ColorStateList.valueOf(
+            android.graphics.Color.parseColor(if (isNightMode) "#452A0A" else "#FEF3C7")
+        )
+    } else {
+        badge.text = missingText
+        val typedValue = android.util.TypedValue()
+        theme.resolveAttribute(com.google.android.material.R.attr.colorOnSurfaceVariant, typedValue, true)
+        badge.setTextColor(typedValue.data)
+        theme.resolveAttribute(com.google.android.material.R.attr.colorSurfaceContainerHigh, typedValue, true)
+        badge.backgroundTintList = android.content.res.ColorStateList.valueOf(typedValue.data)
+    }
 }

@@ -20,28 +20,29 @@ class PanelTileService : TileService() {
         val tile = qsTile ?: return
         val prefs = PanelPreferences(this)
         val isEnabled = prefs.serviceEnabled
-        val isAccessibilityEnabled = isAccessibilityServiceEnabled()
-        updateTileInternal(isEnabled, isAccessibilityEnabled)
+        val hasEngine = hasActiveControlEngine(prefs) && hasOverlayPermission()
+        updateTileInternal(isEnabled, hasEngine)
     }
 
     private fun updateTileOptimistic(newState: Boolean) {
-        val isAccessibilityEnabled = isAccessibilityServiceEnabled()
-        updateTileInternal(newState, isAccessibilityEnabled)
+        val prefs = PanelPreferences(this)
+        val hasEngine = hasActiveControlEngine(prefs) && hasOverlayPermission()
+        updateTileInternal(newState, hasEngine)
     }
 
-    private fun updateTileInternal(isEnabled: Boolean, isAccessibilityEnabled: Boolean) {
+    private fun updateTileInternal(isEnabled: Boolean, hasEngine: Boolean) {
         val tile = qsTile ?: return
-        if (isEnabled && isAccessibilityEnabled) {
+        if (isEnabled && hasEngine) {
             tile.state = Tile.STATE_ACTIVE
             tile.label = "Sidebar"
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 tile.subtitle = "Service Active"
             }
-        } else if (isEnabled && !isAccessibilityEnabled) {
+        } else if (isEnabled && !hasEngine) {
             tile.state = Tile.STATE_INACTIVE
             tile.label = "Sidebar"
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                tile.subtitle = "Accessibility Missing"
+                tile.subtitle = "Setup Required"
             }
         } else {
             tile.state = Tile.STATE_INACTIVE
@@ -51,23 +52,6 @@ class PanelTileService : TileService() {
             }
         }
         tile.updateTile()
-    }
-
-    private fun isAccessibilityServiceEnabled(): Boolean {
-        if (PanelAccessibilityService.isRunning) return true
-        val enabledServices = android.provider.Settings.Secure.getString(
-            contentResolver,
-            android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
-        ) ?: return false
-        val colonSplitter = android.text.TextUtils.SimpleStringSplitter(':')
-        colonSplitter.setString(enabledServices)
-        while (colonSplitter.hasNext()) {
-            val componentName = colonSplitter.next()
-            if (componentName.equals("$packageName/${PanelAccessibilityService::class.java.name}", ignoreCase = true)) {
-                return true
-            }
-        }
-        return false
     }
 
     private fun hasOverlayPermission(): Boolean =
@@ -87,7 +71,7 @@ class PanelTileService : TileService() {
         triggerHapticFeedback()
 
         // 3. Permission Check (Instant)
-        if (!hasOverlayPermission() || !isAccessibilityServiceEnabled()) {
+        if (!hasOverlayPermission() || !hasActiveControlEngine(prefs)) {
             val intent = Intent(this, MainActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }

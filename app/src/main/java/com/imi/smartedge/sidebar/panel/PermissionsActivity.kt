@@ -171,6 +171,9 @@ class PermissionsActivity : AppCompatActivity() {
 
         // Health Banner State
         val coreGranted = hasOverlay && (hasAccessibility || hasAutomation)
+        if (!coreGranted && (panelPrefs.serviceEnabled || FloatingPanelService.isRunning)) {
+            stopFloatingPanelService(disablePref = true)
+        }
         val allGood = coreGranted && hasBattery
         val isNightMode = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
         val tv = TypedValue()
@@ -212,23 +215,7 @@ class PermissionsActivity : AppCompatActivity() {
         missingText: String,
         isRequired: Boolean = false
     ) {
-        val isNightMode = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
-        if (isGranted) {
-            badge.text = grantedText
-            badge.setTextColor(Color.parseColor(if (isNightMode) "#6EE7B7" else "#15803D"))
-            badge.backgroundTintList = ColorStateList.valueOf(Color.parseColor(if (isNightMode) "#14532D" else "#DCFCE7"))
-        } else if (isRequired) {
-            badge.text = missingText
-            badge.setTextColor(Color.parseColor(if (isNightMode) "#FCD34D" else "#B45309"))
-            badge.backgroundTintList = ColorStateList.valueOf(Color.parseColor(if (isNightMode) "#452A0A" else "#FEF3C7"))
-        } else {
-            badge.text = missingText
-            val typedValue = TypedValue()
-            theme.resolveAttribute(com.google.android.material.R.attr.colorOnSurfaceVariant, typedValue, true)
-            badge.setTextColor(typedValue.data)
-            theme.resolveAttribute(com.google.android.material.R.attr.colorSurfaceContainerHigh, typedValue, true)
-            badge.backgroundTintList = ColorStateList.valueOf(typedValue.data)
-        }
+        applyPermissionBadge(badge, isGranted, grantedText, missingText, isRequired)
     }
 
     private fun hasOverlayPermission(): Boolean = Settings.canDrawOverlays(this)

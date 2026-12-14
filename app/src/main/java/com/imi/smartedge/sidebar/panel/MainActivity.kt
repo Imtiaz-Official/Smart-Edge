@@ -118,15 +118,55 @@ class MainActivity : AppCompatActivity(), android.content.SharedPreferences.OnSh
 
     private var dotPulseAnimator: android.animation.ObjectAnimator? = null
 
+    private val shizukuDeadListener = rikka.shizuku.Shizuku.OnBinderDeadListener {
+        runOnUiThread {
+            syncEngineAndService()
+            updatePermissionUI()
+            updateServiceStatus()
+        }
+    }
+
+    private val shizukuReceivedListener = rikka.shizuku.Shizuku.OnBinderReceivedListener {
+        runOnUiThread {
+            syncEngineAndService()
+            updatePermissionUI()
+            updateServiceStatus()
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        try {
+            rikka.shizuku.Shizuku.addBinderDeadListener(shizukuDeadListener)
+            rikka.shizuku.Shizuku.addBinderReceivedListener(shizukuReceivedListener)
+        } catch (_: Exception) {}
+    }
+
+    override fun onStop() {
+        super.onStop()
+        try {
+            rikka.shizuku.Shizuku.removeBinderDeadListener(shizukuDeadListener)
+            rikka.shizuku.Shizuku.removeBinderReceivedListener(shizukuReceivedListener)
+        } catch (_: Exception) {}
+    }
+
     override fun onResume() {
         super.onResume()
         val prefs = getSharedPreferences("side_panel_prefs", android.content.Context.MODE_PRIVATE)
         prefs.registerOnSharedPreferenceChangeListener(this)
-        
+
+        syncEngineAndService()
         applyHomeButtonStyle()
         updatePermissionUI()
         updateServiceStatus()
         updateQuickMeta()
+    }
+
+    private fun syncEngineAndService() {
+        val canRun = canRunFloatingService(panelPrefs)
+        if ((panelPrefs.serviceEnabled || FloatingPanelService.isRunning) && !canRun) {
+            stopFloatingPanelService(disablePref = true)
+        }
     }
 
     override fun onPause() {
@@ -139,7 +179,11 @@ class MainActivity : AppCompatActivity(), android.content.SharedPreferences.OnSh
 
     override fun onSharedPreferenceChanged(sharedPreferences: android.content.SharedPreferences?, key: String?) {
         when (key) {
-            "service_enabled" -> runOnUiThread { updateServiceStatus() }
+            "service_enabled", "use_automation_for_gestures" -> runOnUiThread {
+                syncEngineAndService()
+                updatePermissionUI()
+                updateServiceStatus()
+            }
             "panel_apps", "ui_theme", "panel_side" -> runOnUiThread { updateQuickMeta() }
         }
     }
@@ -195,9 +239,9 @@ class MainActivity : AppCompatActivity(), android.content.SharedPreferences.OnSh
             binding.tvStatus.setTextColor(typedValue.data)
             binding.statusDot.imageTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#22C55E"))
             startDotPulse()
-        } else if (isEnabled && !isAccessibilityEnabled) {
+        } else if (isEnabled && !isAccessibilityEnabled && !automationActive) {
             stopDotPulse()
-            // Preference is ON, but Accessibility is MISSING (Yellow warning)
+            // Preference is ON, but active engine is MISSING
             binding.btnStartStop.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#F59E0B"))
             binding.btnStartStop.setIconTintResource(android.R.color.white)
             
@@ -205,7 +249,11 @@ class MainActivity : AppCompatActivity(), android.content.SharedPreferences.OnSh
             binding.btnStartStopClassic.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#F59E0B"))
             binding.btnStartStopClassic.setTextColor(Color.WHITE)
 
-            binding.tvStatus.text = getString(R.string.status_accessibility_required)
+            binding.tvStatus.text = if (panelPrefs.useAutomationForGestures) {
+                getString(R.string.status_automation_stopped)
+            } else {
+                getString(R.string.status_accessibility_required)
+            }
             binding.tvStatus.setTextColor(Color.parseColor("#F59E0B"))
             binding.statusDot.imageTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#F59E0B"))
         } else {
@@ -333,24 +381,20 @@ class MainActivity : AppCompatActivity(), android.content.SharedPreferences.OnSh
         val automationActive = panelPrefs.useAutomationForGestures && AutomationManager.isAutomationPossible()
         
         val allPermissionsGood = granted && (hasAccessibility || automationActive) && standardBatteryIgnored
-        binding.badgePermissionAlert.visibility = if (allPermissionsGood) View.GONE else View.VISIBLE
-
-        val isNightMode = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
-        val typedValue = android.util.TypedValue()
         if (allPermissionsGood) {
-            val pillBg = if (isNightMode) Color.parseColor("#14532D") else Color.parseColor("#DCFCE7")
-            val pillFg = if (isNightMode) Color.parseColor("#6EE7B7") else Color.parseColor("#15803D")
-            binding.btnPermissionsStatus.setCardBackgroundColor(pillBg)
-            binding.ivShieldIcon.setImageResource(R.drawable.ic_shield_check)
-            binding.ivShieldIcon.imageTintList = android.content.res.ColorStateList.valueOf(pillFg)
+            binding.btnPermissionsStatus.visibility = View.GONE
         } else {
-            theme.resolveAttribute(com.google.android.material.R.attr.colorErrorContainer, typedValue, true)
-            val errBg = typedValue.data
-            theme.resolveAttribute(com.google.android.material.R.attr.colorOnErrorContainer, typedValue, true)
-            val errFg = typedValue.data
-            binding.btnPermissionsStatus.setCardBackgroundColor(errBg)
+            val isNightMode = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+            val pillBg = if (isNightMode) Color.parseColor("#291F0A") else Color.parseColor("#FEF3C7")
+            val pillStroke = if (isNightMode) Color.parseColor("#5CF59E0B") else Color.parseColor("#FCD34D")
+            val pillFg = if (isNightMode) Color.parseColor("#FBBF24") else Color.parseColor("#B45309")
+
+            binding.btnPermissionsStatus.visibility = View.VISIBLE
+            binding.btnPermissionsStatus.setCardBackgroundColor(pillBg)
+            binding.btnPermissionsStatus.strokeColor = pillStroke
             binding.ivShieldIcon.setImageResource(R.drawable.ic_shield_alert)
-            binding.ivShieldIcon.imageTintList = android.content.res.ColorStateList.valueOf(errFg)
+            binding.ivShieldIcon.imageTintList = android.content.res.ColorStateList.valueOf(pillFg)
+            binding.tvPermissionsBadge.setTextColor(pillFg)
         }
 
         // Show/Hide Activity Logs button based on user preference
@@ -393,10 +437,14 @@ class MainActivity : AppCompatActivity(), android.content.SharedPreferences.OnSh
             return
         }
 
-        val automationEnabled = panelPrefs.useAutomationForGestures && AutomationManager.isAutomationPossible()
-        if (!automationEnabled && !isAccessibilityServiceEnabled()) {
-            binding.root.showModernToast("Please enable 'SidePanel' in Accessibility Settings", com.google.android.material.snackbar.Snackbar.LENGTH_LONG)
-            openAccessibilitySettings()
+        if (!hasActiveControlEngine(panelPrefs)) {
+            if (panelPrefs.useAutomationForGestures) {
+                binding.root.showModernToast("Shizuku / Root automation is inactive. Start Shizuku or enable Accessibility.", Snackbar.LENGTH_LONG)
+                startActivity(Intent(this, PermissionsActivity::class.java))
+            } else {
+                binding.root.showModernToast("Please enable 'SidePanel' in Accessibility Settings", Snackbar.LENGTH_LONG)
+                openAccessibilitySettings()
+            }
             return
         }
 
@@ -411,12 +459,21 @@ class MainActivity : AppCompatActivity(), android.content.SharedPreferences.OnSh
             requestOverlayPermission()
             return
         }
-        
-        val automationEnabled = panelPrefs.useAutomationForGestures && AutomationManager.isAutomationPossible()
-        if (!automationEnabled && !isAccessibilityServiceEnabled()) {
-            binding.root.showModernToast("Please enable 'SidePanel' in Accessibility Settings", Snackbar.LENGTH_LONG)
-            openAccessibilitySettings()
+
+        if (!hasActiveControlEngine(panelPrefs)) {
+            if (panelPrefs.useAutomationForGestures) {
+                binding.root.showModernToast("Shizuku / Root automation is inactive. Start Shizuku or enable Accessibility.", Snackbar.LENGTH_LONG)
+                startActivity(Intent(this, PermissionsActivity::class.java))
+            } else {
+                binding.root.showModernToast("Please enable 'SidePanel' in Accessibility Settings", Snackbar.LENGTH_LONG)
+                openAccessibilitySettings()
+            }
             return
+        }
+
+        // Ensure serviceEnabled stays accurate if testing while stopped, and only opens when active engine + overlay exist.
+        if (!panelPrefs.serviceEnabled) {
+            panelPrefs.setServiceEnabled(true, commit = true)
         }
         
         binding.root.showModernToast("Opening Sidebar...")

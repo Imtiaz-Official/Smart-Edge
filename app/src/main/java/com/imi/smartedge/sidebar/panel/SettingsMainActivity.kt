@@ -1094,10 +1094,7 @@ class SettingsMainActivity : AppCompatActivity() {
     }
 
     private fun applyGlobalRefresh() {
-        val intent = Intent(this, FloatingPanelService::class.java).apply {
-            action = FloatingPanelService.ACTION_REFRESH
-        }
-        startService(intent)
+        notifyFloatingPanelRefresh()
     }
 
     private inner class SearchResultsAdapter(private val onClick: (SettingItem, View) -> Unit) :

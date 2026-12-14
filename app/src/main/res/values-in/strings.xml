@@ -100,6 +100,7 @@
     <string name="game_mode_desc">Wajibkan usapan tegas di aplikasi terpilih</string>
 
     <string name="main_hero_subtitle">Pusat Kontrol Lancar</string>
+    <string name="main_permissions_setup_short">Atur</string>
     <string name="main_service_title">Layanan Sidebar</string>
     <string name="main_service_stopped">Layanan Dihentikan</string>
     <string name="main_service_running">Layanan Aktif</string>
@@ -293,6 +294,8 @@
     <string name="setup_grant_all">Izinkan semua</string>
     <string name="setup_all_granted">Semua diizinkan</string>
     <string name="setup_continue">Lanjutkan</string>
+    <string name="setup_progress_required">%1$d dari 2 izin wajib siap</string>
+    <string name="setup_ready_to_continue">Siap membuka Smart Edge</string>
     <string name="tools_enable_master">Aktifkan Alat Dasbor</string>
     <string name="tools_enable_master_desc">Sakelar utama untuk bagian dasbor sidebar (area bawah)</string>
     <string name="tools_dedicated_folder">Folder Alat Khusus</string>
@@ -524,4 +527,10 @@
     <string name="theme_auto_short">Sistem</string>
     <string name="theme_light_short">Terang</string>
     <string name="theme_dark_short">Gelap</string>
+    <string name="drag_zone_top_title">Layar belah atas</string>
+    <string name="drag_zone_top_sub">Sematkan di bagian atas</string>
+    <string name="drag_zone_freeform_title">Jendela bebas</string>
+    <string name="drag_zone_freeform_sub">Buka sebagai jendela mengambang</string>
+    <string name="drag_zone_bottom_title">Layar belah bawah</string>
+    <string name="drag_zone_bottom_sub">Sematkan di bagian bawah</string>
 </resources>

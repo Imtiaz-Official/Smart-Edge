@@ -53,7 +53,7 @@ class FloatingPanelService : Service() {
         }
     }
     
-    private var dragOverlay: android.widget.FrameLayout? = null
+    private var dragOverlay: DragDropOverlayView? = null
     private var dragOverlayParams: WindowManager.LayoutParams? = null
 
     private var isPanelOpen = false
@@ -105,6 +105,10 @@ class FloatingPanelService : Service() {
                 }
             }
         }
+    }
+
+    private val shizukuBinderDeadListener = rikka.shizuku.Shizuku.OnBinderDeadListener {
+        handler.post { enforceEngineOrStop() }
     }
 
     companion object {
@@ -159,14 +163,19 @@ class FloatingPanelService : Service() {
             startForeground(NOTIFICATION_ID, buildNotification())
         }
 
+        try {
+            rikka.shizuku.Shizuku.addBinderDeadListener(shizukuBinderDeadListener)
+        } catch (_: Exception) {}
+
+        // Only stop if Overlay + Engine are missing; onStartCommand handles ACTION_TOGGLE enabling serviceEnabled.
+        if (!canRunService()) {
+            panelPrefs.setServiceEnabled(false, commit = true)
+            stopSelf()
+            return
+        }
+
         initSidePanel()
         initPickerPanel()
-        
-        // Force enable notch gestures for debugging if we're in a debug build
-        // val isDebug = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
-        // if (isDebug) {
-        //    panelPrefs.notchGesturesEnabled = true
-        // }
 
         if (panelPrefs.serviceEnabled) {
             addEdgeHandle()
@@ -206,40 +215,49 @@ class FloatingPanelService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val action = intent?.action
-        
-        // If service is disabled, we only allow ACTION_TOGGLE or ACTION_STOP to proceed.
-        // Any other action should stop the service.
-        if (!panelPrefs.serviceEnabled && action != ACTION_TOGGLE && action != ACTION_STOP) {
+
+        if (action == ACTION_STOP) {
+            removeAllOverlayViews()
             stopSelf()
             return START_NOT_STICKY
         }
 
-        if (intent == null || action == null) {
-            if (panelPrefs.serviceEnabled) {
-                addEdgeHandle()
-            }
-        }
-        
-        when (action) {
-            ACTION_TOGGLE -> {
-                val newState = intent?.getBooleanExtra("target_state", !panelPrefs.serviceEnabled) ?: !panelPrefs.serviceEnabled
-                panelPrefs.setServiceEnabled(newState, commit = true)
-                
-                // Request Tile Update explicitly
+        if (action == ACTION_TOGGLE) {
+            val newState = intent.getBooleanExtra("target_state", !panelPrefs.serviceEnabled)
+            if (newState && !canRunService()) {
+                panelPrefs.setServiceEnabled(false, commit = true)
+                removeAllOverlayViews()
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                     TileService.requestListeningState(this, android.content.ComponentName(this, PanelTileService::class.java))
                 }
-                
-                if (newState) {
-                    addEdgeHandle()
-                    addNotchHandle()
-                } else {
-                    stopSelf()
-                }
+                stopSelf()
+                return START_NOT_STICKY
             }
-            ACTION_STOP -> {
+            panelPrefs.setServiceEnabled(newState, commit = true)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                TileService.requestListeningState(this, android.content.ComponentName(this, PanelTileService::class.java))
+            }
+            if (newState) {
+                addEdgeHandle()
+                addNotchHandle()
+            } else {
+                removeAllOverlayViews()
                 stopSelf()
             }
+            return if (panelPrefs.serviceEnabled) START_STICKY else START_NOT_STICKY
+        }
+
+        // Strict guard: never run or stay foreground without both enabled state and a live engine (Accessibility or active Shizuku/Root).
+        if (!enforceEngineOrStop()) {
+            return START_NOT_STICKY
+        }
+
+        if (intent == null || action == null) {
+            addEdgeHandle()
+            addNotchHandle()
+        }
+
+        when (action) {
             ACTION_OPEN -> {
                 openPanel()
             }
@@ -251,6 +269,7 @@ class FloatingPanelService : Service() {
             }
             ACTION_REFRESH -> {
                 serviceScope.launch {
+                    if (!enforceEngineOrStop()) return@launch
                     if (panelPrefs.getPanelApps().isEmpty()) {
                         val topApps = AppRepository(this@FloatingPanelService).getTop5Apps()
                         panelPrefs.setPanelApps(topApps)
@@ -461,6 +480,9 @@ class FloatingPanelService : Service() {
         super.onDestroy()
         isRunning = false
         try {
+            rikka.shizuku.Shizuku.removeBinderDeadListener(shizukuBinderDeadListener)
+        } catch (_: Exception) {}
+        try {
             cameraManager?.unregisterTorchCallback(torchCallback)
         } catch (e: Exception) {}
         
@@ -473,10 +495,35 @@ class FloatingPanelService : Service() {
             unregisterReceiver(systemDialogsReceiver)
             unregisterReceiver(packageReceiver)
         } catch (e: Exception) {}
+        removeAllOverlayViews()
+    }
+
+    private fun canRunService(): Boolean = canRunFloatingService(panelPrefs)
+
+    private fun removeAllOverlayViews() {
+        cancelAutoCloseTimer()
+        isPanelOpen = false
+        isPickerOpen = false
         removeView(edgeHandleView)
+        edgeHandleView = null
         removeView(secondaryEdgeHandleView)
+        secondaryEdgeHandleView = null
         removeView(notchHandleView)
+        notchHandleView = null
         removeView(rootLayout)
+    }
+
+    private fun enforceEngineOrStop(): Boolean {
+        if (panelPrefs.serviceEnabled && canRunService()) return true
+        if (!canRunService()) {
+            panelPrefs.setServiceEnabled(false, commit = true)
+        }
+        removeAllOverlayViews()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            TileService.requestListeningState(this, android.content.ComponentName(this, PanelTileService::class.java))
+        }
+        stopSelf()
+        return false
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -495,7 +542,7 @@ class FloatingPanelService : Service() {
             closePanel(immediate = true)
         }
 
-        if (panelPrefs.serviceEnabled) {
+        if (enforceEngineOrStop()) {
             val isLandscape = newConfig.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
             if (isLandscape && !panelPrefs.showInLandscape) {
                 edgeHandleView?.visibility = View.GONE
@@ -553,7 +600,7 @@ class FloatingPanelService : Service() {
 
     private fun addNotchHandle() {
         Log.d(TAG, "addNotchHandle called. Enabled: ${panelPrefs.notchGesturesEnabled}")
-        if (!panelPrefs.notchGesturesEnabled) {
+        if (!panelPrefs.notchGesturesEnabled || !canRunService()) {
             removeView(notchHandleView)
             notchHandleView = null
             return
@@ -886,27 +933,28 @@ class FloatingPanelService : Service() {
                                 else -> SplitScreenHelper.MODE_FREEFORM
                             }
                             
-                            // Don't close panel IMMEDIATELY here, wait for DRAG_ENDED
-                            // or it can leave a stuck drag shadow on some Android versions.
-                            
-                            // Delegate to Accessibility Service for higher privilege launch
-                            val splitIntent = Intent(this@FloatingPanelService, PanelAccessibilityService::class.java).apply {
-                                action = PanelAccessibilityService.ACTION_SPLIT_SCREEN
-                                putExtra(PanelAccessibilityService.EXTRA_PKG, packageName)
-                                putExtra(PanelAccessibilityService.EXTRA_MODE, mode)
+                            if (mode == SplitScreenHelper.MODE_FREEFORM || !isAccessibilityServiceEnabled()) {
+                                this@FloatingPanelService.handler.postDelayed({
+                                    SplitScreenHelper.launchApp(this@FloatingPanelService, packageName, mode)
+                                }, 180L)
+                            } else {
+                                val splitIntent = Intent(this@FloatingPanelService, PanelAccessibilityService::class.java).apply {
+                                    action = PanelAccessibilityService.ACTION_SPLIT_SCREEN
+                                    putExtra(PanelAccessibilityService.EXTRA_PKG, packageName)
+                                    putExtra(PanelAccessibilityService.EXTRA_MODE, mode)
+                                }
+                                startService(splitIntent)
                             }
-                            startService(splitIntent)
                         }
                         true
                     }
                     android.view.DragEvent.ACTION_DRAG_ENDED -> {
                         showDragOverlay(false) // Safety cleanup
-                        // If drop was successful, we close the panel with a small delay
-                        // to ensure the system has finished the drag operation completely.
+                        // Close the panel via the Service handler after drag completes so View.getHandler() isn't null.
                         if (event.result) {
-                            v.postDelayed({
+                            this@FloatingPanelService.handler.postDelayed({
                                 closePanel(immediate = true)
-                            }, 100)
+                            }, 80L)
                         }
                         true
                     }
@@ -930,7 +978,7 @@ class FloatingPanelService : Service() {
     }
 
     private fun openPanel(fromRight: Boolean = panelPrefs.panelSide != PanelPreferences.SIDE_LEFT) {
-        if (isPanelOpen || !panelPrefs.serviceEnabled) return
+        if (isPanelOpen || !enforceEngineOrStop()) return
         isPanelOpen = true
         isPanelOpenedFromRight = fromRight
         resetAutoCloseTimer()
@@ -1091,6 +1139,7 @@ class FloatingPanelService : Service() {
     }
 
     private fun togglePicker(enableEditMode: Boolean = true) {
+        if (!enforceEngineOrStop()) return
         val currentTime = System.currentTimeMillis()
         if (currentTime - lastPickerToggleTime < 600) return
         lastPickerToggleTime = currentTime
@@ -1308,55 +1357,10 @@ class FloatingPanelService : Service() {
     private var indicatorText: android.widget.TextView? = null
     private var indicatorFadeRunnable: Runnable? = null
 
-    private var tvTopZone: android.widget.TextView? = null
-    private var tvBottomZone: android.widget.TextView? = null
-    private var tvFreeformZone: android.widget.TextView? = null
-
     private fun initDragOverlay() {
         if (dragOverlay != null) return
-        
-        val density = resources.displayMetrics.density
-        dragOverlay = android.widget.FrameLayout(this).apply {
-            setBackgroundColor(android.graphics.Color.parseColor("#4D000000")) // 30% Dim
-        }
 
-        val createZone = { text: String, grav: Int ->
-            android.widget.TextView(this).apply {
-                this.text = text
-                setTextColor(android.graphics.Color.WHITE)
-                textSize = 18f
-                gravity = android.view.Gravity.CENTER
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(android.graphics.Color.parseColor("#33FFFFFF"))
-                    setStroke(dpToPx(2), android.graphics.Color.parseColor("#80FFFFFF"))
-                    cornerRadius = dpToPx(16).toFloat()
-                }
-                alpha = 0.5f
-                layoutParams = android.widget.FrameLayout.LayoutParams(
-                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                    0
-                ).apply {
-                    gravity = grav
-                    val m = dpToPx(20)
-                    setMargins(m, m, m, m)
-                }
-            }
-        }
-
-        tvTopZone = createZone("TOP SPLIT", Gravity.TOP).apply { 
-            layoutParams.height = (resources.displayMetrics.heightPixels * 0.28).toInt()
-        }
-        tvBottomZone = createZone("BOTTOM SPLIT", Gravity.BOTTOM).apply { 
-            layoutParams.height = (resources.displayMetrics.heightPixels * 0.28).toInt()
-        }
-        tvFreeformZone = createZone("FREEFORM WINDOW", Gravity.CENTER).apply { 
-            layoutParams.height = (resources.displayMetrics.heightPixels * 0.30).toInt()
-        }
-
-        dragOverlay?.addView(tvTopZone)
-        dragOverlay?.addView(tvBottomZone)
-        dragOverlay?.addView(tvFreeformZone)
-
+        dragOverlay = DragDropOverlayView(this)
         dragOverlayParams = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -1372,6 +1376,7 @@ class FloatingPanelService : Service() {
         if (show) {
             initDragOverlay()
             val overlay = dragOverlay ?: return
+            overlay.refreshTheme(panelPrefs)
             if (!overlay.isAttachedToWindow && dragOverlayParams != null) {
                 try {
                     windowManager.addView(overlay, dragOverlayParams)
@@ -1380,11 +1385,14 @@ class FloatingPanelService : Service() {
             overlay.visibility = View.VISIBLE
             overlay.animate().cancel()
             overlay.alpha = 0f
-            overlay.animate().alpha(1f).setDuration(200).start()
+            overlay.animate().alpha(1f).setDuration(180).start()
+            setDragPanelReceded(true)
         } else {
+            setDragPanelReceded(false)
             val overlay = dragOverlay ?: return
+            overlay.resetSelection()
             overlay.animate().cancel()
-            overlay.animate().alpha(0f).setDuration(200).withEndAction {
+            overlay.animate().alpha(0f).setDuration(170).withEndAction {
                 overlay.visibility = View.GONE
                 if (overlay.isAttachedToWindow) {
                     try {
@@ -1395,25 +1403,28 @@ class FloatingPanelService : Service() {
         }
     }
 
+    private fun setDragPanelReceded(receded: Boolean) {
+        val targetAlpha = if (receded) 0.16f else 1f
+        val targetScale = if (receded) 0.96f else 1f
+        listOfNotNull(sidePanelView, pickerPanelView).forEach { panel ->
+            if (panel.visibility == View.VISIBLE) {
+                panel.animate().cancel()
+                panel.animate()
+                    .alpha(targetAlpha)
+                    .scaleX(targetScale)
+                    .scaleY(targetScale)
+                    .setDuration(160)
+                    .start()
+            } else if (!receded) {
+                panel.alpha = 1f
+                panel.scaleX = 1f
+                panel.scaleY = 1f
+            }
+        }
+    }
+
     private fun updateDragOverlay(y: Float, screenHeight: Int) {
-        val reset = { v: View? -> 
-            v?.alpha = 0.5f
-            (v?.background as? android.graphics.drawable.GradientDrawable)?.setColor(android.graphics.Color.parseColor("#33FFFFFF"))
-        }
-        val highlight = { v: View? -> 
-            v?.alpha = 1.0f
-            (v?.background as? android.graphics.drawable.GradientDrawable)?.setColor(android.graphics.Color.parseColor("#804A9EFF"))
-        }
-
-        reset(tvTopZone)
-        reset(tvBottomZone)
-        reset(tvFreeformZone)
-
-        when {
-            y < screenHeight * 0.30 -> highlight(tvTopZone)
-            y > screenHeight * 0.70 -> highlight(tvBottomZone)
-            else -> highlight(tvFreeformZone)
-        }
+        dragOverlay?.updateForDragY(y, screenHeight, panelPrefs.hapticEnabled)
     }
 
     fun adjustVolume(delta: Int) {

@@ -783,9 +783,6 @@ class AppearanceSettingsActivity : AppCompatActivity() {
     }
 
     private fun applyOnly() {
-        val intent = Intent(this, FloatingPanelService::class.java).apply {
-            action = FloatingPanelService.ACTION_REFRESH
-        }
-        startService(intent)
+        notifyFloatingPanelRefresh()
     }
 }

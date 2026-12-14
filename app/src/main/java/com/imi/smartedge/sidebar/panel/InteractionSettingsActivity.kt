@@ -45,9 +45,40 @@ class InteractionSettingsActivity : AppCompatActivity() {
         handleDeepLink()
     }
 
+    private val shizukuDeadListener = rikka.shizuku.Shizuku.OnBinderDeadListener {
+        runOnUiThread { syncAutomationUIAndService() }
+    }
+
+    private val shizukuReceivedListener = rikka.shizuku.Shizuku.OnBinderReceivedListener {
+        runOnUiThread { syncAutomationUIAndService() }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        try {
+            rikka.shizuku.Shizuku.addBinderDeadListener(shizukuDeadListener)
+            rikka.shizuku.Shizuku.addBinderReceivedListener(shizukuReceivedListener)
+        } catch (_: Exception) {}
+    }
+
+    override fun onStop() {
+        super.onStop()
+        try {
+            rikka.shizuku.Shizuku.removeBinderDeadListener(shizukuDeadListener)
+            rikka.shizuku.Shizuku.removeBinderReceivedListener(shizukuReceivedListener)
+        } catch (_: Exception) {}
+    }
+
     override fun onResume() {
         super.onResume()
+        syncAutomationUIAndService()
+    }
+
+    private fun syncAutomationUIAndService() {
         updateSecureSettingsUI()
+        if (!canRunFloatingService(panelPrefs) && (panelPrefs.serviceEnabled || FloatingPanelService.isRunning)) {
+            stopFloatingPanelService(disablePref = true)
+        }
     }
 
     private fun configureSliderFormatters() {
@@ -170,11 +201,13 @@ class InteractionSettingsActivity : AppCompatActivity() {
             else -> getString(R.string.freeform_size_standard)
         }
         binding.layoutFreeformSize.trailingText = sizeModeStr
-        binding.layoutCustomWindowingMode.trailingText =
-            "${panelPrefs.freeformWindowingModeInt} ${if (panelPrefs.freeformWindowingModeInt == 5) "(Standard)" else ""}"
+        val modeVal = panelPrefs.freeformWindowingModeInt
+        binding.layoutCustomWindowingMode.trailingText = formatWindowingModeLabel(modeVal)
 
         // 3. SHORTCUTS & AUTOMATION
-        binding.featureAutomationGestures.setCheckedSilently(panelPrefs.useAutomationForGestures)
+        binding.featureAutomationGestures.setCheckedSilently(
+            panelPrefs.useAutomationForGestures && AutomationManager.isAutomationPossible()
+        )
 
         // 4. SYSTEM BEHAVIOR
         binding.featureAutoClose.trailingText = autoCloseLabel(panelPrefs.autoCloseTimeout)
@@ -224,13 +257,20 @@ class InteractionSettingsActivity : AppCompatActivity() {
     private fun updateSecureSettingsUI() {
         if (AutomationManager.isShizukuAvailable()) {
             binding.btnAutomationSettings.trailingText = getString(R.string.tools_connected)
+            binding.featureAutomationGestures.setCheckedSilently(panelPrefs.useAutomationForGestures)
             return
         }
         binding.btnAutomationSettings.trailingText = getString(R.string.perm_btn_configure)
+        binding.featureAutomationGestures.setCheckedSilently(false)
         lifecycleScope.launch {
             val rootAvailable = withContext(Dispatchers.IO) { AutomationManager.isRootAvailable() }
-            if (!isDestroyed && !isFinishing && rootAvailable) {
-                binding.btnAutomationSettings.trailingText = getString(R.string.perm_status_active)
+            if (!isDestroyed && !isFinishing) {
+                if (rootAvailable) {
+                    binding.btnAutomationSettings.trailingText = getString(R.string.perm_status_active)
+                    binding.featureAutomationGestures.setCheckedSilently(panelPrefs.useAutomationForGestures)
+                } else {
+                    binding.featureAutomationGestures.setCheckedSilently(false)
+                }
             }
         }
     }
@@ -418,17 +458,17 @@ class InteractionSettingsActivity : AppCompatActivity() {
         }
 
         binding.layoutCustomWindowingMode.setOnClickListener {
+            val defaultMode = if (VivoUtils.isVivo()) 106 else 5
             showNumberInputSheet(
                 title = getString(R.string.dialog_custom_windowing_mode),
                 subtitle = "Override OEM freeform launch flag",
                 hint = "Enter Windowing Mode ID",
                 initialValue = panelPrefs.freeformWindowingModeInt.toString(),
-                helperNote = "Common OEM Windowing IDs:\n• Nothing OS: 102\n• Xiaomi / HyperOS: 12\n• iQOO / OriginOS / Vivo: 100\n• Realme / Oppo / OnePlus: 100\n• AOSP Default: 5"
+                helperNote = "Common OEM Windowing IDs:\n• OriginOS / Vivo / iQOO: 106\n• Nothing OS: 102\n• Xiaomi / HyperOS: 12\n• Realme / Oppo / OnePlus: 100\n• AOSP Default: 5"
             ) { parsed ->
-                val newVal = parsed ?: 5
+                val newVal = parsed ?: defaultMode
                 panelPrefs.freeformWindowingModeInt = newVal
-                binding.layoutCustomWindowingMode.trailingText =
-                    "$newVal ${if (newVal == 5) "(Standard)" else ""}"
+                binding.layoutCustomWindowingMode.trailingText = formatWindowingModeLabel(newVal)
                 applyOnly()
             }
         }
@@ -471,7 +511,11 @@ class InteractionSettingsActivity : AppCompatActivity() {
                 return@setOnCheckedChangeListener
             }
             panelPrefs.useAutomationForGestures = isChecked
-            applyOnly()
+            if (!isChecked && !canRunFloatingService(panelPrefs)) {
+                stopFloatingPanelService(disablePref = true)
+            } else {
+                applyOnly()
+            }
         }
 
         binding.btnAutomationSettings.setOnClickListener {
@@ -643,10 +687,13 @@ class InteractionSettingsActivity : AppCompatActivity() {
     }
 
     private fun applyOnly() {
-        val intent = Intent(this, FloatingPanelService::class.java).apply {
-            action = FloatingPanelService.ACTION_REFRESH
-        }
-        startService(intent)
+        notifyFloatingPanelRefresh()
+    }
+
+    private fun formatWindowingModeLabel(mode: Int): String = when (mode) {
+        106 -> "106 (OriginOS)"
+        5 -> "5 (Standard)"
+        else -> mode.toString()
     }
 
     private fun pinShortcut() {

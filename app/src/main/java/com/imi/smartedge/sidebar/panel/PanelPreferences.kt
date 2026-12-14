@@ -507,11 +507,11 @@ class PanelPreferences(context: Context) {
         set(value) = prefs.edit { putString(KEY_FREEFORM_WINDOW_MODE, value) }
 
     var freeformWindowingModeInt: Int
-        get() = prefs.getInt(KEY_FREEFORM_WINDOWING_MODE_INT, 5)
+        get() = prefs.getInt(KEY_FREEFORM_WINDOWING_MODE_INT, if (VivoUtils.isVivo()) 106 else 5)
         set(value) = prefs.edit { putInt(KEY_FREEFORM_WINDOWING_MODE_INT, value) }
 
     var useShellForFreeform: Boolean
-        get() = prefs.getBoolean(KEY_USE_SHELL_FOR_FREEFORM, false)
+        get() = prefs.getBoolean(KEY_USE_SHELL_FOR_FREEFORM, VivoUtils.isVivo())
         set(value) = prefs.edit { putBoolean(KEY_USE_SHELL_FOR_FREEFORM, value) }
 
     var freeformCustomWidth: Int
@@ -861,7 +861,7 @@ class PanelPreferences(context: Context) {
         set(value) = prefs.edit { putInt(KEY_NOTCH_LONG_PRESS_ACTION, value) }
 
     var serviceEnabled: Boolean
-        get() = prefs.getBoolean("service_enabled", true)
+        get() = prefs.getBoolean("service_enabled", false)
         set(value) = setServiceEnabled(value, false)
 
     fun setServiceEnabled(enabled: Boolean, commit: Boolean = false) {

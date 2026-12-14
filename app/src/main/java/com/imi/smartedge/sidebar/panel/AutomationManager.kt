@@ -138,26 +138,13 @@ object AutomationManager {
         return try {
             val intent = context.packageManager.getLaunchIntentForPackage(packageName) ?: return false
             val component = intent.component?.flattenToShortString() ?: return false
-            
-            // Get real screen metrics to ensure accurate centering
-            val wm = context.getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager
-            val size = android.graphics.Point()
-            wm.defaultDisplay.getRealSize(size)
-            val w = size.x
-            val h = size.y
-            
-            // Use a 75% window size for better snap compatibility
-            val factor = 0.75
-            val winW = (w * factor).toInt()
-            val winH = (h * factor).toInt()
-            val left = (w - winW) / 2
-            val top = (h - winH) / 2
-            val right = left + winW
-            val bottom = top + winH
-            
-            // am start -n com.pkg/.Activity --windowingMode 106 --bounds 100,100,800,1200
-            // Added --activity-clear-task to ensure a fresh window placement
-            val cmd = "am start -n $component --windowingMode $windowingMode --bounds $left,$top,$right,$bottom"
+
+            val extraFlags = if (windowingMode == 106) {
+                "--ez vivo_small_window true --ez is_vivo_freeform true"
+            } else {
+                ""
+            }
+            val cmd = "am start -n $component --windowingMode $windowingMode $extraFlags".trim()
             execute(cmd)
         } catch (e: Exception) {
             Log.e(TAG, "Shell launch failed", e)

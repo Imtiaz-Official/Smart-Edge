@@ -46,41 +46,44 @@
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/btnPermissionsStatus"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
                 android:clickable="true"
                 android:contentDescription="@string/section_permissions_setup"
                 android:focusable="true"
+                android:visibility="gone"
                 app:cardBackgroundColor="?attr/colorSecondaryContainer"
-                app:cardCornerRadius="21dp"
+                app:cardCornerRadius="17dp"
                 app:cardElevation="0dp"
                 app:contentPadding="0dp"
                 app:strokeColor="?attr/colorOutlineVariant"
                 app:strokeWidth="1dp">
 
-                <FrameLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent">
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="12dp">
 
                     <ImageView
                         android:id="@+id/ivShieldIcon"
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:layout_gravity="center"
-                        android:src="@drawable/ic_shield_check"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:layout_marginEnd="6dp"
+                        android:src="@drawable/ic_shield_alert"
                         app:tint="?attr/colorOnSecondaryContainer" />
 
-                    <ImageView
-                        android:id="@+id/badgePermissionAlert"
-                        android:layout_width="8dp"
-                        android:layout_height="8dp"
-                        android:layout_gravity="top|end"
-                        android:layout_marginTop="7dp"
-                        android:layout_marginEnd="7dp"
-                        android:src="@drawable/bg_status_dot"
-                        android:visibility="gone"
-                        app:tint="?attr/colorError" />
-                </FrameLayout>
+                    <TextView
+                        android:id="@+id/tvPermissionsBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:singleLine="true"
+                        android:text="@string/main_permissions_setup_short"
+                        android:textColor="?attr/colorOnSecondaryContainer"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
     </com.google.android.material.appbar.AppBarLayout>

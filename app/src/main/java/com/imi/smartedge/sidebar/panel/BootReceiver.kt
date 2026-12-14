@@ -18,12 +18,14 @@ class BootReceiver : BroadcastReceiver() {
 
         val prefs = PanelPreferences(context)
         if (!prefs.autoStart) return
-        
-        // Force service to be enabled on reboot if autoStart is true, 
-        // even if it was stopped via notification in previous session.
-        prefs.serviceEnabled = true
-        
-        if (!isAccessibilityServiceEnabled(context)) return
+
+        if (!context.canRunFloatingService(prefs)) {
+            prefs.setServiceEnabled(false, commit = true)
+            return
+        }
+
+        // Force service to be enabled on reboot if autoStart is true and engine + overlay are ready.
+        prefs.setServiceEnabled(true, commit = true)
 
         val serviceIntent = Intent(context, FloatingPanelService::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -31,25 +33,5 @@ class BootReceiver : BroadcastReceiver() {
         } else {
             context.startService(serviceIntent)
         }
-    }
-
-    private fun isAccessibilityServiceEnabled(context: Context): Boolean {
-        if (PanelAccessibilityService.isRunning) return true
-        
-        val enabledServices = android.provider.Settings.Secure.getString(
-            context.contentResolver,
-            android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
-        ) ?: return false
-        
-        val colonSplitter = android.text.TextUtils.SimpleStringSplitter(':')
-        colonSplitter.setString(enabledServices)
-        
-        while (colonSplitter.hasNext()) {
-            val componentName = colonSplitter.next()
-            if (componentName.equals("${context.packageName}/${PanelAccessibilityService::class.java.name}", ignoreCase = true)) {
-                return true
-            }
-        }
-        return false
     }
 }

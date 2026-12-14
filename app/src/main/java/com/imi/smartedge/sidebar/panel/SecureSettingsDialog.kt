@@ -392,11 +392,6 @@ class SecureSettingsDialog : DialogFragment() {
     }
 
     private fun applyOnly() {
-        try {
-            val intent = Intent(requireContext(), FloatingPanelService::class.java).apply {
-                action = FloatingPanelService.ACTION_REFRESH
-            }
-            requireContext().startService(intent)
-        } catch (_: Exception) {}
+        context?.notifyFloatingPanelRefresh()
     }
 }

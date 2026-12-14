@@ -116,6 +116,19 @@ class PanelAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
         instance = this
         isRunning = true
+        if (android.provider.Settings.canDrawOverlays(this)) {
+            panelPrefs.setServiceEnabled(true, commit = true)
+            val serviceIntent = Intent(this, FloatingPanelService::class.java).apply {
+                action = FloatingPanelService.ACTION_REFRESH
+            }
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    startForegroundService(serviceIntent)
+                } else {
+                    startService(serviceIntent)
+                }
+            } catch (_: Exception) {}
+        }
     }
 
     override fun onDestroy() {
@@ -200,21 +213,19 @@ class PanelAccessibilityService : AccessibilityService() {
      */
     private fun triggerSplitScreen(pkg: String, mode: Int) {
         val handler = android.os.Handler(android.os.Looper.getMainLooper())
-        val isVivo = VivoUtils.isVivo()
-
-        if (isVivo) {
-            SplitScreenHelper.launchApp(this, pkg, mode)
-        } else {
-            // Standard AOSP path: toggle split, wait for animation, then launch second app
+        // Wait briefly so FloatingPanelService's overlay fully dismisses before requesting split-screen.
+        handler.postDelayed({
+            if (VivoUtils.isVivo() && AutomationManager.isShizukuAvailable()) {
+                // Native Vivo policy enters split itself via Shizuku; the AOSP toggle would only create an empty split.
+                SplitScreenHelper.launchApp(this, pkg, mode)
+                return@postDelayed
+            }
             val toggled = performGlobalAction(GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN)
-
-            // On many AOSP/Pixel versions, we need a significant delay for the system to dock the first app.
-            // If toggle failed (e.g. only one app open), we still try to launch adjacent.
-            val delay = if (toggled) 1000L else 500L
+            val delay = if (toggled) 650L else 300L
             handler.postDelayed({
                 SplitScreenHelper.launchApp(this, pkg, mode)
             }, delay)
-        }
+        }, 180L)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -277,10 +288,17 @@ class PanelAccessibilityService : AccessibilityService() {
             instance = null
         }
         isRunning = false
-        val stopIntent = Intent(this, FloatingPanelService::class.java).apply {
-            action = FloatingPanelService.ACTION_STOP
+        if (!hasActiveControlEngine(panelPrefs)) {
+            panelPrefs.setServiceEnabled(false, commit = true)
+            val stopIntent = Intent(this, FloatingPanelService::class.java).apply {
+                action = FloatingPanelService.ACTION_STOP
+            }
+            try {
+                startService(stopIntent)
+            } catch (_: Exception) {
+                stopService(Intent(this, FloatingPanelService::class.java))
+            }
         }
-        startService(stopIntent)
         return super.onUnbind(intent)
     }
 }

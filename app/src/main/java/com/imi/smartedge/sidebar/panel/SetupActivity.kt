@@ -1,12 +1,18 @@
 package com.imi.smartedge.sidebar.panel
 
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.util.TypedValue
+import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.imi.smartedge.sidebar.panel.databinding.ActivitySetupBinding
 
 class SetupActivity : AppCompatActivity() {
@@ -38,6 +44,7 @@ class SetupActivity : AppCompatActivity() {
         panelPrefs = PanelPreferences(this)
 
         supportActionBar?.hide()
+        applyFooterInsets()
 
         isManageMode = intent.getBooleanExtra(EXTRA_MANAGE_MODE, false)
         if (isManageMode) {
@@ -108,47 +115,109 @@ class SetupActivity : AppCompatActivity() {
         val hasNotifications = isNotificationAccessEnabled()
         val hasAutomation = panelPrefs.useAutomationForGestures && AutomationManager.isAutomationPossible()
 
-        updateCardState(binding.cardOverlay, binding.actionOverlay, hasOverlay)
-        updateCardState(binding.cardAccessibility, binding.actionAccessibility, hasAccessibility)
-        updateCardState(binding.cardBattery, binding.actionBattery, hasBattery)
-        updateCardState(binding.cardNotifications, binding.actionNotifications, hasNotifications)
-        
-        // Update Native Gesture Label with status
-        val status = when {
+        updateRowState(
+            row = binding.cardOverlay,
+            badge = binding.badgeOverlay,
+            chevron = binding.actionOverlay,
+            isGranted = hasOverlay,
+            grantedText = getString(R.string.perm_status_active),
+            missingText = getString(R.string.perm_btn_grant),
+            isRequired = true
+        )
+        updateRowState(
+            row = binding.cardAccessibility,
+            badge = binding.badgeAccessibility,
+            chevron = binding.actionAccessibility,
+            isGranted = hasAccessibility,
+            grantedText = getString(R.string.perm_status_active),
+            missingText = getString(R.string.perm_btn_grant),
+            isRequired = true
+        )
+        updateRowState(
+            row = binding.cardBattery,
+            badge = binding.badgeBattery,
+            chevron = binding.actionBattery,
+            isGranted = hasBattery,
+            grantedText = getString(R.string.perm_status_unrestricted),
+            missingText = getString(R.string.perm_status_optimized),
+            isRequired = false
+        )
+        updateRowState(
+            row = binding.cardNotifications,
+            badge = binding.badgeNotifications,
+            chevron = binding.actionNotifications,
+            isGranted = hasNotifications,
+            grantedText = getString(R.string.perm_status_active),
+            missingText = getString(R.string.perm_status_optional),
+            isRequired = false
+        )
+
+        val autoStatusText = when {
+            AutomationManager.isRootAvailable() && panelPrefs.useAutomationForGestures -> "Root Active"
+            AutomationManager.isShizukuAvailable() && panelPrefs.useAutomationForGestures -> "Shizuku Active"
+            else -> getString(R.string.perm_btn_configure)
+        }
+        val statusSuffix = when {
             AutomationManager.isRootAvailable() -> " (Root)"
             AutomationManager.isShizukuAvailable() -> " (Shizuku)"
             else -> ""
         }
-        binding.titleAutomation.text = "${getString(R.string.setup_automation_title)}$status"
-        updateCardState(binding.cardAutomation, binding.actionAutomation, hasAutomation)
-        
-        // Auto-start is hard to detect on most OEMs, but we can detect on MIUI
-        updateCardState(binding.cardAutoStart, binding.actionAutoStart, hasAutoStart)
+        binding.titleAutomation.text = "${getString(R.string.setup_automation_title)}$statusSuffix"
+        updateRowState(
+            row = binding.cardAutomation,
+            badge = binding.badgeAutomation,
+            chevron = binding.actionAutomation,
+            isGranted = hasAutomation,
+            grantedText = autoStatusText,
+            missingText = autoStatusText,
+            isRequired = false
+        )
 
-        val requiredGranted = hasOverlay && (hasAccessibility || hasAutomation)
-        binding.btnContinue.isEnabled = if (isManageMode) true else requiredGranted
-        
-        val typedValue = android.util.TypedValue()
-        if (isManageMode || requiredGranted) {
-            binding.btnContinue.alpha = 1.0f
-            // Use Primary color when enabled instead of hardcoded neon green
-            theme.resolveAttribute(com.google.android.material.R.attr.colorPrimary, typedValue, true)
-            binding.btnContinue.setBackgroundColor(typedValue.data)
-            theme.resolveAttribute(com.google.android.material.R.attr.colorOnPrimary, typedValue, true)
-            binding.btnContinue.setTextColor(typedValue.data)
+        updateRowState(
+            row = binding.cardAutoStart,
+            badge = binding.badgeAutoStart,
+            chevron = binding.actionAutoStart,
+            isGranted = hasAutoStart,
+            grantedText = getString(R.string.perm_status_configured),
+            missingText = getString(R.string.perm_btn_manage),
+            isRequired = false
+        )
+
+        val requiredCount = (if (hasOverlay) 1 else 0) + (if (hasAccessibility || hasAutomation) 1 else 0)
+        val requiredGranted = requiredCount == 2
+
+        val isNightMode = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val tv = TypedValue()
+        binding.progressSetup.setProgressCompat(requiredCount, true)
+        if (requiredGranted) {
+            val okColor = Color.parseColor(if (isNightMode) "#6EE7B7" else "#15803D")
+            binding.ivProgressShield.setImageResource(R.drawable.ic_shield_check)
+            binding.ivProgressShield.imageTintList = ColorStateList.valueOf(okColor)
+            binding.progressSetup.setIndicatorColor(okColor)
+            binding.tvSetupProgress.text = getString(R.string.setup_ready_to_continue)
         } else {
-            binding.btnContinue.alpha = 0.3f // "Blurred" / Faded effect
+            theme.resolveAttribute(com.google.android.material.R.attr.colorPrimary, tv, true)
+            binding.ivProgressShield.setImageResource(R.drawable.ic_shield_alert)
+            binding.ivProgressShield.imageTintList = ColorStateList.valueOf(tv.data)
+            binding.progressSetup.setIndicatorColor(tv.data)
+            binding.tvSetupProgress.text = getString(R.string.setup_progress_required, requiredCount)
         }
-        
+
+        binding.btnContinue.isEnabled = if (isManageMode) true else requiredGranted
+
         val allGranted = requiredGranted && hasBattery && hasAutoStart && hasNotifications
+        binding.btnGrantAll.visibility = if (allGranted) View.GONE else View.VISIBLE
         binding.btnGrantAll.isEnabled = !allGranted
-        
-        if (allGranted) {
-            binding.btnGrantAll.text = getString(R.string.setup_all_granted)
-            binding.btnGrantAll.alpha = 0.5f
-        } else {
-            binding.btnGrantAll.text = getString(R.string.setup_grant_all)
-            binding.btnGrantAll.alpha = 1.0f
+    }
+
+    private fun applyFooterInsets() {
+        val footer = binding.layoutSetupFooter
+        val baseBottom = footer.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(footer) { v, insets ->
+            val navBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+            v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, baseBottom + navBars.bottom)
+            insets
         }
     }
 
@@ -186,45 +255,19 @@ class SetupActivity : AppCompatActivity() {
         }
     }
 
-    private fun updateCardState(
-        card: com.google.android.material.card.MaterialCardView,
-        action: android.widget.ImageView,
-        isGranted: Boolean
+    private fun updateRowState(
+        row: android.widget.LinearLayout,
+        badge: android.widget.TextView,
+        chevron: android.widget.ImageView,
+        isGranted: Boolean,
+        grantedText: String,
+        missingText: String,
+        isRequired: Boolean
     ) {
-        val typedValue = android.util.TypedValue()
-        
-        // Find the title and description to dim them individually instead of the whole card
-        val container = card.getChildAt(0) as? android.view.ViewGroup
-        val textContainer = container?.getChildAt(1) as? android.view.ViewGroup
-        val title = textContainer?.getChildAt(0) as? android.widget.TextView
-        val desc = textContainer?.getChildAt(1) as? android.widget.TextView
-        
-        if (isGranted) {
-            theme.resolveAttribute(com.google.android.material.R.attr.colorSurfaceContainerHigh, typedValue, true)
-            card.setCardBackgroundColor(typedValue.data)
-            
-            action.setImageResource(android.R.drawable.checkbox_on_background)
-            action.imageTintList = android.content.res.ColorStateList.valueOf(
-                android.graphics.Color.parseColor("#00FF00") // ELECTRIC GREEN
-            )
-            // Allow clicking to toggle even when granted for internal preferences
-            card.isClickable = card.id == binding.cardAutoStart.id || 
-                             card.id == binding.cardAutomation.id
-            card.alpha = 1.0f // Keep full opacity for the card
-            title?.alpha = 1.0f // Set to normal
-            desc?.alpha = 1.0f  // Set to normal
-        } else {
-            theme.resolveAttribute(com.google.android.material.R.attr.colorSurfaceContainerHigh, typedValue, true)
-            card.setCardBackgroundColor(typedValue.data)
-
-            action.setImageResource(R.drawable.ic_chevron_right)
-            theme.resolveAttribute(com.google.android.material.R.attr.colorOnSurfaceVariant, typedValue, true)
-            action.imageTintList = android.content.res.ColorStateList.valueOf(typedValue.data)
-            card.isClickable = true
-            card.alpha = 1.0f
-            title?.alpha = 1.0f
-            desc?.alpha = 1.0f
-        }
+        applyPermissionBadge(badge, isGranted, grantedText, missingText, isRequired)
+        val allowReconfigure = row.id == binding.cardAutoStart.id || row.id == binding.cardAutomation.id
+        row.isClickable = !isGranted || allowReconfigure
+        chevron.visibility = if (!isGranted || allowReconfigure) View.VISIBLE else View.GONE
     }
 
     private fun hasOverlayPermission(): Boolean = Settings.canDrawOverlays(this)
