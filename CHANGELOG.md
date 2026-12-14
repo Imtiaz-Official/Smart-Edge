@@ -6,7 +6,22 @@
 
 ---
 
-### v1.3.9 (Latest)
+### v1.4.0 (Latest)
+- **feat(ui)**: Major Material 3 overhaul with Obsidian & Violet palette, light/dark status bar contrast fixes (`is_light_theme`, `applySystemBarAppearance`), and conditional Home **Setup** pill.
+- **feat(theming)**: Added Global App Accent Engine (`AppAccentHelper`) with 8 curated presets, custom seed color picker, and Android 12+ Material You integration across Activities and modals.
+- **feat(settings)**: Rebuilt Settings Hub and all 5 sub-screens with reusable M3 rows (`SettingsActionRow`, `SettingsSwitchRow`, `SettingsSliderRow`), live Icon & Handle previews (`IconAppearancePreviewView`, `EdgeHandlePreviewView`), quick-jump chips, working hub search, inline slider reset buttons, smooth continuous sectioned sliders (`DefaultMarkerSlider`), 34 unique `ic_row_*` icons, Material Outlined permission icons, and clean color-only swatch pickers in Appearance.
+- **feat(onboarding)**: Redesigned First-Launch Setup page, Pinned Apps picker with full text wrapping, interactive **How To Use** demo guide (`HowToUseDemoView`), and Support Development banner.
+- **feat(dialogs)**: Replaced legacy popups with blur-free solid centered M3 cards, dark-focused selected row highlights, tonal Cancel pills, and unified solid capsule toasts (`showModernToast`) supporting both Activities and `WindowManager`/Accessibility overlays.
+- **feat(multitasking)**: Replaced drag-to-split zones with `DragDropOverlayView` featuring live accent-tinted cards, wireframe layout icons, safe insets, overshoot animations, and zone haptics.
+- **feat(originos)**: Added OriginOS 7 / Vivo native scaled freeform launch (`setVivoFreeformStartInfo`, mode `106`) and Shizuku-proxied `VivoMultiWindowRequest` split-screen launching (`performVivoMultiWindowPolicy`).
+- **feat(icons)**: Rebuilt adaptive icon masking and badge rendering engine (`IconShapeHelper`) with live preview updates.
+- **feat(localization)**: Added full Indonesian (`values-in`) language localization.
+- **fix(colors)**: Fixed custom background & accent ARGB alpha being clamped to `#E6` (#94), plus fixed **Reset to Defaults** to restore all UI and accent preferences.
+- **fix(service)**: Enforced strict control-engine gating (`canRunFloatingService` + Shizuku `OnBinderDeadListener`), Accessibility auto-start, in-app `ACTION_TOGGLE`, and drag-and-drop handler safety.
+
+---
+
+### v1.3.9
 - **feat(appearance)**: Added customizable column layout for All Apps Drawer with 3 Columns set as default.
 - **feat(drawer)**: Added Recommended section in All Apps drawer showing 6 most used / recently opened apps with real-time dynamic refresh.
 - **feat(search)**: Modernized drawer search bar with frosted capsule glass styling, crisp vector icon, and quick clear button.

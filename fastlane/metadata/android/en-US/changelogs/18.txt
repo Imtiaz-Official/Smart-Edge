@@ -1,0 +1,10 @@
+- Major Material 3 UI overhaul with Obsidian & Violet palette, light/dark status bar contrast fixes, and conditional Home Setup pill.
+- Added Global App Accent Engine with 8 curated presets, custom accent color picker, and Android 12+ Material You support.
+- Redesigned Settings Hub and all sub-screens with reusable M3 rows, live Icon & Handle previews, quick-jump chips, working settings search, smooth continuous sectioned sliders, inline undo buttons, and 34 unique row icons.
+- Added clean color-only swatch pickers in Appearance Settings and Material Outlined icons across System Permissions and Setup.
+- Rebuilt adaptive icon masking and badge rendering engine (IconShapeHelper) and streamlined the All Apps drawer.
+- Overhauled First-Launch Setup page, Pinned Apps picker, Interactive How To Use guide, and Support banner.
+- Modernized blur-free centered M3 dialogs (with dark-focused selected highlights and tonal Cancel pills) and unified solid capsule toasts across Activities and Service/Accessibility overlays.
+- Replaced drag-to-split zones with DragDropOverlayView featuring live accent-tinted cards, wireframe layout icons, safe insets, spring animations, and zone haptics.
+- Added OriginOS 7 / Vivo native scaled freeform (mode 106) and Shizuku-proxied split-screen launching, plus Indonesian (Bahasa Indonesia) localization.
+- Fixed custom background alpha clamping (#94), Reset to Defaults completeness, strict Shizuku/Accessibility service lifecycle gating, Accessibility auto-start, and drag-and-drop handler crash.
