@@ -18,7 +18,6 @@ class MainActivity : AppCompatActivity(), android.content.SharedPreferences.OnSh
 
     private lateinit var binding: ActivityMainM3Binding
     private lateinit var panelPrefs: PanelPreferences
-    private var appliedDynamicColor = false
 
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(LocaleHelper.onAttach(newBase))
@@ -44,7 +43,6 @@ class MainActivity : AppCompatActivity(), android.content.SharedPreferences.OnSh
 
 
         panelPrefs = PanelPreferences(this)
-        appliedDynamicColor = panelPrefs.dynamicColorEnabled
 
         if (!panelPrefs.setupCompleted) {
             startActivity(Intent(this, SetupActivity::class.java))
@@ -122,10 +120,6 @@ class MainActivity : AppCompatActivity(), android.content.SharedPreferences.OnSh
 
     override fun onResume() {
         super.onResume()
-        if (panelPrefs.dynamicColorEnabled != appliedDynamicColor) {
-            recreate()
-            return
-        }
         val prefs = getSharedPreferences("side_panel_prefs", android.content.Context.MODE_PRIVATE)
         prefs.registerOnSharedPreferenceChangeListener(this)
         

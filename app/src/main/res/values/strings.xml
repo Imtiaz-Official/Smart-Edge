@@ -517,4 +517,10 @@
     <string name="support_card_cta">Donate</string>
     <string name="feature_dynamic_color_title">Material You Colors</string>
     <string name="feature_dynamic_color_desc">Match app accents to your wallpaper palette (Android 12+)</string>
+    <string name="feature_app_accent_title">App Accent Color</string>
+    <string name="feature_app_accent_desc">Customize app theme color or pick a custom shade</string>
+    <string name="accent_electric_violet">Electric Violet</string>
+    <string name="theme_auto_short">System</string>
+    <string name="theme_light_short">Light</string>
+    <string name="theme_dark_short">Dark</string>
 </resources>

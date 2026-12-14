@@ -225,15 +225,16 @@ class SidePanelView @JvmOverloads constructor(
                     val density = context.resources.displayMetrics.density
 
                     indicatorText = android.widget.TextView(context).apply {
-                        setTextColor(android.graphics.Color.WHITE)
-                        textSize = 14f
-                        setPadding((16 * density).toInt(), (10 * density).toInt(), (16 * density).toInt(), (10 * density).toInt())
+                        setTextColor(0xFFECEEF4.toInt())
+                        textSize = 13.5f
+                        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+                        setPadding((16 * density).toInt(), (9 * density).toInt(), (16 * density).toInt(), (9 * density).toInt())
                         gravity = android.view.Gravity.CENTER
-                        
-                        // Custom Toast-like rounded background
+
                         background = android.graphics.drawable.GradientDrawable().apply {
-                            setColor(android.graphics.Color.parseColor("#E6303030"))
+                            setColor(0xFF1F222C.toInt())
                             cornerRadius = 24f * density
+                            setStroke((1f * density).toInt().coerceAtLeast(1), 0x26FFFFFF)
                         }
 
                         layoutParams = android.widget.FrameLayout.LayoutParams(
@@ -241,7 +242,7 @@ class SidePanelView @JvmOverloads constructor(
                             android.view.ViewGroup.LayoutParams.WRAP_CONTENT
                         ).apply {
                             gravity = android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
-                            bottomMargin = (90 * density).toInt()
+                            bottomMargin = (84 * density).toInt()
                         }
                         elevation = 8f * density
                     }
@@ -303,7 +304,7 @@ class SidePanelView @JvmOverloads constructor(
             SpringAnimator.scalePulse(view)
             try {
                 if (!android.provider.Settings.System.canWrite(context)) {
-                    android.widget.Toast.makeText(context, "Requires 'Write System Settings' permission", android.widget.Toast.LENGTH_SHORT).show()
+                    showModernToast("Requires 'Write System Settings' permission")
                     val intent = Intent(android.provider.Settings.ACTION_MANAGE_WRITE_SETTINGS).apply {
                         data = android.net.Uri.parse("package:${context.packageName}")
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

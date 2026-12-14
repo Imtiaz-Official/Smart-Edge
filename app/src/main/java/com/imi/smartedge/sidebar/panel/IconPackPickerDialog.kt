@@ -4,6 +4,7 @@ import android.app.Dialog
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -182,9 +183,10 @@ class IconPackPickerDialog : DialogFragment() {
                 layoutParams = RecyclerView.LayoutParams(
                     RecyclerView.LayoutParams.MATCH_PARENT,
                     RecyclerView.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = (8 * density).toInt() }
-                radius = 16 * density
+                ).apply { bottomMargin = (2 * density).toInt() }
+                radius = 14 * density
                 cardElevation = 0f
+                strokeWidth = 0
                 setContentPadding(0, 0, 0, 0)
             }
 
@@ -250,9 +252,8 @@ class IconPackPickerDialog : DialogFragment() {
             holder.pkg.text = if (item.packageName == "none") "Default app icons" else item.packageName
             holder.checkBadge.isVisible = isSelected
 
-            holder.card.setCardBackgroundColor(if (isSelected) palette.selectedBg else palette.optionBg)
-            holder.card.strokeWidth = ((if (isSelected) 1.25f else 1f) * density).toInt()
-            holder.card.strokeColor = if (isSelected) palette.selectedStroke else palette.optionStroke
+            holder.card.setCardBackgroundColor(if (isSelected) palette.selectedBg else Color.TRANSPARENT)
+            holder.card.strokeWidth = 0
             holder.row.background = null
 
             holder.card.setOnClickListener { onSelect(item) }

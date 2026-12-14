@@ -523,7 +523,7 @@ class AppPickerPanelView @JvmOverloads constructor(
                 }
                 val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                 cm?.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.search_calc_label), mathResult))
-                Toast.makeText(context, "${context.getString(R.string.search_calc_label)}: $mathResult", Toast.LENGTH_SHORT).show()
+                showModernToast("${context.getString(R.string.search_calc_label)}: $mathResult")
             }
             return
         }
@@ -550,7 +550,7 @@ class AppPickerPanelView @JvmOverloads constructor(
                     try {
                         context.startActivity(fallbackIntent)
                     } catch (_: Exception) {
-                        Toast.makeText(context, context.getString(R.string.toast_browser_error), Toast.LENGTH_SHORT).show()
+                        showModernToast(context.getString(R.string.toast_browser_error))
                     }
                 }
                 onAppLaunched?.invoke()

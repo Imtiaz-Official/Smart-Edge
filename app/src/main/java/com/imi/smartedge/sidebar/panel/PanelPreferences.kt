@@ -110,6 +110,8 @@ class PanelPreferences(context: Context) {
         private const val KEY_SHOW_ICON_BADGES = "show_icon_badges"
         private const val KEY_WALLPAPER_TINT_GLASS = "wallpaper_tint_glass"
         private const val KEY_DYNAMIC_COLOR = "dynamic_color_enabled"
+        private const val KEY_APP_ACCENT_PRESET = "app_accent_preset"
+        private const val KEY_APP_ACCENT_CUSTOM = "app_accent_custom_hex"
 
         private const val KEY_TAP_ACTION = "tap_action"
         private const val KEY_DOUBLE_TAP_ACTION = "double_tap_action"
@@ -216,6 +218,17 @@ class PanelPreferences(context: Context) {
         const val DEFAULT_HOME_BUTTON_STYLE = STYLE_POWER
         const val DEFAULT_THEME_MODE = MODE_SYSTEM
         const val DEFAULT_DYNAMIC_COLOR = false
+        const val ACCENT_VIOLET = "violet"
+        const val ACCENT_OCEAN = "ocean"
+        const val ACCENT_COBALT = "cobalt"
+        const val ACCENT_TEAL = "teal"
+        const val ACCENT_EMERALD = "emerald"
+        const val ACCENT_ORCHID = "orchid"
+        const val ACCENT_ROSE = "rose"
+        const val ACCENT_AMBER = "amber"
+        const val ACCENT_CUSTOM = "custom"
+        const val DEFAULT_APP_ACCENT_PRESET = ACCENT_VIOLET
+        const val DEFAULT_APP_ACCENT_CUSTOM = "#FF6366F1"
         const val DEFAULT_SHOW_TOOLS = true
         const val DEFAULT_SHOW_TOOLS_PANEL = true
         const val DEFAULT_SLIDE_BRIGHTNESS = true
@@ -252,7 +265,9 @@ class PanelPreferences(context: Context) {
             KEY_ICON_PACK to selectedIconPack,
             KEY_ICON_PACK_LABEL to iconPackLabel,
             KEY_HOME_BUTTON_STYLE to homeButtonStyle,
-            KEY_FREEFORM_WINDOW_MODE to freeformWindowMode
+            KEY_FREEFORM_WINDOW_MODE to freeformWindowMode,
+            KEY_APP_ACCENT_PRESET to appAccentPreset,
+            KEY_APP_ACCENT_CUSTOM to appAccentCustomHex
         )
         strings.forEach { (k, v) -> obj.put(k, v) }
 
@@ -345,6 +360,8 @@ class PanelPreferences(context: Context) {
                 if (obj.has(KEY_ICON_PACK_LABEL)) putString(KEY_ICON_PACK_LABEL, obj.getString(KEY_ICON_PACK_LABEL))
                 if (obj.has(KEY_HOME_BUTTON_STYLE)) putString(KEY_HOME_BUTTON_STYLE, obj.getString(KEY_HOME_BUTTON_STYLE))
                 if (obj.has(KEY_FREEFORM_WINDOW_MODE)) putString(KEY_FREEFORM_WINDOW_MODE, obj.getString(KEY_FREEFORM_WINDOW_MODE))
+                if (obj.has(KEY_APP_ACCENT_PRESET)) putString(KEY_APP_ACCENT_PRESET, obj.getString(KEY_APP_ACCENT_PRESET))
+                if (obj.has(KEY_APP_ACCENT_CUSTOM)) putString(KEY_APP_ACCENT_CUSTOM, obj.getString(KEY_APP_ACCENT_CUSTOM))
 
                 // Ints
                 if (obj.has(KEY_PANEL_OPACITY)) putInt(KEY_PANEL_OPACITY, obj.getInt(KEY_PANEL_OPACITY))
@@ -429,6 +446,17 @@ class PanelPreferences(context: Context) {
     var dynamicColorEnabled: Boolean
         get() = prefs.getBoolean(KEY_DYNAMIC_COLOR, DEFAULT_DYNAMIC_COLOR)
         set(value) = prefs.edit { putBoolean(KEY_DYNAMIC_COLOR, value) }
+
+    var appAccentPreset: String
+        get() = prefs.getString(KEY_APP_ACCENT_PRESET, DEFAULT_APP_ACCENT_PRESET) ?: DEFAULT_APP_ACCENT_PRESET
+        set(value) = prefs.edit { putString(KEY_APP_ACCENT_PRESET, value) }
+
+    var appAccentCustomHex: String
+        get() = prefs.getString(KEY_APP_ACCENT_CUSTOM, DEFAULT_APP_ACCENT_CUSTOM) ?: DEFAULT_APP_ACCENT_CUSTOM
+        set(value) = prefs.edit { putString(KEY_APP_ACCENT_CUSTOM, value) }
+
+    val appAccentSignature: String
+        get() = "$dynamicColorEnabled|$appAccentPreset|$appAccentCustomHex"
 
     var autoShowKeyboard: Boolean
         get() = prefs.getBoolean(KEY_AUTO_SHOW_KEYBOARD, false)

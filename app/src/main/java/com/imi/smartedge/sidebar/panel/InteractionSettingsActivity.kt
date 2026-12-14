@@ -436,11 +436,11 @@ class InteractionSettingsActivity : AppCompatActivity() {
         binding.layoutFreeformUseShell.setOnCheckedChangeListener { isChecked ->
             if (isChecked && !AutomationManager.isAutomationPossible()) {
                 binding.layoutFreeformUseShell.setCheckedSilently(false)
-                com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.dialog_permission_required)
-                    .setMessage(R.string.dialog_native_shell_desc)
-                    .setPositiveButton(android.R.string.ok, null)
-                    .show()
+                showConfirmationSheet(
+                    title = getString(R.string.dialog_permission_required),
+                    message = getString(R.string.dialog_native_shell_desc),
+                    headerIconRes = R.drawable.ic_row_shizuku
+                )
                 return@setOnCheckedChangeListener
             }
             panelPrefs.useShellForFreeform = isChecked
@@ -601,21 +601,22 @@ class InteractionSettingsActivity : AppCompatActivity() {
     }
 
     private fun showAutomationSetupDialog() {
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.dialog_automation_title)
-            .setMessage(R.string.dialog_automation_msg)
-            .setPositiveButton(R.string.btn_setup) { _, _ ->
-                SecureSettingsDialog.show(this) {
-                    updateSecureSettingsUI()
-                    if (AutomationManager.isAutomationPossible()) {
-                        panelPrefs.useAutomationForGestures = true
-                        binding.featureAutomationGestures.setCheckedSilently(true)
-                        applyOnly()
-                    }
+        showConfirmationSheet(
+            title = getString(R.string.dialog_automation_title),
+            message = getString(R.string.dialog_automation_msg),
+            headerIconRes = R.drawable.ic_row_shizuku,
+            positiveText = getString(R.string.btn_setup),
+            negativeText = getString(android.R.string.cancel)
+        ) {
+            SecureSettingsDialog.show(this) {
+                updateSecureSettingsUI()
+                if (AutomationManager.isAutomationPossible()) {
+                    panelPrefs.useAutomationForGestures = true
+                    binding.featureAutomationGestures.setCheckedSilently(true)
+                    applyOnly()
                 }
             }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+        }
     }
 
     private fun showAppMultiPicker(title: String, currentSelected: List<String>, onSave: (List<String>) -> Unit) {
@@ -662,9 +663,9 @@ class InteractionSettingsActivity : AppCompatActivity() {
                     .build()
 
                 shortcutManager.requestPinShortcut(pinShortcutInfo, null)
-                Toast.makeText(this, R.string.toast_shortcut_sent, Toast.LENGTH_SHORT).show()
+                binding.root.showModernToast(getString(R.string.toast_shortcut_sent))
             } else {
-                Toast.makeText(this, R.string.toast_launcher_no_shortcut, Toast.LENGTH_SHORT).show()
+                binding.root.showModernToast(getString(R.string.toast_launcher_no_shortcut))
             }
         } else {
             val shortcutIntent = Intent(this, ToggleActivity::class.java).apply {
@@ -681,7 +682,7 @@ class InteractionSettingsActivity : AppCompatActivity() {
                 action = "com.android.launcher.action.INSTALL_SHORTCUT"
             }
             sendBroadcast(addIntent)
-            Toast.makeText(this, R.string.toast_shortcut_added, Toast.LENGTH_SHORT).show()
+            binding.root.showModernToast(getString(R.string.toast_shortcut_added))
         }
     }
 

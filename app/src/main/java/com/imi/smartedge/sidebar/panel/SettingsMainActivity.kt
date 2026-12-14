@@ -25,7 +25,6 @@ class SettingsMainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySettingsMainBinding
     private lateinit var panelPrefs: PanelPreferences
-    private var appliedDynamicColor = false
 
     private data class SettingItem(
         val title: String,
@@ -59,7 +58,6 @@ class SettingsMainActivity : AppCompatActivity() {
         binding.toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
 
         panelPrefs = PanelPreferences(this)
-        appliedDynamicColor = panelPrefs.dynamicColorEnabled
 
         initializeSettingsList()
         setupSearch()
@@ -89,10 +87,6 @@ class SettingsMainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (panelPrefs.dynamicColorEnabled != appliedDynamicColor) {
-            recreate()
-            return
-        }
         updateCategorySummaries()
     }
 
@@ -244,6 +238,14 @@ class SettingsMainActivity : AppCompatActivity() {
             "material you dynamic colors wallpaper palette accent theme android 12",
             AppearanceSettingsActivity::class.java,
             "feature_dynamic_color"
+        ))
+        allSettings.add(SettingItem(
+            getString(R.string.feature_app_accent_title),
+            getString(R.string.feature_app_accent_desc),
+            catAppearance,
+            "app accent color theme violet blue green red rose amber custom palette",
+            AppearanceSettingsActivity::class.java,
+            "feature_app_accent"
         ))
         allSettings.add(SettingItem(
             getString(R.string.ui_style_theme),
@@ -1006,23 +1008,21 @@ class SettingsMainActivity : AppCompatActivity() {
         }
 
         binding.btnReset.setOnClickListener {
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.dialog_reset_title)
-                .setMessage(R.string.dialog_reset_msg)
-                .setPositiveButton(R.string.btn_reset) { _, _ ->
-                    panelPrefs.resetToDefaults()
-                    LocaleHelper.resetToSystemDefault(this)
-                    applyAppTheme(this)
-                    applyGlobalRefresh()
-                    android.widget.Toast.makeText(
-                        applicationContext,
-                        getString(R.string.toast_reset_success),
-                        android.widget.Toast.LENGTH_SHORT
-                    ).show()
-                    recreate()
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
+            showConfirmationSheet(
+                title = getString(R.string.dialog_reset_title),
+                message = getString(R.string.dialog_reset_msg),
+                headerIconRes = R.drawable.ic_restore,
+                positiveText = getString(R.string.btn_reset),
+                negativeText = getString(android.R.string.cancel),
+                isDestructive = true
+            ) {
+                panelPrefs.resetToDefaults()
+                LocaleHelper.resetToSystemDefault(this)
+                applyAppTheme(this)
+                applyGlobalRefresh()
+                scheduleToastAfterRecreate(getString(R.string.toast_reset_success))
+                recreate()
+            }
         }
     }
 

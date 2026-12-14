@@ -1,11 +1,13 @@
 package com.imi.smartedge.sidebar.panel
 
+import android.app.Activity
 import android.app.Application
 import android.graphics.drawable.Drawable
+import android.os.Build
+import android.os.Bundle
 import android.util.Log
+import android.view.View
 import com.bumptech.glide.Glide
-import com.google.android.material.color.DynamicColors
-import com.google.android.material.color.DynamicColorsOptions
 
 class SidePanelApp : Application() {
     override fun attachBaseContext(base: android.content.Context) {
@@ -25,13 +27,34 @@ class SidePanelApp : Application() {
         // Apply the saved theme mode
         applyAppTheme(this)
 
-        // Apply Android 12+ Material You dynamic wallpaper colors when enabled
-        DynamicColors.applyToActivitiesIfAvailable(
-            this,
-            DynamicColorsOptions.Builder()
-                .setPrecondition { activity, _ -> PanelPreferences(activity).dynamicColorEnabled }
-                .build()
-        )
+        // Apply curated accent overlays, custom color palettes, or Android 12+ Material You
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityPreCreated(activity: Activity, savedInstanceState: Bundle?) {
+                AppAccentHelper.applyAccentToActivity(activity)
+            }
+
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                    AppAccentHelper.applyAccentToActivity(activity)
+                }
+            }
+
+            override fun onActivityStarted(activity: Activity) {
+                AppAccentHelper.applySystemBarAppearance(activity)
+            }
+            override fun onActivityResumed(activity: Activity) {
+                AppAccentHelper.syncActivityAccentOnResume(activity)
+                PendingToastBus.consume()?.let { (msg, isLong) ->
+                    activity.findViewById<View>(android.R.id.content)?.post {
+                        activity.showModernToast(msg, isLong)
+                    }
+                }
+            }
+            override fun onActivityPaused(activity: Activity) {}
+            override fun onActivityStopped(activity: Activity) {}
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+            override fun onActivityDestroyed(activity: Activity) {}
+        })
 
         // Initialize HiddenApiBypass to allow calling ActivityOptions.setLaunchWindowingMode
         // and other hidden APIs needed for freeform window launching.

@@ -1,89 +1,272 @@
 package com.imi.smartedge.sidebar.panel
 
-import android.view.Gravity
-import android.view.View
-import android.view.ViewGroup
-import android.widget.FrameLayout
-import android.widget.TextView
-import com.google.android.material.snackbar.Snackbar
-import com.google.android.material.card.MaterialCardView
-import android.graphics.Color
-import android.content.res.ColorStateList
+import android.app.Activity
 import android.app.AppOpsManager
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Binder
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.graphics.ColorUtils
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator
+import com.google.android.material.color.MaterialColors
+import com.google.android.material.snackbar.Snackbar
 import java.lang.reflect.Method
 
+private const val TAG_MODERN_TOAST = "smart_edge_modern_toast"
+
+internal object PendingToastBus {
+    private var pendingMessage: String? = null
+    private var pendingLong: Boolean = false
+
+    fun enqueue(message: String, isLong: Boolean = false) {
+        pendingMessage = message
+        pendingLong = isLong
+    }
+
+    fun consume(): Pair<String, Boolean>? {
+        val msg = pendingMessage ?: return null
+        val isLong = pendingLong
+        pendingMessage = null
+        pendingLong = false
+        return msg to isLong
+    }
+}
+
+fun Activity.scheduleToastAfterRecreate(message: String, isLong: Boolean = false) {
+    PendingToastBus.enqueue(message, isLong)
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+private fun View.findToastHost(): ViewGroup? {
+    val activity = context.findActivity()
+    val ownRoot = rootView
+    if (activity != null && ownRoot === activity.window?.decorView) {
+        activity.findViewById<ViewGroup>(android.R.id.content)?.let { return it }
+    }
+    var current: View? = this
+    var lastFrame: FrameLayout? = null
+    while (current != null) {
+        if (current is FrameLayout) lastFrame = current
+        val parent = current.parent
+        current = if (parent is View) parent else null
+    }
+    return lastFrame ?: (ownRoot as? ViewGroup)
+}
+
+private enum class ToastTone { SUCCESS, ERROR, INFO }
+
+private fun classifyToastTone(message: String): ToastTone {
+    val lower = message.lowercase()
+    return when {
+        listOf("fail", "error", "invalid", "could not", "not found", "required", "does not support", "falló", "tidak ditemukan")
+            .any { lower.contains(it) } -> ToastTone.ERROR
+        listOf("copied", "saved", "reset", "restored", "imported", "cleared", "added", "sent", "disalin", "tersimpan", "berhasil")
+            .any { lower.contains(it) } -> ToastTone.SUCCESS
+        else -> ToastTone.INFO
+    }
+}
+
 /**
- * Extension to show a modern, very compact "Toast" using Snackbar.
- * Uses Material You dynamic colors and a sleeker mini-pill shape.
+ * Displays a modern floating frosted acrylic capsule toast inside the host window
+ * with dynamic accent / semantic status badge and smooth entrance/exit motion.
  */
 fun View.showModernToast(message: String, duration: Int = Snackbar.LENGTH_SHORT) {
-    val snackbar = Snackbar.make(this, "", duration)
-    val snackbarView = snackbar.view as Snackbar.SnackbarLayout
-    
-    snackbarView.setBackgroundColor(Color.TRANSPARENT)
-    snackbarView.removeAllViews()
-    snackbarView.setPadding(0, 0, 0, 0)
+    val host = findToastHost()
+    if (host == null) {
+        val len = if (duration == Snackbar.LENGTH_LONG) android.widget.Toast.LENGTH_LONG else android.widget.Toast.LENGTH_SHORT
+        android.widget.Toast.makeText(context.applicationContext, message, len).show()
+        return
+    }
 
-    val density = context.resources.displayMetrics.density
-    val typedValue = android.util.TypedValue()
-
-    // Resolve Material You colors
-    context.theme.resolveAttribute(com.google.android.material.R.attr.colorSurfaceContainerHighest, typedValue, true)
-    val bgColor = typedValue.data
-    
-    context.theme.resolveAttribute(com.google.android.material.R.attr.colorOnSurface, typedValue, true)
-    val textColor = typedValue.data
-
-    // Ultra-Compact Card
-    val card = MaterialCardView(context).apply {
-        radius = 16f * density // Modern M3 rounded corner
-        cardElevation = 2f * density
-        useCompatPadding = false
-        strokeWidth = (1f * density).toInt()
-        strokeColor = (textColor and 0x00FFFFFF) or (0x1A shl 24) // 10% opacity border
-        setCardBackgroundColor(ColorStateList.valueOf(bgColor))
-        
-        layoutParams = FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply {
-            gravity = Gravity.CENTER
+    // Dismiss any active toast capsule smoothly before showing the next one
+    for (i in host.childCount - 1 downTo 0) {
+        val child = host.getChildAt(i)
+        if (child.tag == TAG_MODERN_TOAST) {
+            child.animate().cancel()
+            host.removeViewAt(i)
         }
     }
 
-    // Small, readable text
+    val density = resources.displayMetrics.density
+    val nightMask = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+    val isDark = nightMask == Configuration.UI_MODE_NIGHT_YES
+
+    val fallbackBg = if (isDark) 0xFF1F222C.toInt() else Color.WHITE
+    val fallbackText = if (isDark) 0xFFECEEF4.toInt() else 0xFF111318.toInt()
+    val fallbackPrimary = if (isDark) 0xFFA5A1FF.toInt() else 0xFF4F46E5.toInt()
+
+    val surfaceBase = MaterialColors.getColor(
+        this,
+        com.google.android.material.R.attr.colorSurfaceContainerHigh,
+        fallbackBg
+    )
+    val cardBg = if (isDark) {
+        ColorUtils.compositeColors(ColorUtils.setAlphaComponent(Color.WHITE, 14), surfaceBase or (0xFF shl 24))
+    } else {
+        Color.WHITE
+    }
+    val cardBorder = if (isDark) 0x26FFFFFF else 0x1A000000
+    val textColor = MaterialColors.getColor(
+        this,
+        com.google.android.material.R.attr.colorOnSurface,
+        fallbackText
+    )
+    val colorPrimary = MaterialColors.getColor(
+        this,
+        com.google.android.material.R.attr.colorPrimary,
+        fallbackPrimary
+    )
+
+    val tone = classifyToastTone(message)
+    val accentColor = when (tone) {
+        ToastTone.SUCCESS -> if (isDark) 0xFF34D399.toInt() else 0xFF059669.toInt()
+        ToastTone.ERROR -> if (isDark) 0xFFFB7185.toInt() else 0xFFE11D48.toInt()
+        ToastTone.INFO -> colorPrimary
+    }
+    val iconRes = when (tone) {
+        ToastTone.SUCCESS -> R.drawable.ic_check
+        ToastTone.ERROR -> R.drawable.ic_clear
+        ToastTone.INFO -> R.drawable.ic_check
+    }
+
+    val container = LinearLayout(context).apply {
+        tag = TAG_MODERN_TOAST
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(
+            (12 * density).toInt(),
+            (10 * density).toInt(),
+            (16 * density).toInt(),
+            (10 * density).toInt()
+        )
+        background = GradientDrawable().apply {
+            cornerRadius = 24f * density
+            setColor(cardBg)
+            setStroke((1f * density).toInt().coerceAtLeast(1), cardBorder)
+        }
+        elevation = 8f * density
+        isClickable = true
+        isFocusable = false
+    }
+
+    val badgeSize = (22 * density).toInt()
+    val badge = FrameLayout(context).apply {
+        layoutParams = LinearLayout.LayoutParams(badgeSize, badgeSize).apply {
+            marginEnd = (10 * density).toInt()
+        }
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(ColorUtils.setAlphaComponent(accentColor, if (isDark) 52 else 36))
+        }
+        addView(ImageView(context).apply {
+            layoutParams = FrameLayout.LayoutParams((13 * density).toInt(), (13 * density).toInt(), Gravity.CENTER)
+            setImageResource(iconRes)
+            imageTintList = ColorStateList.valueOf(accentColor)
+        })
+    }
+    container.addView(badge)
+
+    val maxTextWidth = (resources.displayMetrics.widthPixels - (96 * density)).toInt()
+        .coerceAtMost((310 * density).toInt())
+        .coerceAtLeast((160 * density).toInt())
+
     val textView = TextView(context).apply {
         text = message
         setTextColor(textColor)
-        textSize = 13f 
-        setPadding((16 * density).toInt(), (6 * density).toInt(), (16 * density).toInt(), (6 * density).toInt())
-        gravity = Gravity.CENTER
-        maxWidth = (220 * density).toInt() // Very compact max width
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        maxWidth = maxTextWidth
+        maxLines = 3
+        setLineSpacing(0f, 1.12f)
+    }
+    container.addView(textView)
+
+    val navInsetBottom = ViewCompat.getRootWindowInsets(host)
+        ?.getInsets(WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.ime())
+        ?.bottom ?: 0
+    val bottomMargin = (26 * density).toInt() + navInsetBottom
+
+    val lp = FrameLayout.LayoutParams(
+        ViewGroup.LayoutParams.WRAP_CONTENT,
+        ViewGroup.LayoutParams.WRAP_CONTENT,
+        Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+    ).apply {
+        leftMargin = (20 * density).toInt()
+        rightMargin = (20 * density).toInt()
+        this.bottomMargin = bottomMargin
     }
 
-    card.addView(textView)
-    snackbarView.addView(card)
+    container.alpha = 0f
+    container.translationY = 18f * density
+    container.scaleX = 0.94f
+    container.scaleY = 0.94f
 
-    val params = snackbarView.layoutParams
-    params.width = ViewGroup.LayoutParams.WRAP_CONTENT
-    
-    val marginPx = (90 * density).toInt() 
-    if (params is FrameLayout.LayoutParams) {
-        params.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-        params.setMargins(0, 0, 0, marginPx) 
-    } else if (params is androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams) {
-        params.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-        params.setMargins(0, 0, 0, marginPx)
+    host.addView(container, lp)
+
+    container.animate()
+        .alpha(1f)
+        .translationY(0f)
+        .scaleX(1f)
+        .scaleY(1f)
+        .setDuration(220L)
+        .setInterpolator(FastOutSlowInInterpolator())
+        .start()
+
+    val dismissDelayMs = if (duration == Snackbar.LENGTH_LONG) 3400L else 2200L
+    val dismissRunnable = Runnable {
+        if (container.parent != null) {
+            container.animate()
+                .alpha(0f)
+                .translationY(10f * density)
+                .scaleX(0.96f)
+                .scaleY(0.96f)
+                .setDuration(180L)
+                .withEndAction {
+                    (container.parent as? ViewGroup)?.removeView(container)
+                }
+                .start()
+        }
     }
-    snackbarView.layoutParams = params
-    snackbar.show()
+    container.setOnClickListener {
+        container.removeCallbacks(dismissRunnable)
+        dismissRunnable.run()
     }
+    container.postDelayed(dismissRunnable, dismissDelayMs)
+}
+
+fun Context.showModernToast(message: String, isLong: Boolean = false) {
+    val duration = if (isLong) Snackbar.LENGTH_LONG else Snackbar.LENGTH_SHORT
+    val activityRoot = findActivity()?.findViewById<View>(android.R.id.content)
+    if (activityRoot != null) {
+        activityRoot.showModernToast(message, duration)
+    } else {
+        val len = if (isLong) android.widget.Toast.LENGTH_LONG else android.widget.Toast.LENGTH_SHORT
+        android.widget.Toast.makeText(applicationContext, message, len).show()
+    }
+}
 
 /**
  * Smoothly scrolls the container so targetView (and its section header if enclosed) 
@@ -407,7 +590,7 @@ fun Context.openFreeformDeveloperSettings() {
         try {
             startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (e2: Exception) {
-            android.widget.Toast.makeText(this, "Developer Options not found", android.widget.Toast.LENGTH_SHORT).show()
+            showModernToast("Developer Options not found")
         }
     }
 }
@@ -723,31 +906,28 @@ fun Context.openColorPicker(initialColor: Int, onPick: (Int) -> Unit) {
 
     val btnRow = android.widget.LinearLayout(this).apply {
         orientation = android.widget.LinearLayout.HORIZONTAL
-        android.view.Gravity.END.let { gravity = it or android.view.Gravity.CENTER_VERTICAL }
+        gravity = android.view.Gravity.CENTER_VERTICAL
         layoutParams = android.widget.LinearLayout.LayoutParams(
             android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
             android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dpToPx(18) }
     }
     btnRow.addView(
-        com.google.android.material.button.MaterialButton(
-            this,
-            null,
-            com.google.android.material.R.attr.materialButtonOutlinedStyle
-        ).apply {
-            text = "Cancel"
-            strokeWidth = 0
-            setOnClickListener { scaffold.dialog.dismiss() }
-            layoutParams = android.widget.LinearLayout.LayoutParams(
-                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
-                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { marginEnd = dpToPx(8) }
+        createDialogSecondaryButton(
+            label = getString(android.R.string.cancel)
+        ) { scaffold.dialog.dismiss() }.apply {
+            layoutParams = android.widget.LinearLayout.LayoutParams(0, dpToPx(44), 1f).apply {
+                marginEnd = dpToPx(10)
+            }
         }
     )
     btnRow.addView(
         com.google.android.material.button.MaterialButton(this).apply {
             text = "Apply"
-            cornerRadius = dpToPx(20)
+            cornerRadius = dpToPx(22)
+            insetTop = 0
+            insetBottom = 0
+            layoutParams = android.widget.LinearLayout.LayoutParams(0, dpToPx(44), 1f)
             setOnClickListener {
                 scaffold.dialog.dismiss()
                 onPick(currentColor)

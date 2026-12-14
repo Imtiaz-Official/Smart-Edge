@@ -27,6 +27,8 @@ import android.widget.TextView
 import androidx.annotation.DrawableRes
 import androidx.appcompat.app.AppCompatDialog
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.LifecycleCoroutineScope
@@ -66,13 +68,14 @@ internal data class ModalPalette(
     val isDark: Boolean,
     val cardBg: Int,
     val cardBorder: Int,
+    val handleColor: Int,
+    val dividerColor: Int,
     val closeBtnBg: Int,
     val defaultBadgeBg: Int,
     val defaultBadgeFg: Int,
     val optionBg: Int,
     val optionStroke: Int,
     val selectedBg: Int,
-    val selectedStroke: Int,
     val wellBg: Int
 )
 
@@ -80,80 +83,50 @@ internal fun Context.resolveModalPalette(): ModalPalette {
     val colorSurface = resolveM3Color(com.google.android.material.R.attr.colorSurface)
     val colorSurfaceContainer = resolveM3Color(com.google.android.material.R.attr.colorSurfaceContainer)
     val colorSurfaceHigh = resolveM3Color(com.google.android.material.R.attr.colorSurfaceContainerHigh)
+    val colorOnSurface = resolveM3Color(com.google.android.material.R.attr.colorOnSurface)
     val colorOutlineVariant = resolveM3Color(com.google.android.material.R.attr.colorOutlineVariant)
     val colorPrimary = resolveM3Color(com.google.android.material.R.attr.colorPrimary)
 
     val isDark = ColorUtils.calculateLuminance(colorSurface) < 0.35
 
-    val cardBg = if (isDark) {
+    val opaqueBase = if (isDark) {
         ColorUtils.compositeColors(
-            ColorUtils.setAlphaComponent(colorSurfaceHigh, 200),
+            ColorUtils.setAlphaComponent(colorSurfaceHigh, 190),
             colorSurfaceContainer
         )
     } else {
-        ColorUtils.compositeColors(
-            ColorUtils.setAlphaComponent(Color.WHITE, 240),
-            resolveM3Color(com.google.android.material.R.attr.colorSurfaceContainerLowest)
-        )
+        Color.WHITE
     }
 
-    val cardBorder = if (isDark) {
-        ColorUtils.compositeColors(ColorUtils.setAlphaComponent(Color.WHITE, 26), cardBg)
-    } else {
-        colorOutlineVariant
-    }
+    val cardBg = opaqueBase
+    val cardBorder = if (isDark) 0x30FFFFFF else 0x20000000
+    val handleColor = ColorUtils.setAlphaComponent(colorOnSurface, if (isDark) 58 else 42)
+    val dividerColor = ColorUtils.setAlphaComponent(colorOnSurface, if (isDark) 20 else 18)
 
-    val closeBtnBg = if (isDark) {
-        ColorUtils.compositeColors(ColorUtils.setAlphaComponent(Color.WHITE, 16), cardBg)
-    } else {
-        colorSurfaceContainer
-    }
+    val closeBtnBg = ColorUtils.setAlphaComponent(colorOnSurface, if (isDark) 22 else 14)
+    val defaultBadgeBg = ColorUtils.setAlphaComponent(colorOnSurface, if (isDark) 20 else 14)
+    val optionBg = ColorUtils.setAlphaComponent(colorOnSurface, if (isDark) 13 else 10)
+    val optionStroke = if (isDark) 0x1AFFFFFF else colorOutlineVariant
 
-    val defaultBadgeBg = if (isDark) {
-        ColorUtils.compositeColors(ColorUtils.setAlphaComponent(Color.WHITE, 18), cardBg)
-    } else {
-        colorSurfaceContainer
-    }
-
-    val optionBg = if (isDark) {
-        ColorUtils.compositeColors(ColorUtils.setAlphaComponent(Color.WHITE, 11), cardBg)
-    } else {
-        colorSurfaceContainer
-    }
-
-    val optionStroke = if (isDark) {
-        ColorUtils.compositeColors(ColorUtils.setAlphaComponent(Color.WHITE, 18), cardBg)
-    } else {
-        colorOutlineVariant
-    }
-
-    val selectedBg = ColorUtils.compositeColors(
-        ColorUtils.setAlphaComponent(colorPrimary, if (isDark) 38 else 24),
-        cardBg
-    )
-
-    val selectedStroke = ColorUtils.compositeColors(
-        ColorUtils.setAlphaComponent(colorPrimary, if (isDark) 170 else 210),
-        cardBg
-    )
-
+    val selectedBg = ColorUtils.setAlphaComponent(colorPrimary, if (isDark) 42 else 28)
     val wellBg = if (isDark) {
-        ColorUtils.compositeColors(ColorUtils.setAlphaComponent(Color.BLACK, 64), cardBg)
+        ColorUtils.setAlphaComponent(Color.BLACK, 68)
     } else {
-        colorSurfaceContainer
+        ColorUtils.setAlphaComponent(colorSurfaceContainer, 195)
     }
 
     return ModalPalette(
         isDark = isDark,
         cardBg = cardBg,
         cardBorder = cardBorder,
+        handleColor = handleColor,
+        dividerColor = dividerColor,
         closeBtnBg = closeBtnBg,
         defaultBadgeBg = defaultBadgeBg,
         defaultBadgeFg = colorPrimary,
         optionBg = optionBg,
         optionStroke = optionStroke,
         selectedBg = selectedBg,
-        selectedStroke = selectedStroke,
         wellBg = wellBg
     )
 }
@@ -177,13 +150,23 @@ internal fun Context.createCenteredModalCard(
         dpInt(420f)
     )
 
+    val basePadH = dpInt(16f)
+    val basePadV = dpInt(24f)
+
     val overlay = FrameLayout(this).apply {
         layoutParams = ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.MATCH_PARENT
         )
-        setPadding(dpInt(16f), dpInt(24f), dpInt(16f), dpInt(24f))
+        setPadding(basePadH, basePadV, basePadH, basePadV)
         setOnClickListener { onClose() }
+    }
+    ViewCompat.setOnApplyWindowInsetsListener(overlay) { v, insets ->
+        val barsAndIme = insets.getInsets(
+            WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.ime()
+        )
+        v.setPadding(basePadH, basePadV, basePadH, basePadV + barsAndIme.bottom)
+        insets
     }
 
     val palette = resolveModalPalette()
@@ -192,9 +175,13 @@ internal fun Context.createCenteredModalCard(
     val cardRadiusPx = dpInt(28f).toFloat()
 
     val card = MaterialCardView(this).apply {
-        layoutParams = FrameLayout.LayoutParams(maxCardWidth, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER)
+        layoutParams = FrameLayout.LayoutParams(
+            maxCardWidth,
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.CENTER
+        )
         radius = cardRadiusPx
-        cardElevation = dpInt(20f).toFloat()
+        cardElevation = dpInt(12f).toFloat()
         setContentPadding(0, 0, 0, 0)
         setCardBackgroundColor(palette.cardBg)
         strokeWidth = dpInt(1f)
@@ -226,16 +213,16 @@ internal fun Context.createCenteredModalCard(
         val badgeBg = iconBgColor ?: palette.defaultBadgeBg
         val badgeFg = iconTintColor ?: palette.defaultBadgeFg
         val badge = MaterialCardView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dpInt(38f), dpInt(38f)).apply {
+            layoutParams = LinearLayout.LayoutParams(dpInt(36f), dpInt(36f)).apply {
                 marginEnd = dpInt(12f)
             }
-            radius = dpInt(19f).toFloat()
+            radius = dpInt(18f).toFloat()
             cardElevation = 0f
             strokeWidth = 0
             setContentPadding(0, 0, 0, 0)
             setCardBackgroundColor(badgeBg)
             addView(ImageView(this@createCenteredModalCard).apply {
-                layoutParams = FrameLayout.LayoutParams(dpInt(19f), dpInt(19f), Gravity.CENTER)
+                layoutParams = FrameLayout.LayoutParams(dpInt(18f), dpInt(18f), Gravity.CENTER)
                 setImageResource(headerIconRes)
                 imageTintList = ColorStateList.valueOf(badgeFg)
             })
@@ -290,14 +277,13 @@ internal fun Context.createCenteredModalCard(
 
     // Subtle divider below header
     root.addView(View(this).apply {
-        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dpInt(1f))
-        setBackgroundColor(palette.cardBorder)
-        alpha = 0.42f
+        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dpInt(1f).coerceAtLeast(1))
+        setBackgroundColor(palette.dividerColor)
     })
 
     val bodyHost = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dpInt(16f), dpInt(14f), dpInt(16f), dpInt(18f))
+        setPadding(dpInt(14f), dpInt(10f), dpInt(14f), dpInt(16f))
         layoutParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
@@ -311,20 +297,14 @@ internal fun Context.createCenteredModalCard(
 }
 
 /**
- * Configures a centered floating dialog window with transparent canvas and smooth keyboard resize.
+ * Configures a floating centered dialog window with transparent canvas, scrim dim (no blur), and keyboard resize.
  */
 internal fun Dialog.configureCenteredWindow() {
     window?.apply {
         setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-        setDimAmount(0.62f)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-            attributes = attributes.apply {
-                blurBehindRadius = 22
-            }
-        }
+        setDimAmount(0.55f)
         @Suppress("DEPRECATION")
         setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
     }
@@ -353,6 +333,34 @@ internal fun Context.createBottomSheetScaffold(
     dialog.configureCenteredWindow()
     dialog.setCanceledOnTouchOutside(true)
     return SheetScaffold(dialog, root, bodyHost)
+}
+
+/**
+ * Builds a consistent tonal-outlined pill [MaterialButton] for secondary dialog actions
+ * such as Cancel, Close, or Clear.
+ */
+internal fun Context.createDialogSecondaryButton(
+    label: CharSequence,
+    palette: ModalPalette = resolveModalPalette(),
+    textColor: Int = resolveM3Color(com.google.android.material.R.attr.colorOnSurface),
+    onClick: () -> Unit
+): MaterialButton = MaterialButton(
+    this,
+    null,
+    com.google.android.material.R.attr.materialButtonOutlinedStyle
+).apply {
+    text = label
+    cornerRadius = dpInt(22f)
+    strokeWidth = dpInt(1f).coerceAtLeast(1)
+    strokeColor = ColorStateList.valueOf(palette.optionStroke)
+    backgroundTintList = ColorStateList.valueOf(palette.optionBg)
+    setTextColor(textColor)
+    insetTop = 0
+    insetBottom = 0
+    minHeight = dpInt(44f)
+    minWidth = dpInt(88f)
+    setPadding(dpInt(18f), 0, dpInt(18f), 0)
+    setOnClickListener { onClick() }
 }
 
 /**
@@ -397,20 +405,20 @@ fun <T> Context.showSelectionSheet(
 
     options.forEachIndexed { index, option ->
         val isSelected = showSelectionCheck && option.value == selectedValue
+        val nextSelected = index + 1 < options.size && showSelectionCheck && options[index + 1].value == selectedValue
 
         val card = MaterialCardView(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                if (index < options.lastIndex) bottomMargin = dpInt(7f)
+                if (isSelected || nextSelected) bottomMargin = dpInt(3f)
             }
             radius = dpInt(14f).toFloat()
             cardElevation = 0f
+            strokeWidth = 0
             setContentPadding(0, 0, 0, 0)
-            setCardBackgroundColor(if (isSelected) palette.selectedBg else palette.optionBg)
-            strokeWidth = dpInt(if (isSelected) 1.25f else 1f)
-            strokeColor = if (isSelected) palette.selectedStroke else palette.optionStroke
+            setCardBackgroundColor(if (isSelected) palette.selectedBg else Color.TRANSPARENT)
             isClickable = true
             isFocusable = true
             if (rippleAttr.resourceId != 0) {
@@ -486,6 +494,19 @@ fun <T> Context.showSelectionSheet(
             onSelect(option)
         }
         listCol.addView(card)
+
+        if (index < options.lastIndex && !isSelected && !nextSelected) {
+            listCol.addView(View(this).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    dpInt(1f).coerceAtLeast(1)
+                ).apply {
+                    marginStart = dpInt(14f)
+                    marginEnd = dpInt(14f)
+                }
+                setBackgroundColor(palette.dividerColor)
+            })
+        }
     }
 
     scrollView.addView(listCol)
@@ -606,10 +627,11 @@ fun Context.showAppPickerSheet(
                         RecyclerView.LayoutParams.MATCH_PARENT,
                         RecyclerView.LayoutParams.WRAP_CONTENT
                     ).apply {
-                        bottomMargin = dpInt(6f)
+                        bottomMargin = dpInt(2f)
                     }
                     radius = dpInt(14f).toFloat()
                     cardElevation = 0f
+                    strokeWidth = 0
                     setContentPadding(0, 0, 0, 0)
                 }
                 val row = LinearLayout(ctx).apply {
@@ -667,9 +689,8 @@ fun Context.showAppPickerSheet(
                     .load(AppIconRequest(app.packageName, iconAppearanceKey))
                     .into(holder.icon)
 
-                holder.card.setCardBackgroundColor(if (isSelected) palette.selectedBg else palette.optionBg)
-                holder.card.strokeWidth = dpInt(if (isSelected) 1.25f else 1f)
-                holder.card.strokeColor = if (isSelected) palette.selectedStroke else palette.optionStroke
+                holder.card.setCardBackgroundColor(if (isSelected) palette.selectedBg else Color.TRANSPARENT)
+                holder.card.strokeWidth = 0
                 holder.row.background = null
 
                 if (multiSelect) {
@@ -749,23 +770,25 @@ fun Context.showAppPickerSheet(
                 }
             }
             actionsRow.addView(
-                MaterialButton(
-                    this@showAppPickerSheet,
-                    null,
-                    com.google.android.material.R.attr.materialButtonOutlinedStyle
-                ).apply {
-                    setText(android.R.string.cancel)
-                    strokeWidth = 0
-                    setOnClickListener { scaffold.dialog.dismiss() }
+                this@showAppPickerSheet.createDialogSecondaryButton(
+                    label = getString(android.R.string.cancel),
+                    palette = palette
+                ) { scaffold.dialog.dismiss() }.apply {
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { marginEnd = dpInt(8f) }
+                        dpInt(44f)
+                    ).apply { marginEnd = dpInt(10f) }
                 }
             )
             btnSave = MaterialButton(this@showAppPickerSheet).apply {
                 text = "${getString(R.string.btn_save)} (${selectedPkgs.size})"
-                cornerRadius = dpInt(20f)
+                cornerRadius = dpInt(22f)
+                insetTop = 0
+                insetBottom = 0
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    dpInt(44f)
+                )
                 setOnClickListener {
                     scaffold.dialog.dismiss()
                     onMultiSave?.invoke(selectedPkgs.toList())
@@ -833,45 +856,41 @@ fun Context.showLogViewerSheet(
 
     if (onClear != null) {
         btnRow.addView(
-            MaterialButton(
-                this,
-                null,
-                com.google.android.material.R.attr.materialButtonOutlinedStyle
-            ).apply {
-                text = "Clear"
-                strokeWidth = 0
-                setTextColor(resolveM3Color(com.google.android.material.R.attr.colorError))
-                setOnClickListener {
-                    onClear()
-                    scaffold.dialog.dismiss()
-                }
+            createDialogSecondaryButton(
+                label = "Clear",
+                textColor = resolveM3Color(com.google.android.material.R.attr.colorError)
+            ) {
+                onClear()
+                scaffold.dialog.dismiss()
+            }.apply {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { marginEnd = dpInt(8f) }
+                    dpInt(44f)
+                ).apply { marginEnd = dpInt(10f) }
             }
         )
     }
 
     btnRow.addView(
-        MaterialButton(
-            this,
-            null,
-            com.google.android.material.R.attr.materialButtonOutlinedStyle
-        ).apply {
-            setText(R.string.dialog_close)
-            cornerRadius = dpInt(20f)
-            setOnClickListener { scaffold.dialog.dismiss() }
+        createDialogSecondaryButton(
+            label = getString(R.string.dialog_close)
+        ) { scaffold.dialog.dismiss() }.apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { marginEnd = dpInt(8f) }
+                dpInt(44f)
+            ).apply { marginEnd = dpInt(10f) }
         }
     )
 
     btnRow.addView(MaterialButton(this).apply {
         setText(R.string.btn_copy)
-        cornerRadius = dpInt(20f)
+        cornerRadius = dpInt(22f)
+        insetTop = 0
+        insetBottom = 0
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            dpInt(44f)
+        )
         setOnClickListener {
             val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             cm.setPrimaryClip(ClipData.newPlainText(title, logText))
@@ -935,24 +954,110 @@ fun Context.showNumberInputSheet(
         ).apply { topMargin = dpInt(16f) }
     }
     btnRow.addView(
-        MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-            setText(android.R.string.cancel)
-            strokeWidth = 0
-            setOnClickListener { scaffold.dialog.dismiss() }
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { marginEnd = dpInt(8f) }
+        createDialogSecondaryButton(
+            label = getString(android.R.string.cancel)
+        ) { scaffold.dialog.dismiss() }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, dpInt(44f), 1f).apply {
+                marginEnd = dpInt(10f)
+            }
         }
     )
     btnRow.addView(MaterialButton(this).apply {
         setText(R.string.btn_save)
-        cornerRadius = dpInt(20f)
+        cornerRadius = dpInt(22f)
+        insetTop = 0
+        insetBottom = 0
+        layoutParams = LinearLayout.LayoutParams(0, dpInt(44f), 1f)
         setOnClickListener {
             scaffold.dialog.dismiss()
             onSave(editText.text?.toString()?.toIntOrNull())
         }
     })
+    scaffold.bodyHost.addView(btnRow)
+    scaffold.dialog.show()
+}
+
+/**
+ * Displays a centered frosted acrylic confirmation or alert dialog with optional destructive emphasis.
+ */
+fun Context.showConfirmationSheet(
+    title: CharSequence,
+    message: CharSequence,
+    subtitle: CharSequence? = null,
+    @DrawableRes headerIconRes: Int = R.drawable.ic_restore,
+    positiveText: CharSequence = getString(android.R.string.ok),
+    negativeText: CharSequence? = null,
+    isDestructive: Boolean = false,
+    onConfirm: (() -> Unit)? = null
+) {
+    val palette = resolveModalPalette()
+    val colorError = resolveM3Color(com.google.android.material.R.attr.colorError)
+    val colorOnError = resolveM3Color(com.google.android.material.R.attr.colorOnError)
+    val colorOnSurfaceVariant = resolveM3Color(com.google.android.material.R.attr.colorOnSurfaceVariant)
+
+    val badgeBg = if (isDestructive) {
+        ColorUtils.setAlphaComponent(colorError, if (palette.isDark) 48 else 32)
+    } else null
+    val badgeFg = if (isDestructive) colorError else null
+
+    val scaffold = createBottomSheetScaffold(
+        title = title,
+        subtitle = subtitle,
+        headerIconRes = headerIconRes,
+        iconBgColor = badgeBg,
+        iconTintColor = badgeFg
+    )
+
+    scaffold.bodyHost.addView(TextView(this).apply {
+        text = message
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
+        setTextColor(colorOnSurfaceVariant)
+        setLineSpacing(0f, 1.32f)
+        setPadding(dpInt(4f), dpInt(4f), dpInt(4f), dpInt(8f))
+    })
+
+    val btnRow = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.END or Gravity.CENTER_VERTICAL
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dpInt(14f) }
+    }
+
+    if (!negativeText.isNullOrBlank()) {
+        btnRow.addView(
+            createDialogSecondaryButton(
+                label = negativeText,
+                palette = palette
+            ) { scaffold.dialog.dismiss() }.apply {
+                layoutParams = LinearLayout.LayoutParams(0, dpInt(44f), 1f).apply {
+                    marginEnd = dpInt(10f)
+                }
+            }
+        )
+    }
+
+    btnRow.addView(MaterialButton(this).apply {
+        text = positiveText
+        cornerRadius = dpInt(22f)
+        insetTop = 0
+        insetBottom = 0
+        if (isDestructive) {
+            backgroundTintList = ColorStateList.valueOf(colorError)
+            setTextColor(colorOnError)
+        }
+        setOnClickListener {
+            scaffold.dialog.dismiss()
+            onConfirm?.invoke()
+        }
+        layoutParams = if (!negativeText.isNullOrBlank()) {
+            LinearLayout.LayoutParams(0, dpInt(44f), 1f)
+        } else {
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dpInt(44f))
+        }
+    })
+
     scaffold.bodyHost.addView(btnRow)
     scaffold.dialog.show()
 }

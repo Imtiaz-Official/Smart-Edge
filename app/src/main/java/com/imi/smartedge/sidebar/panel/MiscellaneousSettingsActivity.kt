@@ -21,6 +21,7 @@ class MiscellaneousSettingsActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySettingsMiscBinding
     private lateinit var panelPrefs: PanelPreferences
+    private var isUpdatingToggle = false
 
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(LocaleHelper.onAttach(newBase))
@@ -58,7 +59,18 @@ class MiscellaneousSettingsActivity : AppCompatActivity() {
         updateHomeButtonStyleLabel()
 
         binding.featureLanguage.setOnClickListener { showLanguagePicker() }
-        binding.featureHomeButton.setOnClickListener { showHomeButtonStylePicker() }
+        binding.toggleHomeButtonStyle.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked || isUpdatingToggle) return@addOnButtonCheckedListener
+            val newStyle = if (checkedId == R.id.btnHomeButtonPower) {
+                PanelPreferences.STYLE_POWER
+            } else {
+                PanelPreferences.STYLE_CLASSIC
+            }
+            if (panelPrefs.homeButtonStyle != newStyle) {
+                panelPrefs.homeButtonStyle = newStyle
+                applyGlobalRefresh()
+            }
+        }
 
         binding.btnExportSettings.setOnClickListener {
             exportSettingsToDownloads()
@@ -102,26 +114,15 @@ class MiscellaneousSettingsActivity : AppCompatActivity() {
     }
 
     private fun updateHomeButtonStyleLabel() {
-        binding.featureHomeButton.trailingText = when (panelPrefs.homeButtonStyle) {
-            PanelPreferences.STYLE_POWER -> getString(R.string.button_style_power)
-            else -> getString(R.string.button_style_logo)
-        }
-    }
-
-    private fun showHomeButtonStylePicker() {
-        showSelectionSheet(
-            title = getString(R.string.service_button_style),
-            headerIconRes = R.drawable.ic_row_home,
-            options = listOf(
-                SelectionOption(PanelPreferences.STYLE_POWER, getString(R.string.button_style_power), "Circular power toggle badge"),
-                SelectionOption(PanelPreferences.STYLE_CLASSIC, getString(R.string.button_style_logo), "Wide classic labeled button")
-            ),
-            selectedValue = panelPrefs.homeButtonStyle
-        ) { selected ->
-            panelPrefs.homeButtonStyle = selected.value
-            binding.featureHomeButton.trailingText = selected.title
-            applyGlobalRefresh()
-        }
+        isUpdatingToggle = true
+        binding.toggleHomeButtonStyle.check(
+            if (panelPrefs.homeButtonStyle == PanelPreferences.STYLE_POWER) {
+                R.id.btnHomeButtonPower
+            } else {
+                R.id.btnHomeButtonClassic
+            }
+        )
+        isUpdatingToggle = false
     }
 
     private fun showLanguagePicker() {
@@ -155,11 +156,11 @@ class MiscellaneousSettingsActivity : AppCompatActivity() {
     private fun showCrashLogDialog() {
         val log = CrashLogger.getCrashLog(this)
         if (log.isNullOrBlank()) {
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.misc_section_diagnostics)
-                .setMessage(R.string.misc_no_crash_logs)
-                .setPositiveButton(android.R.string.ok, null)
-                .show()
+            showConfirmationSheet(
+                title = getString(R.string.misc_section_diagnostics),
+                message = getString(R.string.misc_no_crash_logs),
+                headerIconRes = R.drawable.ic_row_bug
+            )
             return
         }
 

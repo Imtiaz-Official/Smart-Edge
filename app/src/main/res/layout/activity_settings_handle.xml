@@ -103,14 +103,85 @@
 
                     <View style="@style/App_SettingsDivider" />
 
-                    <com.imi.smartedge.sidebar.panel.SettingsActionRow
+                    <LinearLayout
                         android:id="@+id/feature_pill_style"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:rowIcon="@drawable/ic_row_palette"
-                        app:rowSummary="Shape of the floating edge indicator"
-                        app:rowTitle="Pill Style"
-                        app:rowTrailingText="Modern Rounded" />
+                        android:orientation="vertical"
+                        android:paddingHorizontal="16dp"
+                        android:paddingTop="12dp"
+                        android:paddingBottom="14dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="10dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:layout_width="24dp"
+                                android:layout_height="24dp"
+                                android:layout_marginEnd="16dp"
+                                android:src="@drawable/ic_row_pill_shape"
+                                app:tint="?attr/colorOnSurfaceVariant" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:text="Pill Style"
+                                    android:textColor="?attr/colorOnSurface"
+                                    android:textSize="15.5sp" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:paddingTop="1dp"
+                                    android:text="Shape of the floating edge indicator"
+                                    android:textColor="?attr/colorOnSurfaceVariant"
+                                    android:textSize="12.5sp" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <com.google.android.material.card.MaterialCardView
+                            style="@style/App_SegmentedTrack"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content">
+
+                            <com.google.android.material.button.MaterialButtonToggleGroup
+                                android:id="@+id/togglePillStyle"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                app:selectionRequired="true"
+                                app:singleSelection="true">
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnPillRounded"
+                                    style="@style/App_SegmentedButton"
+                                    android:layout_width="0dp"
+                                    android:layout_height="38dp"
+                                    android:layout_weight="1"
+                                    android:text="Modern Bar"
+                                    android:textSize="13sp" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnPillArc"
+                                    style="@style/App_SegmentedButton"
+                                    android:layout_width="0dp"
+                                    android:layout_height="38dp"
+                                    android:layout_weight="1"
+                                    android:text="Curved Arc"
+                                    android:textSize="13sp" />
+                            </com.google.android.material.button.MaterialButtonToggleGroup>
+                        </com.google.android.material.card.MaterialCardView>
+                    </LinearLayout>
 
                     <View style="@style/App_SettingsDivider" />
 
@@ -237,7 +308,7 @@
                         android:id="@+id/feature_trigger_width"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:rowIcon="@drawable/ic_row_width"
+                        app:rowIcon="@drawable/ic_row_touch_zone"
                         app:rowTitle="@string/touch_area_width"
                         app:sliderStepSize="1"
                         app:sliderValue="32"
@@ -265,7 +336,7 @@
                         android:id="@+id/feature_vpos"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:rowIcon="@drawable/ic_row_height"
+                        app:rowIcon="@drawable/ic_row_vpos"
                         app:rowTitle="Vertical Position"
                         app:sliderStepSize="5"
                         app:sliderValue="0"

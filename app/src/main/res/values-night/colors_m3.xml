@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <bool name="is_light_theme">false</bool>
     <!-- MODERN PROFESSIONAL PALETTE: OBSIDIAN & ELECTRIC VIOLET (DARK MODE) -->
     <color name="md_theme_primary">#A5A1FF</color>
     <color name="md_theme_onPrimary">#17135E</color>
@@ -82,4 +83,40 @@
     <color name="support_accent">#FB7185</color>
     <color name="support_pill_bg">#33FB7185</color>
     <color name="support_pill_text">#FECDD3</color>
+
+    <!-- Curated App Accent Palettes (Dark) -->
+    <color name="accent_ocean_primary">#7DD3FC</color>
+    <color name="accent_ocean_onPrimary">#082F49</color>
+    <color name="accent_ocean_primaryContainer">#0369A1</color>
+    <color name="accent_ocean_onPrimaryContainer">#E0F2FE</color>
+
+    <color name="accent_cobalt_primary">#93C5FD</color>
+    <color name="accent_cobalt_onPrimary">#0F295C</color>
+    <color name="accent_cobalt_primaryContainer">#1D4ED8</color>
+    <color name="accent_cobalt_onPrimaryContainer">#DBEAFE</color>
+
+    <color name="accent_teal_primary">#5EEAD4</color>
+    <color name="accent_teal_onPrimary">#042F2E</color>
+    <color name="accent_teal_primaryContainer">#0F766E</color>
+    <color name="accent_teal_onPrimaryContainer">#CCFBF1</color>
+
+    <color name="accent_emerald_primary">#6EE7B7</color>
+    <color name="accent_emerald_onPrimary">#022C22</color>
+    <color name="accent_emerald_primaryContainer">#047857</color>
+    <color name="accent_emerald_onPrimaryContainer">#D1FAE5</color>
+
+    <color name="accent_orchid_primary">#F0ABFC</color>
+    <color name="accent_orchid_onPrimary">#4A044E</color>
+    <color name="accent_orchid_primaryContainer">#86198F</color>
+    <color name="accent_orchid_onPrimaryContainer">#FAE8FF</color>
+
+    <color name="accent_rose_primary">#FDA4AF</color>
+    <color name="accent_rose_onPrimary">#4C0519</color>
+    <color name="accent_rose_primaryContainer">#9F1239</color>
+    <color name="accent_rose_onPrimaryContainer">#FFE4E6</color>
+
+    <color name="accent_amber_primary">#FCD34D</color>
+    <color name="accent_amber_onPrimary">#451A03</color>
+    <color name="accent_amber_primaryContainer">#92400E</color>
+    <color name="accent_amber_onPrimaryContainer">#FEF3C7</color>
 </resources>

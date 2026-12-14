@@ -3,18 +3,33 @@ package com.imi.smartedge.sidebar.panel
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.Shader
+import android.graphics.SweepGradient
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.ShapeDrawable
+import android.graphics.drawable.shapes.OvalShape
 import android.os.Build
 import android.os.Bundle
+import android.text.TextUtils
 import android.transition.ChangeBounds
 import android.transition.Fade
 import android.transition.TransitionManager
 import android.transition.TransitionSet
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.ColorUtils
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.card.MaterialCardView
+import com.google.android.material.color.MaterialColors
 import com.imi.smartedge.sidebar.panel.databinding.ActivitySettingsAppearanceBinding
 
 /**
@@ -27,6 +42,7 @@ class AppearanceSettingsActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySettingsAppearanceBinding
     private lateinit var panelPrefs: PanelPreferences
+    private var isUpdatingToggle = false
 
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(LocaleHelper.onAttach(newBase))
@@ -103,15 +119,20 @@ class AppearanceSettingsActivity : AppCompatActivity() {
 
     private fun loadCurrentSettings() {
         // Card 1: Theme & Glass
-        binding.featureThemeMode.trailingText = when (panelPrefs.themeMode) {
-            PanelPreferences.MODE_LIGHT -> "Light"
-            PanelPreferences.MODE_DARK -> "Dark"
-            else -> getString(R.string.theme_follow_system)
-        }
+        isUpdatingToggle = true
+        binding.toggleThemeMode.check(
+            when (panelPrefs.themeMode) {
+                PanelPreferences.MODE_LIGHT -> R.id.btnThemeLight
+                PanelPreferences.MODE_DARK -> R.id.btnThemeDark
+                else -> R.id.btnThemeAuto
+            }
+        )
+        isUpdatingToggle = false
 
         val supportsDynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
         binding.layoutDynamicColor.visibility = if (supportsDynamic) View.VISIBLE else View.GONE
         binding.featureDynamicColor.setCheckedSilently(panelPrefs.dynamicColorEnabled)
+        renderAppAccentPicker()
 
         binding.layoutUIStyle.trailingText = when (panelPrefs.uiTheme) {
             PanelPreferences.THEME_HYPEROS -> getString(R.string.theme_hyperos)
@@ -164,13 +185,7 @@ class AppearanceSettingsActivity : AppCompatActivity() {
         )
 
         binding.featureIconPack.trailingText = panelPrefs.iconPackLabel
-        binding.featureIconShape.trailingText = when (panelPrefs.iconShape) {
-            PanelPreferences.SHAPE_CIRCLE -> getString(R.string.shape_circle)
-            PanelPreferences.SHAPE_SQUARE -> getString(R.string.shape_square)
-            PanelPreferences.SHAPE_ROUNDED -> getString(R.string.shape_rounded)
-            PanelPreferences.SHAPE_SQUIRCLE -> getString(R.string.shape_squircle)
-            else -> getString(R.string.icon_pack_default)
-        }
+        renderIconShapePicker()
         binding.featureIconScale.setValueSilently(panelPrefs.scaleFactor)
         binding.featureIconShadow.setCheckedSilently(panelPrefs.iconShadowEnabled)
         binding.featureMonochromeIcons.setCheckedSilently(panelPrefs.monochromeIconsEnabled)
@@ -205,19 +220,15 @@ class AppearanceSettingsActivity : AppCompatActivity() {
 
     private fun setupListeners() {
         // Card 1: Theme & Glass
-        binding.featureThemeMode.setOnClickListener {
-            showSelectionSheet(
-                title = getString(R.string.app_theme),
-                headerIconRes = R.drawable.ic_row_palette,
-                options = listOf(
-                    SelectionOption(PanelPreferences.MODE_SYSTEM, getString(R.string.theme_follow_system), "Matches your Android system Dark/Light mode"),
-                    SelectionOption(PanelPreferences.MODE_LIGHT, "Light", "Clean bright interface"),
-                    SelectionOption(PanelPreferences.MODE_DARK, "Dark", "Deep neutral Obsidian surfaces")
-                ),
-                selectedValue = panelPrefs.themeMode
-            ) { selected ->
-                panelPrefs.themeMode = selected.value
-                binding.featureThemeMode.trailingText = selected.title
+        binding.toggleThemeMode.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked || isUpdatingToggle) return@addOnButtonCheckedListener
+            val newMode = when (checkedId) {
+                R.id.btnThemeLight -> PanelPreferences.MODE_LIGHT
+                R.id.btnThemeDark -> PanelPreferences.MODE_DARK
+                else -> PanelPreferences.MODE_SYSTEM
+            }
+            if (panelPrefs.themeMode != newMode) {
+                panelPrefs.themeMode = newMode
                 applyAppTheme(this)
             }
         }
@@ -380,25 +391,6 @@ class AppearanceSettingsActivity : AppCompatActivity() {
             }
         }
 
-        binding.featureIconShape.setOnClickListener {
-            showSelectionSheet(
-                title = getString(R.string.icon_shape),
-                headerIconRes = R.drawable.ic_row_shape,
-                options = listOf(
-                    SelectionOption(PanelPreferences.SHAPE_SYSTEM, getString(R.string.icon_pack_default), "Follows device launcher or icon pack mask"),
-                    SelectionOption(PanelPreferences.SHAPE_CIRCLE, getString(R.string.shape_circle), "Uniform circular icon containers"),
-                    SelectionOption(PanelPreferences.SHAPE_SQUARE, getString(R.string.shape_square), "Sharp minimal square corners"),
-                    SelectionOption(PanelPreferences.SHAPE_ROUNDED, getString(R.string.shape_rounded), "Balanced medium rounded corners"),
-                    SelectionOption(PanelPreferences.SHAPE_SQUIRCLE, getString(R.string.shape_squircle), "Smooth continuous superellipse corners")
-                ),
-                selectedValue = panelPrefs.iconShape
-            ) { selected ->
-                panelPrefs.iconShape = selected.value
-                binding.featureIconShape.trailingText = selected.title
-                applyAndRefreshPreview()
-            }
-        }
-
         binding.featureIconScale.setOnSliderChangeListener { value, fromUser ->
             if (!fromUser) return@setOnSliderChangeListener
             panelPrefs.scaleFactor = (kotlin.math.round(value * 20f) / 20f)
@@ -513,6 +505,275 @@ class AppearanceSettingsActivity : AppCompatActivity() {
             panelPrefs.pickerMaxHeight = 450
             binding.featurePickerMaxHeight.setValueSilently(450f)
             applyOnly()
+        }
+    }
+
+    private fun renderAppAccentPicker() {
+        val density = resources.displayMetrics.density
+        val isDynamic = panelPrefs.dynamicColorEnabled
+        val currentPreset = panelPrefs.appAccentPreset
+        val container = binding.containerAppAccentSwatches
+
+        binding.tvAppAccentLabel.text = AppAccentHelper.resolveLabel(panelPrefs)
+        container.alpha = if (isDynamic) 0.5f else 1.0f
+        container.removeAllViews()
+
+        val colorPrimary = MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorPrimary, Color.WHITE)
+        val colorOutlineVariant = MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorOutlineVariant, Color.GRAY)
+
+        val outerSize = (29 * density).toInt()
+        val innerPad = (2.5f * density).toInt()
+        val gap = (4.5f * density).toInt()
+
+        fun addSwatchButton(
+            isSelected: Boolean,
+            fillDrawable: android.graphics.drawable.Drawable,
+            iconRes: Int = 0,
+            iconTint: Int = Color.WHITE,
+            contentDesc: String,
+            onClick: () -> Unit
+        ) {
+            val outer = FrameLayout(this).apply {
+                layoutParams = LinearLayout.LayoutParams(outerSize, outerSize).apply {
+                    marginEnd = gap
+                }
+                contentDescription = contentDesc
+                isClickable = true
+                isFocusable = true
+                if (isSelected) {
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(Color.TRANSPARENT)
+                        setStroke((2.2f * density).toInt(), colorPrimary)
+                    }
+                    setPadding(innerPad, innerPad, innerPad, innerPad)
+                } else {
+                    setPadding((1.5f * density).toInt(), (1.5f * density).toInt(), (1.5f * density).toInt(), (1.5f * density).toInt())
+                }
+            }
+
+            val circle = FrameLayout(this).apply {
+                layoutParams = FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT
+                )
+                background = fillDrawable
+            }
+
+            if (iconRes != 0) {
+                circle.addView(ImageView(this).apply {
+                    layoutParams = FrameLayout.LayoutParams((14 * density).toInt(), (14 * density).toInt(), Gravity.CENTER)
+                    setImageResource(iconRes)
+                    imageTintList = ColorStateList.valueOf(iconTint)
+                })
+            }
+
+            outer.addView(circle)
+            outer.setOnClickListener { onClick() }
+            container.addView(outer)
+        }
+
+        AppAccentHelper.PRESETS.forEach { preset ->
+            val selected = !isDynamic && currentPreset == preset.key
+            val swatchFill = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(preset.swatchColor)
+                if (!selected) {
+                    setStroke((1 * density).toInt(), ColorUtils.setAlphaComponent(colorOutlineVariant, 160))
+                }
+            }
+            val checkTint = if (ColorUtils.calculateLuminance(preset.swatchColor) > 0.55) Color.BLACK else Color.WHITE
+            addSwatchButton(
+                isSelected = selected,
+                fillDrawable = swatchFill,
+                iconRes = if (selected) R.drawable.ic_check else 0,
+                iconTint = checkTint,
+                contentDesc = preset.label
+            ) {
+                panelPrefs.dynamicColorEnabled = false
+                panelPrefs.appAccentPreset = preset.key
+                recreate()
+            }
+        }
+
+        // Custom color swatch with rainbow wheel ring
+        val customSelected = !isDynamic && currentPreset == PanelPreferences.ACCENT_CUSTOM
+        val customColor = AppAccentHelper.parseCustomColor(panelPrefs.appAccentCustomHex)
+        val rainbowDrawable = ShapeDrawable(OvalShape()).apply {
+            paint.isAntiAlias = true
+            paint.style = Paint.Style.FILL
+            shaderFactory = object : ShapeDrawable.ShaderFactory() {
+                override fun resize(width: Int, height: Int): Shader {
+                    return SweepGradient(
+                        width / 2f,
+                        height / 2f,
+                        intArrayOf(
+                            0xFFFF3B30.toInt(),
+                            0xFFFFCC00.toInt(),
+                            0xFF34C759.toInt(),
+                            0xFF00C7BE.toInt(),
+                            0xFF007AFF.toInt(),
+                            0xFFAF52DE.toInt(),
+                            0xFFFF2D55.toInt(),
+                            0xFFFF3B30.toInt()
+                        ),
+                        null
+                    )
+                }
+            }
+        }
+        val customFill = if (customSelected) {
+            GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(customColor)
+            }
+        } else {
+            rainbowDrawable
+        }
+        val customIconTint = if (customSelected) {
+            if (ColorUtils.calculateLuminance(customColor) > 0.55) Color.BLACK else Color.WHITE
+        } else {
+            Color.WHITE
+        }
+        addSwatchButton(
+            isSelected = customSelected,
+            fillDrawable = customFill,
+            iconRes = if (customSelected) R.drawable.ic_check else R.drawable.ic_color_picker_custom,
+            iconTint = customIconTint,
+            contentDesc = getString(R.string.feature_app_accent_title)
+        ) {
+            openColorPicker(customColor) { pickedColor ->
+                val hex = String.format("#%08X", pickedColor or 0xFF000000.toInt())
+                panelPrefs.dynamicColorEnabled = false
+                panelPrefs.appAccentCustomHex = hex
+                panelPrefs.appAccentPreset = PanelPreferences.ACCENT_CUSTOM
+                recreate()
+            }
+        }
+    }
+
+    private fun renderIconShapePicker() {
+        val density = resources.displayMetrics.density
+        val currentShape = panelPrefs.iconShape
+        binding.tvIconShapeValue.text = when (currentShape) {
+            PanelPreferences.SHAPE_CIRCLE -> getString(R.string.shape_circle)
+            PanelPreferences.SHAPE_SQUARE -> getString(R.string.shape_square)
+            PanelPreferences.SHAPE_ROUNDED -> getString(R.string.shape_rounded)
+            PanelPreferences.SHAPE_SQUIRCLE -> getString(R.string.shape_squircle)
+            else -> getString(R.string.icon_pack_default)
+        }
+
+        val colorPrimary = MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorPrimary, Color.WHITE)
+        val colorPrimaryContainer = MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorPrimaryContainer, Color.DKGRAY)
+        val colorSurfaceHigh = MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorSurfaceContainerHigh, Color.DKGRAY)
+        val colorOutlineVariant = MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorOutlineVariant, Color.GRAY)
+        val colorOnSurface = MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorOnSurface, Color.WHITE)
+        val colorOnSurfaceVariant = MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.LTGRAY)
+
+        data class ShapeSpec(val value: String, val shortLabel: String)
+        val shapes = listOf(
+            ShapeSpec(PanelPreferences.SHAPE_SYSTEM, "Auto"),
+            ShapeSpec(PanelPreferences.SHAPE_CIRCLE, getString(R.string.shape_circle)),
+            ShapeSpec(PanelPreferences.SHAPE_SQUARE, getString(R.string.shape_square)),
+            ShapeSpec(PanelPreferences.SHAPE_ROUNDED, getString(R.string.shape_rounded)),
+            ShapeSpec(PanelPreferences.SHAPE_SQUIRCLE, getString(R.string.shape_squircle))
+        )
+
+        val container = binding.containerIconShapePicker
+        container.removeAllViews()
+
+        val activeBg = ColorUtils.compositeColors(
+            ColorUtils.setAlphaComponent(colorPrimaryContainer, 90),
+            colorSurfaceHigh
+        )
+        val rippleAttr = TypedValue()
+        theme.resolveAttribute(android.R.attr.selectableItemBackground, rippleAttr, true)
+
+        shapes.forEachIndexed { index, item ->
+            val isSelected = item.value == currentShape
+            val card = MaterialCardView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    if (index > 0) marginStart = (3 * density).toInt()
+                    if (index < shapes.lastIndex) marginEnd = (3 * density).toInt()
+                }
+                radius = 12 * density
+                cardElevation = 0f
+                setContentPadding(0, 0, 0, 0)
+                setCardBackgroundColor(if (isSelected) activeBg else colorSurfaceHigh)
+                strokeWidth = ((if (isSelected) 1.5f else 1f) * density).toInt()
+                strokeColor = if (isSelected) colorPrimary else ColorUtils.setAlphaComponent(colorOutlineVariant, 150)
+                isClickable = true
+                isFocusable = true
+                if (rippleAttr.resourceId != 0) foreground = getDrawable(rippleAttr.resourceId)
+            }
+
+            val col = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding((4 * density).toInt(), (10 * density).toInt(), (4 * density).toInt(), (8 * density).toInt())
+            }
+
+            val shapeView = View(this).apply {
+                val size = (22 * density).toInt()
+                layoutParams = LinearLayout.LayoutParams(size, size).apply {
+                    bottomMargin = (6 * density).toInt()
+                }
+                val tint = if (isSelected) colorPrimary else colorOnSurfaceVariant
+                background = GradientDrawable().apply {
+                    when (item.value) {
+                        PanelPreferences.SHAPE_CIRCLE -> {
+                            shape = GradientDrawable.OVAL
+                            setColor(ColorUtils.setAlphaComponent(tint, if (isSelected) 70 else 42))
+                            setStroke((1.5f * density).toInt(), tint)
+                        }
+                        PanelPreferences.SHAPE_SQUARE -> {
+                            shape = GradientDrawable.RECTANGLE
+                            cornerRadius = 2.5f * density
+                            setColor(ColorUtils.setAlphaComponent(tint, if (isSelected) 70 else 42))
+                            setStroke((1.5f * density).toInt(), tint)
+                        }
+                        PanelPreferences.SHAPE_ROUNDED -> {
+                            shape = GradientDrawable.RECTANGLE
+                            cornerRadius = 6f * density
+                            setColor(ColorUtils.setAlphaComponent(tint, if (isSelected) 70 else 42))
+                            setStroke((1.5f * density).toInt(), tint)
+                        }
+                        PanelPreferences.SHAPE_SQUIRCLE -> {
+                            shape = GradientDrawable.RECTANGLE
+                            cornerRadius = 8.5f * density
+                            setColor(ColorUtils.setAlphaComponent(tint, if (isSelected) 70 else 42))
+                            setStroke((1.5f * density).toInt(), tint)
+                        }
+                        else -> {
+                            shape = GradientDrawable.RECTANGLE
+                            cornerRadius = 6f * density
+                            setColor(Color.TRANSPARENT)
+                            setStroke((1.5f * density).toInt(), tint, 4 * density, 2.5f * density)
+                        }
+                    }
+                }
+            }
+            col.addView(shapeView)
+
+            col.addView(TextView(this).apply {
+                text = item.shortLabel
+                gravity = Gravity.CENTER
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+                typeface = Typeface.create("sans-serif-medium", if (isSelected) Typeface.BOLD else Typeface.NORMAL)
+                setTextColor(if (isSelected) colorOnSurface else colorOnSurfaceVariant)
+            })
+
+            card.addView(col)
+            card.setOnClickListener {
+                if (panelPrefs.iconShape != item.value) {
+                    panelPrefs.iconShape = item.value
+                    renderIconShapePicker()
+                    applyAndRefreshPreview()
+                }
+            }
+            container.addView(card)
         }
     }
 

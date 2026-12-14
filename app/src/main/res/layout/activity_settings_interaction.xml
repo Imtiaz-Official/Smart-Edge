@@ -138,37 +138,43 @@
                                 android:textSize="15.5sp" />
                         </LinearLayout>
 
-                        <com.google.android.material.button.MaterialButtonToggleGroup
-                            android:id="@+id/togglePanelSide"
+                        <com.google.android.material.card.MaterialCardView
+                            style="@style/App_SegmentedTrack"
                             android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            app:selectionRequired="true"
-                            app:singleSelection="true">
+                            android:layout_height="wrap_content">
 
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnSideLeft"
-                                style="@style/Widget.Material3.Button.OutlinedButton"
-                                android:layout_width="0dp"
+                            <com.google.android.material.button.MaterialButtonToggleGroup
+                                android:id="@+id/togglePanelSide"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="@string/side_left" />
+                                app:selectionRequired="true"
+                                app:singleSelection="true">
 
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnSideRight"
-                                style="@style/Widget.Material3.Button.OutlinedButton"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="@string/side_right" />
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnSideLeft"
+                                    style="@style/App_SegmentedButton"
+                                    android:layout_width="0dp"
+                                    android:layout_height="38dp"
+                                    android:layout_weight="1"
+                                    android:text="@string/side_left" />
 
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnSideBoth"
-                                style="@style/Widget.Material3.Button.OutlinedButton"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="@string/side_both" />
-                        </com.google.android.material.button.MaterialButtonToggleGroup>
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnSideRight"
+                                    style="@style/App_SegmentedButton"
+                                    android:layout_width="0dp"
+                                    android:layout_height="38dp"
+                                    android:layout_weight="1"
+                                    android:text="@string/side_right" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnSideBoth"
+                                    style="@style/App_SegmentedButton"
+                                    android:layout_width="0dp"
+                                    android:layout_height="38dp"
+                                    android:layout_weight="1"
+                                    android:text="@string/side_both" />
+                            </com.google.android.material.button.MaterialButtonToggleGroup>
+                        </com.google.android.material.card.MaterialCardView>
                     </LinearLayout>
 
                     <View style="@style/App_SettingsDivider" />
@@ -207,7 +213,7 @@
                         android:id="@+id/layoutTapGestures"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:rowIcon="@drawable/ic_row_gesture"
+                        app:rowIcon="@drawable/ic_row_tap"
                         app:rowSummary="@string/tap_gestures_desc"
                         app:rowTitle="@string/tap_gestures" />
 
@@ -232,7 +238,7 @@
                             android:id="@+id/feature_haptic_intensity"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            app:rowIcon="@drawable/ic_row_vibration"
+                            app:rowIcon="@drawable/ic_row_haptic_strength"
                             app:rowTitle="Haptic Intensity"
                             app:rowTrailingText="Medium (Click)" />
                     </LinearLayout>
@@ -261,7 +267,7 @@
                         android:id="@+id/layoutSlideSensitivity"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:rowIcon="@drawable/ic_row_speed"
+                        app:rowIcon="@drawable/ic_row_tune"
                         app:rowTitle="@string/seek_sensitivity"
                         app:sliderValue="50.0"
                         app:sliderValueFrom="1.0"
@@ -274,7 +280,7 @@
                         android:id="@+id/feature_notch_gestures"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:rowIcon="@drawable/ic_row_gesture"
+                        app:rowIcon="@drawable/ic_row_notch"
                         app:rowSummary="@string/notch_gestures_desc"
                         app:rowTitle="@string/enable_notch_gestures" />
 
@@ -282,7 +288,7 @@
                         android:id="@+id/layoutNotchTapGestures"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:rowIcon="@drawable/ic_row_gesture"
+                        app:rowIcon="@drawable/ic_row_notch_tap"
                         app:rowSummary="@string/action_none"
                         app:rowTitle="@string/notch_tap_gestures" />
                 </LinearLayout>
@@ -319,7 +325,7 @@
                         android:id="@+id/feature_freeform"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:rowIcon="@drawable/ic_row_split"
+                        app:rowIcon="@drawable/ic_row_freeform"
                         app:rowSummary="@string/interaction_freeform_desc"
                         app:rowTitle="@string/interaction_freeform" />
 
@@ -336,7 +342,7 @@
                             android:id="@+id/layout_freeform_size"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            app:rowIcon="@drawable/ic_row_split"
+                            app:rowIcon="@drawable/ic_row_window_size"
                             app:rowTitle="@string/interaction_window_size"
                             app:rowTrailingText="@string/freeform_size_standard" />
 
@@ -346,7 +352,7 @@
                             android:id="@+id/layout_custom_windowing_mode"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            app:rowIcon="@drawable/ic_row_split"
+                            app:rowIcon="@drawable/ic_row_code_id"
                             app:rowTitle="@string/freeform_custom_windowing_mode"
                             app:rowTrailingText="5 (Standard)" />
 
@@ -404,7 +410,7 @@
                         android:id="@+id/btnAutomationSettings"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:rowIcon="@drawable/ic_row_shizuku"
+                        app:rowIcon="@drawable/ic_row_adb_shell"
                         app:rowSummary="@string/secure_desc"
                         app:rowTitle="@string/secure_dialog_title"
                         app:rowTrailingText="@string/perm_btn_configure" />
@@ -453,7 +459,7 @@
                         android:id="@+id/feature_show_landscape"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:rowIcon="@drawable/ic_row_side"
+                        app:rowIcon="@drawable/ic_row_landscape"
                         app:rowSummary="@string/feature_landscape_desc"
                         app:rowTitle="@string/feature_landscape_label" />
 
@@ -473,7 +479,7 @@
                         android:id="@+id/feature_remember_scroll"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:rowIcon="@drawable/ic_row_apps"
+                        app:rowIcon="@drawable/ic_row_scroll_memory"
                         app:rowSummary="@string/feature_remember_scroll_desc"
                         app:rowTitle="@string/feature_remember_scroll_label" />
 
@@ -483,7 +489,7 @@
                         android:id="@+id/feature_auto_show_keyboard"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:rowIcon="@drawable/ic_search"
+                        app:rowIcon="@drawable/ic_row_keyboard"
                         app:rowSummary="@string/feature_auto_show_keyboard_desc"
                         app:rowTitle="@string/feature_auto_show_keyboard_label" />
 
@@ -493,7 +499,7 @@
                         android:id="@+id/layoutFullscreenWhitelist"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:rowIcon="@drawable/ic_shield_check"
+                        app:rowIcon="@drawable/ic_row_fullscreen"
                         app:rowSummary="@string/fullscreen_desc"
                         app:rowTitle="@string/fullscreen_protection"
                         app:rowTrailingText="@string/apps_selected_none" />
@@ -504,7 +510,7 @@
                         android:id="@+id/feature_gameMode"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:rowIcon="@drawable/ic_shield_alert"
+                        app:rowIcon="@drawable/ic_row_gamepad"
                         app:rowSummary="@string/game_mode_desc"
                         app:rowTitle="@string/game_mode" />
 
@@ -514,7 +520,7 @@
                         android:id="@+id/layoutGameApps"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:rowIcon="@drawable/ic_row_apps"
+                        app:rowIcon="@drawable/ic_row_game_list"
                         app:rowTitle="@string/picker_title_game"
                         app:rowTrailingText="@string/apps_selected_none" />
 
@@ -524,7 +530,7 @@
                         android:id="@+id/feature_anim_feel"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:rowIcon="@drawable/ic_row_speed"
+                        app:rowIcon="@drawable/ic_row_animation"
                         app:rowTitle="@string/feature_anim_feel_label"
                         app:rowTrailingText="@string/anim_balanced" />
 
@@ -550,7 +556,7 @@
                                 android:layout_width="24dp"
                                 android:layout_height="24dp"
                                 android:layout_marginEnd="16dp"
-                                android:src="@drawable/ic_row_width"
+                                android:src="@drawable/ic_row_spacing"
                                 app:tint="?attr/colorOnSurfaceVariant" />
 
                             <LinearLayout

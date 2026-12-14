@@ -15,6 +15,7 @@ class HandleSettingsActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySettingsHandleBinding
     private lateinit var panelPrefs: PanelPreferences
+    private var isUpdatingToggle = false
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.onAttach(newBase))
@@ -68,8 +69,11 @@ class HandleSettingsActivity : AppCompatActivity() {
     }
 
     private fun updatePillStyleUI() {
-        binding.featurePillStyle.trailingText =
-            if (panelPrefs.pillStyle == PanelPreferences.PILL_STYLE_ARC) "Curved Arc" else "Modern Rounded"
+        isUpdatingToggle = true
+        binding.togglePillStyle.check(
+            if (panelPrefs.pillStyle == PanelPreferences.PILL_STYLE_ARC) R.id.btnPillArc else R.id.btnPillRounded
+        )
+        isUpdatingToggle = false
     }
 
     private fun updatePillColorUI() {
@@ -93,26 +97,15 @@ class HandleSettingsActivity : AppCompatActivity() {
             applyAndRefreshPreview()
         }
 
-        binding.featurePillStyle.setOnClickListener {
-            showSelectionSheet(
-                title = "Pill Style",
-                headerIconRes = R.drawable.ic_row_palette,
-                options = listOf(
-                    SelectionOption(
-                        PanelPreferences.PILL_STYLE_ROUNDED,
-                        "Modern Rounded (Default)",
-                        "Clean floating vertical bar along the screen edge"
-                    ),
-                    SelectionOption(
-                        PanelPreferences.PILL_STYLE_ARC,
-                        "Curved Arc (QuickBall)",
-                        "Curved edge silhouette with subtle ambient glow"
-                    )
-                ),
-                selectedValue = panelPrefs.pillStyle
-            ) { selected ->
-                panelPrefs.pillStyle = selected.value
-                updatePillStyleUI()
+        binding.togglePillStyle.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked || isUpdatingToggle) return@addOnButtonCheckedListener
+            val newStyle = if (checkedId == R.id.btnPillArc) {
+                PanelPreferences.PILL_STYLE_ARC
+            } else {
+                PanelPreferences.PILL_STYLE_ROUNDED
+            }
+            if (panelPrefs.pillStyle != newStyle) {
+                panelPrefs.pillStyle = newStyle
                 applyAndRefreshPreview()
             }
         }

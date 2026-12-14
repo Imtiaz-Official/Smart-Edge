@@ -136,13 +136,79 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">
 
-                    <com.imi.smartedge.sidebar.panel.SettingsActionRow
+                    <LinearLayout
                         android:id="@+id/feature_theme_mode"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:rowIcon="@drawable/ic_row_palette"
-                        app:rowTitle="@string/app_theme"
-                        app:rowTrailingText="@string/theme_follow_system" />
+                        android:orientation="vertical"
+                        android:paddingHorizontal="16dp"
+                        android:paddingTop="12dp"
+                        android:paddingBottom="14dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="10dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:layout_width="24dp"
+                                android:layout_height="24dp"
+                                android:layout_marginEnd="16dp"
+                                android:src="@drawable/ic_row_theme"
+                                app:tint="?attr/colorOnSurfaceVariant" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="sans-serif-medium"
+                                android:text="@string/app_theme"
+                                android:textColor="?attr/colorOnSurface"
+                                android:textSize="15.5sp" />
+                        </LinearLayout>
+
+                        <com.google.android.material.card.MaterialCardView
+                            style="@style/App_SegmentedTrack"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content">
+
+                            <com.google.android.material.button.MaterialButtonToggleGroup
+                                android:id="@+id/toggleThemeMode"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                app:selectionRequired="true"
+                                app:singleSelection="true">
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnThemeAuto"
+                                    style="@style/App_SegmentedButton"
+                                    android:layout_width="0dp"
+                                    android:layout_height="38dp"
+                                    android:layout_weight="1"
+                                    android:text="@string/theme_auto_short"
+                                    android:textSize="13sp" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnThemeLight"
+                                    style="@style/App_SegmentedButton"
+                                    android:layout_width="0dp"
+                                    android:layout_height="38dp"
+                                    android:layout_weight="1"
+                                    android:text="@string/theme_light_short"
+                                    android:textSize="13sp" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnThemeDark"
+                                    style="@style/App_SegmentedButton"
+                                    android:layout_width="0dp"
+                                    android:layout_height="38dp"
+                                    android:layout_weight="1"
+                                    android:text="@string/theme_dark_short"
+                                    android:textSize="13sp" />
+                            </com.google.android.material.button.MaterialButtonToggleGroup>
+                        </com.google.android.material.card.MaterialCardView>
+                    </LinearLayout>
 
                     <LinearLayout
                         android:id="@+id/layoutDynamicColor"
@@ -157,9 +223,71 @@
                             android:id="@+id/feature_dynamic_color"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            app:rowIcon="@drawable/ic_row_palette"
+                            app:rowIcon="@drawable/ic_row_wallpaper_color"
                             app:rowSummary="@string/feature_dynamic_color_desc"
                             app:rowTitle="@string/feature_dynamic_color_title" />
+                    </LinearLayout>
+
+                    <View style="@style/App_SettingsDivider" />
+
+                    <!-- Inline App Accent Color Swatches -->
+                    <LinearLayout
+                        android:id="@+id/feature_app_accent"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="16dp"
+                        android:paddingTop="12dp"
+                        android:paddingBottom="14dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="10dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:layout_width="24dp"
+                                android:layout_height="24dp"
+                                android:layout_marginEnd="16dp"
+                                android:src="@drawable/ic_row_palette"
+                                app:tint="?attr/colorOnSurfaceVariant" />
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:fontFamily="sans-serif-medium"
+                                android:text="@string/feature_app_accent_title"
+                                android:textColor="?attr/colorOnSurface"
+                                android:textSize="15.5sp" />
+
+                            <TextView
+                                android:id="@+id/tvAppAccentLabel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="sans-serif-medium"
+                                android:text="@string/accent_electric_violet"
+                                android:textColor="?attr/colorPrimary"
+                                android:textSize="13sp" />
+                        </LinearLayout>
+
+                        <HorizontalScrollView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:clipToPadding="false"
+                            android:scrollbars="none">
+
+                            <LinearLayout
+                                android:id="@+id/containerAppAccentSwatches"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:paddingStart="12dp"
+                                android:paddingEnd="12dp" />
+                        </HorizontalScrollView>
                     </LinearLayout>
 
                     <View style="@style/App_SettingsDivider" />
@@ -168,7 +296,7 @@
                         android:id="@+id/layoutUIStyle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:rowIcon="@drawable/ic_row_palette"
+                        app:rowIcon="@drawable/ic_row_style"
                         app:rowTitle="@string/ui_style_theme"
                         app:rowTrailingText="@string/theme_origin" />
 
@@ -195,7 +323,7 @@
                             android:id="@+id/feature_blur_intensity"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            app:rowIcon="@drawable/ic_row_blur"
+                            app:rowIcon="@drawable/ic_row_tune"
                             app:rowTitle="@string/blur_intensity"
                             app:sliderStepSize="1.0"
                             app:sliderValue="15.0"
@@ -209,7 +337,7 @@
                         android:id="@+id/feature_glass_sheen"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:rowIcon="@drawable/ic_row_alpha"
+                        app:rowIcon="@drawable/ic_row_sheen"
                         app:rowSummary="@string/feature_glass_sheen_desc"
                         app:rowTitle="@string/feature_glass_sheen_title" />
 
@@ -259,7 +387,7 @@
                         android:id="@+id/feature_custom_accent"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:rowIcon="@drawable/ic_row_palette"
+                        app:rowIcon="@drawable/ic_row_eyedropper"
                         app:rowTitle="@string/custom_accent_title" />
 
                     <LinearLayout
@@ -319,7 +447,7 @@
                         android:id="@+id/feature_custom_bg"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:rowIcon="@drawable/ic_row_palette"
+                        app:rowIcon="@drawable/ic_row_fill_bucket"
                         app:rowTitle="@string/custom_bg_title" />
 
                     <LinearLayout
@@ -396,13 +524,54 @@
 
                     <View style="@style/App_SettingsDivider" />
 
-                    <com.imi.smartedge.sidebar.panel.SettingsActionRow
+                    <LinearLayout
                         android:id="@+id/feature_icon_shape"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:rowIcon="@drawable/ic_row_shape"
-                        app:rowTitle="@string/icon_shape"
-                        app:rowTrailingText="@string/shape_squircle" />
+                        android:orientation="vertical"
+                        android:paddingHorizontal="16dp"
+                        android:paddingTop="12dp"
+                        android:paddingBottom="14dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="10dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:layout_width="24dp"
+                                android:layout_height="24dp"
+                                android:layout_marginEnd="16dp"
+                                android:src="@drawable/ic_row_shape"
+                                app:tint="?attr/colorOnSurfaceVariant" />
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:fontFamily="sans-serif-medium"
+                                android:text="@string/icon_shape"
+                                android:textColor="?attr/colorOnSurface"
+                                android:textSize="15.5sp" />
+
+                            <TextView
+                                android:id="@+id/tvIconShapeValue"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="sans-serif-medium"
+                                android:text="@string/shape_squircle"
+                                android:textColor="?attr/colorPrimary"
+                                android:textSize="13sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/containerIconShapePicker"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal" />
+                    </LinearLayout>
 
                     <View style="@style/App_SettingsDivider" />
 
@@ -410,7 +579,7 @@
                         android:id="@+id/feature_icon_scale"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:rowIcon="@drawable/ic_row_width"
+                        app:rowIcon="@drawable/ic_row_icon_size"
                         app:rowTitle="@string/icon_scale"
                         app:sliderStepSize="0.1"
                         app:sliderValue="1.0"
@@ -433,7 +602,7 @@
                         android:id="@+id/feature_monochrome_icons"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:rowIcon="@drawable/ic_row_palette"
+                        app:rowIcon="@drawable/ic_row_monochrome"
                         app:rowSummary="@string/feature_monochrome_icons_desc"
                         app:rowTitle="@string/feature_monochrome_icons_title" />
 
@@ -477,7 +646,7 @@
                                 android:id="@+id/layout_show_app_names_sidebar"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                app:rowIcon="@drawable/ic_row_label"
+                                app:rowIcon="@drawable/ic_row_sidebar_label"
                                 app:rowSummary="@string/appearance_app_names_sidebar_desc"
                                 app:rowTitle="@string/appearance_app_names_sidebar" />
 
@@ -487,7 +656,7 @@
                                 android:id="@+id/layout_show_app_names_drawer"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                app:rowIcon="@drawable/ic_row_label"
+                                app:rowIcon="@drawable/ic_row_drawer_label"
                                 app:rowSummary="@string/appearance_app_names_drawer_desc"
                                 app:rowTitle="@string/appearance_app_names_drawer" />
                         </LinearLayout>
@@ -526,7 +695,7 @@
                         android:id="@+id/feature_picker_columns"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:rowIcon="@drawable/ic_row_grid"
+                        app:rowIcon="@drawable/ic_row_columns_drawer"
                         app:rowTitle="All Apps Drawer Columns"
                         app:rowTrailingText="3 Columns (Default)" />
 
@@ -536,7 +705,7 @@
                         android:id="@+id/feature_show_recommended"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:rowIcon="@drawable/ic_row_apps"
+                        app:rowIcon="@drawable/ic_row_recommended"
                         app:rowSummary="@string/feature_show_recommended_desc"
                         app:rowTitle="@string/feature_show_recommended_label" />
 
@@ -546,7 +715,7 @@
                         android:id="@+id/feature_show_bottom_arrow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:rowIcon="@drawable/ic_row_apps"
+                        app:rowIcon="@drawable/ic_row_scroll_arrow"
                         app:rowTitle="@string/appearance_show_bottom_arrow" />
 
                     <View style="@style/App_SettingsDivider" />
@@ -569,7 +738,7 @@
                         android:id="@+id/feature_picker_max_height"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:rowIcon="@drawable/ic_row_height"
+                        app:rowIcon="@drawable/ic_row_drawer_height"
                         app:rowTitle="@string/picker_max_height"
                         app:sliderStepSize="1.0"
                         app:sliderValue="450.0"

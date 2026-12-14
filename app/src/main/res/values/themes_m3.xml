@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <style name="Base.Theme.SidePanel.M3" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:statusBarColor">?attr/colorSurface</item>
+        <item name="android:navigationBarColor">?attr/colorSurface</item>
+        <item name="android:windowLightStatusBar">@bool/is_light_theme</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">@bool/is_light_theme</item>
         <item name="colorPrimary">@color/md_theme_primary</item>
         <item name="colorOnPrimary">@color/md_theme_onPrimary</item>
         <item name="colorPrimaryContainer">@color/md_theme_primaryContainer</item>
@@ -108,8 +111,10 @@
         <item name="android:windowIsFloating">false</item>
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowContentOverlay">@null</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:backgroundDimEnabled">true</item>
-        <item name="android:backgroundDimAmount">0.72</item>
+        <item name="android:backgroundDimAmount">0.55</item>
         <item name="android:windowAnimationStyle">@style/MaterialAlertDialog.Material3.Animation</item>
     </style>
 
@@ -143,5 +148,74 @@
         <item name="thumbTint">@color/switch_thumb_colors_m3</item>
         <item name="trackTint">@color/switch_track_colors_m3</item>
         <item name="trackDecorationTint">@color/switch_track_colors_m3</item>
+    </style>
+
+    <!-- Preserves neutral Obsidian/Slate surfaces when applying dynamic custom seed accents -->
+    <style name="ThemeOverlay.SidePanel.PreserveSurfaces" parent="">
+        <item name="android:statusBarColor">@color/md_theme_surface</item>
+        <item name="android:colorBackground">@color/md_theme_background</item>
+        <item name="colorOnBackground">@color/md_theme_onBackground</item>
+        <item name="colorSurface">@color/md_theme_surface</item>
+        <item name="colorOnSurface">@color/md_theme_onSurface</item>
+        <item name="colorSurfaceVariant">@color/md_theme_surfaceVariant</item>
+        <item name="colorOnSurfaceVariant">@color/md_theme_onSurfaceVariant</item>
+        <item name="colorOutline">@color/md_theme_outline</item>
+        <item name="colorOutlineVariant">@color/md_theme_outlineVariant</item>
+        <item name="colorSurfaceDim">@color/md_theme_surfaceDim</item>
+        <item name="colorSurfaceBright">@color/md_theme_surfaceBright</item>
+        <item name="colorSurfaceContainerLowest">@color/md_theme_surfaceContainerLowest</item>
+        <item name="colorSurfaceContainerLow">@color/md_theme_surfaceContainerLow</item>
+        <item name="colorSurfaceContainer">@color/md_theme_surfaceContainer</item>
+        <item name="colorSurfaceContainerHigh">@color/md_theme_surfaceContainerHigh</item>
+        <item name="colorSurfaceContainerHighest">@color/md_theme_surfaceContainerHighest</item>
+    </style>
+
+    <style name="ThemeOverlay.SidePanel.Accent.Ocean" parent="">
+        <item name="colorPrimary">@color/accent_ocean_primary</item>
+        <item name="colorOnPrimary">@color/accent_ocean_onPrimary</item>
+        <item name="colorPrimaryContainer">@color/accent_ocean_primaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/accent_ocean_onPrimaryContainer</item>
+    </style>
+
+    <style name="ThemeOverlay.SidePanel.Accent.Cobalt" parent="">
+        <item name="colorPrimary">@color/accent_cobalt_primary</item>
+        <item name="colorOnPrimary">@color/accent_cobalt_onPrimary</item>
+        <item name="colorPrimaryContainer">@color/accent_cobalt_primaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/accent_cobalt_onPrimaryContainer</item>
+    </style>
+
+    <style name="ThemeOverlay.SidePanel.Accent.Teal" parent="">
+        <item name="colorPrimary">@color/accent_teal_primary</item>
+        <item name="colorOnPrimary">@color/accent_teal_onPrimary</item>
+        <item name="colorPrimaryContainer">@color/accent_teal_primaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/accent_teal_onPrimaryContainer</item>
+    </style>
+
+    <style name="ThemeOverlay.SidePanel.Accent.Emerald" parent="">
+        <item name="colorPrimary">@color/accent_emerald_primary</item>
+        <item name="colorOnPrimary">@color/accent_emerald_onPrimary</item>
+        <item name="colorPrimaryContainer">@color/accent_emerald_primaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/accent_emerald_onPrimaryContainer</item>
+    </style>
+
+    <style name="ThemeOverlay.SidePanel.Accent.Orchid" parent="">
+        <item name="colorPrimary">@color/accent_orchid_primary</item>
+        <item name="colorOnPrimary">@color/accent_orchid_onPrimary</item>
+        <item name="colorPrimaryContainer">@color/accent_orchid_primaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/accent_orchid_onPrimaryContainer</item>
+    </style>
+
+    <style name="ThemeOverlay.SidePanel.Accent.Rose" parent="">
+        <item name="colorPrimary">@color/accent_rose_primary</item>
+        <item name="colorOnPrimary">@color/accent_rose_onPrimary</item>
+        <item name="colorPrimaryContainer">@color/accent_rose_primaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/accent_rose_onPrimaryContainer</item>
+    </style>
+
+    <style name="ThemeOverlay.SidePanel.Accent.Amber" parent="">
+        <item name="colorPrimary">@color/accent_amber_primary</item>
+        <item name="colorOnPrimary">@color/accent_amber_onPrimary</item>
+        <item name="colorPrimaryContainer">@color/accent_amber_primaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/accent_amber_onPrimaryContainer</item>
     </style>
 </resources>

@@ -518,4 +518,10 @@
     <string name="support_card_cta">Donasi</string>
     <string name="feature_dynamic_color_title">Warna Material You</string>
     <string name="feature_dynamic_color_desc">Sesuaikan aksen aplikasi dengan palet wallpaper Anda (Android 12+)</string>
+    <string name="feature_app_accent_title">Warna Aksen Aplikasi</string>
+    <string name="feature_app_accent_desc">Sesuaikan warna tema aplikasi atau pilih warna kustom</string>
+    <string name="accent_electric_violet">Ungu Elektrik</string>
+    <string name="theme_auto_short">Sistem</string>
+    <string name="theme_light_short">Terang</string>
+    <string name="theme_dark_short">Gelap</string>
 </resources>
