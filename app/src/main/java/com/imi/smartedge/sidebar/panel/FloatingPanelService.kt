@@ -56,6 +56,7 @@ class FloatingPanelService : Service() {
     private var dragOverlay: DragDropOverlayView? = null
     private var dragOverlayParams: WindowManager.LayoutParams? = null
 
+    private val inputSession = PanelInputSession()
     private var isPanelOpen = false
     private var isPickerOpen = false
     private var isImmersiveMode = false
@@ -122,6 +123,7 @@ class FloatingPanelService : Service() {
         const val ACTION_OPEN = "com.imi.smartedge.sidebar.panel.OPEN"
         const val ACTION_OPEN_HUB = "com.imi.smartedge.sidebar.panel.OPEN_HUB"
         const val ACTION_REFRESH = "com.imi.smartedge.sidebar.panel.REFRESH"
+        const val EXTRA_WINDOW_EVENT_TIME = "window_event_time"
         const val ACTION_CLOSE_PANEL = "com.imi.smartedge.sidebar.panel.CLOSE_PANEL"
         const val ACTION_SHOW_TEMP = "com.imi.smartedge.sidebar.panel.SHOW_TEMP"
         const val ACTION_TOGGLE = "com.imi.smartedge.sidebar.panel.TOGGLE"
@@ -358,7 +360,13 @@ class FloatingPanelService : Service() {
                     refreshApps()
                 }
             }
-            ACTION_CLOSE_PANEL -> closePanel(immediate = false)
+            ACTION_CLOSE_PANEL -> {
+                val time = intent.getLongExtra(EXTRA_WINDOW_EVENT_TIME, 0L)
+                if (isPanelOpen && inputSession.canDismissForWindow(time)) {
+                    Log.d(TAG, "Closing panel on foreground app change")
+                    closePanel()
+                }
+            }
             ACTION_SCREENSHOT -> {
                 handler.postDelayed({ triggerScreenshot() }, 200)
             }
@@ -700,7 +708,8 @@ class FloatingPanelService : Service() {
         val newView = EdgeHandleView(this).apply {
             onTrigger = {
                 refreshApps {
-                    openPanel(fromRight = isRight)
+                    // A non-focusable handle may report hidden IME insets even with the keyboard open.
+                    openPanel(fromRight = isRight, fromHandle = true)
                 }
             }
             onAdjustBrightness = { delta -> adjustBrightness(delta) }
@@ -841,8 +850,27 @@ class FloatingPanelService : Service() {
         if (rootLayout != null) return
 
         rootLayout = object : android.widget.FrameLayout(this) {
+            override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+                super.onWindowFocusChanged(hasWindowFocus)
+                if (hasWindowFocus && isPanelOpen && !isPickerOpen) {
+                    requestFocus()
+                    post {
+                        if (isPanelOpen && !isPickerOpen && hasWindowFocus()) {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                windowInsetsController?.hide(android.view.WindowInsets.Type.ime())
+                            } else {
+                                getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                                    ?.hideSoftInputFromWindow(windowToken, 0)
+                            }
+                        }
+                    }
+                }
+            }
+
             override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
-                if (event.action == android.view.KeyEvent.ACTION_UP && event.keyCode == android.view.KeyEvent.KEYCODE_BACK) {
+                if (event.keyCode == android.view.KeyEvent.KEYCODE_BACK) {
+                    if (event.action != android.view.KeyEvent.ACTION_UP ||
+                        !inputSession.acceptsBack(event.downTime, event.isCanceled)) return true
                     if (isPickerOpen) {
                         val view = findFocus()
                         if (view is android.widget.EditText && view.hasFocus()) {
@@ -973,12 +1001,19 @@ class FloatingPanelService : Service() {
             PixelFormat.TRANSLUCENT
         )
         
+        rootParams?.title = "SmartEdgePanel"
+        rootParams?.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
         rootLayout?.addView(sidePanelView)
         rootLayout?.addView(pickerPanelView)
     }
 
-    private fun openPanel(fromRight: Boolean = panelPrefs.panelSide != PanelPreferences.SIDE_LEFT) {
+    private fun openPanel(
+        fromRight: Boolean = panelPrefs.panelSide != PanelPreferences.SIDE_LEFT,
+        fromHandle: Boolean = false
+    ) {
         if (isPanelOpen || !enforceEngineOrStop()) return
+        inputSession.open(android.os.SystemClock.uptimeMillis(), fromHandle)
+        Log.d(TAG, "Opening panel, from edge handle: $fromHandle")
         isPanelOpen = true
         isPanelOpenedFromRight = fromRight
         resetAutoCloseTimer()
@@ -1118,6 +1153,7 @@ class FloatingPanelService : Service() {
             val targetX = if (isRight) fallbackWidth else -fallbackWidth
             val stiffness = panelPrefs.animSpeed.toFloat()
             SpringAnimator.animateClose(panel, targetX, stiffness = stiffness) {
+                if (isPanelOpen) return@animateClose
                 panel.visibility = View.GONE
                 updateBlur(false)
                 if (rootLayout?.parent != null) {
