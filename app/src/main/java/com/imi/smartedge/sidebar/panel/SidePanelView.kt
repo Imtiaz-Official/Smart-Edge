@@ -438,7 +438,10 @@ class SidePanelView @JvmOverloads constructor(
 
         // Apply dynamic height using ConstraintLayout's max-height constraint instead of brittle manual item height guessing
         val rvLp = binding.rvPanelApps.layoutParams
-        val maxRvHeightPx = context.dpToPx((targetRvHeightDp * scale).toInt())
+        // The max height setting scales with the icons, but never past the room on screen.
+        val maxRvHeightPx = context.dpToPx(
+            (panelPrefs.panelMaxHeight * scale).coerceAtMost(maxAllowedRvHeightDp).toInt()
+        )
         
         val constraintSet = androidx.constraintlayout.widget.ConstraintSet()
         constraintSet.clone(binding.panelCard)
