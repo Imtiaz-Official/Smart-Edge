@@ -135,6 +135,11 @@ class FloatingPanelService : Service() {
         const val ACTION_OPEN_FAV_APP = "com.imi.smartedge.sidebar.panel.OPEN_FAV_APP"
     }
 
+    // The panel is drawn by this service, so it needs the app language like the activities do.
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleHelper.onAttach(newBase))
+    }
+
     override fun onCreate() {
         super.onCreate()
         isRunning = true
