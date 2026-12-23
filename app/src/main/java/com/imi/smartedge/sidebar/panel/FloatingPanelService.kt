@@ -1231,8 +1231,10 @@ class FloatingPanelService : Service() {
 
     private fun togglePicker(enableEditMode: Boolean = true) {
         if (!enforceEngineOrStop()) return
+        // Only a second event from the same tap is ignored; every real tap turns All Apps
+        // around, also while it is still sliding in or out.
         val currentTime = System.currentTimeMillis()
-        if (currentTime - lastPickerToggleTime < 600) return
+        if (currentTime - lastPickerToggleTime < 100) return
         lastPickerToggleTime = currentTime
         if (isPickerOpen) {
             val currentModeIsEdit = pickerPanelView?.isEditMode ?: false
@@ -1301,12 +1303,12 @@ class FloatingPanelService : Service() {
             // Force the internal RecyclerView to not exceed a certain height
             picker.setMaxRecyclerViewHeight(maxPickerHeightPx - dpToPx(80)) // Subtract header space (approx 80dp)
             
-            picker.alpha = 0f
+            if (picker.visibility != View.VISIBLE) picker.alpha = 0f
             picker.visibility = View.VISIBLE
             picker.handleKeyboard()
             picker.post {
                 val pickerWidth = picker.width.toFloat()
-                if (pickerWidth <= 0) return@post // Wait for layout if not ready
+                if (!isPickerOpen || pickerWidth <= 0) return@post // Closed again, or not laid out yet
                 val startX = if (isRight) -pickerWidth else pickerWidth
                 val stiffness = panelPrefs.animSpeed.toFloat()
                 val useSlide = panelPrefs.pickerAnimType == PanelPreferences.ANIM_TYPE_SLIDE
