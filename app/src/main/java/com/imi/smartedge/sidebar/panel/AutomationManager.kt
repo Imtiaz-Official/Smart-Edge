@@ -102,6 +102,8 @@ object AutomationManager {
         return false
     }
 
+    private val gestures = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private fun later(cmd: String): Boolean { gestures.execute { Thread.sleep(50); execute(cmd) }; return true }
     fun performBack() = execute("input keyevent 4")
     fun performHome() = execute("input keyevent 3")
     fun performRecents() = execute("input keyevent 187")
@@ -129,10 +131,10 @@ object AutomationManager {
         execute("input keyevent 120") // KEYCODE_SYSRQ/Screenshot
     }
 
-    fun tap(x: Float, y: Float) = execute("input tap ${x.toInt()} ${y.toInt()}")
+    fun tap(x: Float, y: Float) = later("input tap ${x.toInt()} ${y.toInt()}")
 
     fun swipe(startX: Float, startY: Float, endX: Float, endY: Float, durationMs: Long) =
-        execute("input swipe ${startX.toInt()} ${startY.toInt()} ${endX.toInt()} ${endY.toInt()} $durationMs")
+        later("input swipe ${startX.toInt()} ${startY.toInt()} ${endX.toInt()} ${endY.toInt()} $durationMs")
 
     fun launchApp(context: Context, packageName: String, windowingMode: Int): Boolean {
         return try {

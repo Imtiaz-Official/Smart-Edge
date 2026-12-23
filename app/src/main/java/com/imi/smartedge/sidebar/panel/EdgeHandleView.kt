@@ -722,7 +722,7 @@ class EdgeHandleView @JvmOverloads constructor(
                         val gestureDuration = duration.coerceIn(50L, 300L)
                         val endX = event.rawX
                         val endY = event.rawY
-                        setTemporaryUntouchable(gestureDuration + 100)
+                        setTemporaryUntouchable(gestureDuration + 600)
                         if (!PanelAccessibilityService.dispatchScroll(startX, startY, endX, endY, gestureDuration)) {
                             AutomationManager.swipe(startX, startY, endX, endY, gestureDuration)
                         }
@@ -732,14 +732,14 @@ class EdgeHandleView @JvmOverloads constructor(
                                 handleTap()
                             } else {
                                 // No tap action in Smart Edge: dispatch tap to foreground app
-                                setTemporaryUntouchable(150L)
+                                setTemporaryUntouchable(600L)
                                 if (!PanelAccessibilityService.dispatchTap(event.rawX, event.rawY)) {
                                     AutomationManager.tap(event.rawX, event.rawY)
                                 }
                             }
                         } else if (panelPrefs.longPressAction == PanelPreferences.ACTION_NONE) {
                             // Long press held but disabled in Smart Edge: dispatch long press to foreground app
-                            setTemporaryUntouchable(550L)
+                            setTemporaryUntouchable(1100L)
                             if (!PanelAccessibilityService.dispatchLongPress(startX, startY)) {
                                 AutomationManager.swipe(startX, startY, startX, startY, 500L)
                             }
