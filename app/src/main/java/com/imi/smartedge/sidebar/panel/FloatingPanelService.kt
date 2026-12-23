@@ -843,13 +843,54 @@ class FloatingPanelService : Service() {
         }
     }
 
-    private val sideRect = android.graphics.Rect()
     private val pickerRect = android.graphics.Rect()
 
     private fun initRootLayout() {
         if (rootLayout != null) return
 
         rootLayout = object : android.widget.FrameLayout(this) {
+            private var outsideGesture = false
+            private val pickerLocation = IntArray(2)
+
+            private fun onPicker(ev: android.view.MotionEvent): Boolean {
+                val picker = pickerPanelView ?: return false
+                if (picker.visibility != View.VISIBLE) return false
+                picker.getLocationOnScreen(pickerLocation)
+                val x = ev.rawX - pickerLocation[0]
+                val y = ev.rawY - pickerLocation[1]
+                return x >= 0 && y >= 0 && x < picker.width && y < picker.height
+            }
+
+            /**
+             * While All Apps is open, one touch anywhere outside both panels closes it. The pinned
+             * panel's view spans the screen's height, so before this some spots above or below
+             * the panel took the touch and nothing happened.
+             */
+            override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+                if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
+                    outsideGesture = isPickerOpen && !onPicker(ev) &&
+                        sidePanelView?.containsPanelAt(ev.rawX, ev.rawY) != true
+                }
+                if (!outsideGesture) return super.dispatchTouchEvent(ev)
+                resetAutoCloseTimer()
+                when (ev.actionMasked) {
+                    android.view.MotionEvent.ACTION_UP -> {
+                        outsideGesture = false
+                        if (isPickerOpen) {
+                            val view = findFocus()
+                            if (view is android.widget.EditText) {
+                                view.clearFocus()
+                                getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                                    ?.hideSoftInputFromWindow(view.windowToken, 0)
+                            }
+                            closePicker()
+                        }
+                    }
+                    android.view.MotionEvent.ACTION_CANCEL -> outsideGesture = false
+                }
+                return true
+            }
+
             override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
                 super.onWindowFocusChanged(hasWindowFocus)
                 if (hasWindowFocus && isPanelOpen && !isPickerOpen) {
@@ -918,10 +959,9 @@ class FloatingPanelService : Service() {
                     val x = event.x.toInt()
                     val y = event.y.toInt()
 
-                    val insideSide = sidePanelView?.let { v ->
-                        v.getHitRect(sideRect)
-                        sideRect.contains(x, y)
-                    } ?: false
+                    // Only the visible panel counts: the panel's view spans the screen's height, so
+                    // a tap above or below the panel would otherwise do nothing at all.
+                    val insideSide = sidePanelView?.containsPanelAt(event.rawX, event.rawY) ?: false
 
                     val insidePicker = if (isPickerOpen) {
                         pickerPanelView?.let { v ->

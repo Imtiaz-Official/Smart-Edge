@@ -542,6 +542,17 @@ class SidePanelView @JvmOverloads constructor(
         updateSideLayout()
     }
 
+    private val panelLocation = IntArray(2)
+    private val visibleRect = android.graphics.Rect()
+
+    /** Whether a screen point falls on the visible panel, not on the empty space above or below it. */
+    fun containsPanelAt(rawX: Float, rawY: Float): Boolean {
+        val panel = binding.panelContainer
+        if (panel.visibility != View.VISIBLE || !panel.getGlobalVisibleRect(visibleRect)) return false
+        panel.rootView.getLocationOnScreen(panelLocation)
+        return visibleRect.contains((rawX - panelLocation[0]).toInt(), (rawY - panelLocation[1]).toInt())
+    }
+
     fun navigateBack() {
         if (navigationStack.isNotEmpty()) {
             navigationStack.pop()
