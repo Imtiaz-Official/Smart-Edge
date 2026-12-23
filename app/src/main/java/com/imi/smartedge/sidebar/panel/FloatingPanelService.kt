@@ -914,6 +914,18 @@ class FloatingPanelService : Service() {
                 }
             }
 
+            /**
+             * A hidden keyboard stays connected to the search field and gets Back before the
+             * panel, using up one press per typed character. Once it is hidden, take Back first.
+             */
+            override fun dispatchKeyEventPreIme(event: android.view.KeyEvent): Boolean {
+                if (event.keyCode == android.view.KeyEvent.KEYCODE_BACK && isPickerOpen &&
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                    rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == false
+                ) return dispatchKeyEvent(event)
+                return super.dispatchKeyEventPreIme(event)
+            }
+
             override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
                 if (event.keyCode == android.view.KeyEvent.KEYCODE_BACK) {
                     if (event.action != android.view.KeyEvent.ACTION_UP ||
