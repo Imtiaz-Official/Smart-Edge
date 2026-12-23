@@ -872,13 +872,14 @@ class FloatingPanelService : Service() {
                     if (event.action != android.view.KeyEvent.ACTION_UP ||
                         !inputSession.acceptsBack(event.downTime, event.isCanceled)) return true
                     if (isPickerOpen) {
+                        // A shown keyboard takes Back itself, so a Back that reaches us means the
+                        // search field only had focus: drop it and close All Apps in one step.
                         val view = findFocus()
                         if (view is android.widget.EditText && view.hasFocus()) {
                             view.clearFocus()
                             this.requestFocus()
                             val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
                             imm.hideSoftInputFromWindow(view.windowToken, 0)
-                            return true
                         }
                         closePicker()
                         return true
