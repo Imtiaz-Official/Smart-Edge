@@ -52,6 +52,8 @@ class AppPickerPanelView @JvmOverloads constructor(
         const val VIEW_TYPE_DIVIDER = 2
     }
 
+    private val gridStore = PanelGridStore(context)
+
     var onClose: (() -> Unit)? = null
     var onAppLaunched: (() -> Unit)? = null
     var onToggleApp: ((AppInfo, Boolean) -> Unit)? = null
@@ -948,7 +950,7 @@ class AppPickerPanelView @JvmOverloads constructor(
 
         override fun onBindViewHolder(holder: PickerViewHolder, position: Int) {
             val app = getItem(position)
-            val scale = context.getAutoScalingFactor() * panelPrefs.scaleFactor
+            val scale = gridStore.scale // the size the pinned grid really uses
             val baseIconSize = 44
             val baseTextSize = 10f
 
@@ -1079,7 +1081,7 @@ class AppPickerPanelView @JvmOverloads constructor(
                 is PickerViewHolder -> {
                     val appItem = getItem(position) as PickerItem.App
                     val app = appItem.app
-                    val scale = context.getAutoScalingFactor() * panelPrefs.scaleFactor
+                    val scale = gridStore.scale // the size the pinned grid really uses
                     val isRich = panelPrefs.uiTheme == PanelPreferences.THEME_RICH
                     val cols = panelPrefs.pickerColumns
 
@@ -1165,13 +1167,34 @@ class AppPickerPanelView @JvmOverloads constructor(
                             if (panelPrefs.hapticEnabled) {
                                 it.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
                             }
-                            toggleAppSelection(currentApp, currentPos, holder.ivCheck)
+                            toggleAppSelection(currentApp, holder.ivCheck)
                         } else {
                             if (panelPrefs.hapticEnabled) {
                                 it.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
                             }
                             launchApp(currentApp)
                         }
+                    }
+
+                    // Same as the pinned panel: hold and drag an app out to split or float it.
+                    holder.itemView.setOnLongClickListener {
+                        if (isEditMode || !panelPrefs.dragToSplit) return@setOnLongClickListener false
+                        val pos = holder.bindingAdapterPosition
+                        if (pos == RecyclerView.NO_POSITION) return@setOnLongClickListener false
+                        val entry = getItem(pos) as? PickerItem.App ?: return@setOnLongClickListener false
+                        if (entry.app.type != AppInfo.Type.APP) return@setOnLongClickListener false
+                        if (panelPrefs.hapticEnabled) {
+                            it.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                        }
+                        val clipData = android.content.ClipData.newPlainText("pkg", entry.app.packageName)
+                        val shadow = View.DragShadowBuilder(holder.ivIcon)
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+                            it.startDragAndDrop(clipData, shadow, entry.app.packageName, 0)
+                        } else {
+                            @Suppress("DEPRECATION")
+                            it.startDrag(clipData, shadow, entry.app.packageName, 0)
+                        }
+                        true
                     }
 
                     holder.ivCheck.setOnClickListener {
@@ -1181,7 +1204,7 @@ class AppPickerPanelView @JvmOverloads constructor(
                             if (panelPrefs.hapticEnabled) {
                                 it.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
                             }
-                            toggleAppSelection(currentItem.app, currentPos, holder.ivCheck)
+                            toggleAppSelection(currentItem.app, holder.ivCheck)
                         }
                     }
 
@@ -1258,8 +1281,13 @@ class AppPickerPanelView @JvmOverloads constructor(
             }
         }
 
-        private fun toggleAppSelection(app: AppInfo, position: Int, plusView: View) {
-            val newState = !app.isInPanel
+        private fun toggleAppSelection(app: AppInfo, plusView: View) {
+            val newState = !panelPrefs.isInPanel(app.identifier)
+            val existing = gridStore.items()
+            if (newState && gridStore.grid.free(Cell(0, 0), gridStore.grid.place(existing).values) == null) {
+                android.widget.Toast.makeText(context, R.string.grid_no_space, android.widget.Toast.LENGTH_SHORT).show()
+                return
+            }
             app.isInPanel = newState
             onToggleApp?.invoke(app, newState)
 
@@ -1275,10 +1303,17 @@ class AppPickerPanelView @JvmOverloads constructor(
                 plusView.imageTintList = tint
             }
 
-            notifyItemChanged(position, "TOGGLE_STATE")
+            // The same shortcut may appear in both recommendations and the full list.
+            currentList.forEachIndexed { index, entry ->
+                if (entry is PickerItem.App && entry.app.identifier == app.identifier) {
+                    entry.app.isInPanel = newState
+                    notifyItemChanged(index, "TOGGLE_STATE")
+                }
+            }
         }
 
         fun launchFirstItem(): Boolean {
+            if (isEditMode) return false
             val firstAppItem = currentList.filterIsInstance<PickerItem.App>().firstOrNull() ?: return false
             launchApp(firstAppItem.app)
             return true

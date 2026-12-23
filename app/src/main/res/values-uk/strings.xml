@@ -389,6 +389,13 @@
     <string name="btn_remove">Видалити</string>
     <string name="search_no_results">Налаштувань не знайдено</string>
     <string name="search_no_results_desc">Спробуйте пошукати жести, розмиття, батарею або інструменти.</string>
+    <string name="picker_grid_title">Сітка всіх додатків</string>
+    <string name="panel_grid_title">Сітка панелі</string>
+    <string name="panel_grid_columns">Стовпці</string>
+    <string name="grid_no_space">Немає вільної клітинки</string>
+    <string name="drag_zone_panel_title">На панель</string>
+    <string name="grid_menu_remove_from_panel">Прибрати з панелі</string>
+    <string name="grid_menu_app_info">Про програму</string>
     <string name="main_permissions_setup_short">Налаштування</string>
     <string name="setup_progress_required">Готово %1$d з 2 обов’язкових дозволів</string>
     <string name="setup_ready_to_continue">Smart Edge готовий до запуску</string>

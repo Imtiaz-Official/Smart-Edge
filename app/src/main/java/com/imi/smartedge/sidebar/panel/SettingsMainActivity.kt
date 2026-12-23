@@ -281,10 +281,10 @@ class SettingsMainActivity : AppCompatActivity() {
             "feature_show_bottom_arrow"
         ))
         allSettings.add(SettingItem(
-            getString(R.string.panel_columns),
-            "Display 1 or 2 columns of apps",
+            getString(R.string.panel_grid_title),
+            getString(R.string.panel_grid_columns),
             catAppearance,
-            "columns grid layout 1 2 width apps count items",
+            "columns grid layout width apps",
             AppearanceSettingsActivity::class.java,
             "feature_columns"
         ))

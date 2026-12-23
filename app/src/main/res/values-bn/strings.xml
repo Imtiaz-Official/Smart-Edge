@@ -423,4 +423,8 @@
     <string name="btn_remove">সরান</string>
     <string name="search_no_results">কোনো মিল পাওয়া যায়নি</string>
     <string name="search_no_results_desc">জেসচার, ব্লার, ব্যাটারি বা টুলস-এর মতো কীওয়ার্ড দিয়ে খোঁজার চেষ্টা করুন।</string>
+    <string name="picker_grid_title">সব অ্যাপের গ্রিড</string>
+    <string name="panel_grid_title">প্যানেলের গ্রিড</string>
+    <string name="panel_grid_columns">কলাম</string>
+    <string name="grid_no_space">কোনো খালি ঘর নেই</string>
 </resources>

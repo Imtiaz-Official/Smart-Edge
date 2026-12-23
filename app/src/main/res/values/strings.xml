@@ -533,4 +533,11 @@
     <string name="drag_zone_freeform_sub">Open as floating window</string>
     <string name="drag_zone_bottom_title">Bottom split</string>
     <string name="drag_zone_bottom_sub">Pin to lower half</string>
+    <string name="picker_grid_title">All apps grid</string>
+    <string name="panel_grid_title">Panel grid</string>
+    <string name="panel_grid_columns">Columns</string>
+    <string name="grid_no_space">No free cell</string>
+    <string name="drag_zone_panel_title">Back to panel</string>
+    <string name="grid_menu_remove_from_panel">Remove from panel</string>
+    <string name="grid_menu_app_info">App info</string>
 </resources>
