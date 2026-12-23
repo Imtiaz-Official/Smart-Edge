@@ -2,13 +2,23 @@ package com.imi.smartedge.sidebar.panel
 
 import android.content.Context
 import android.content.pm.PackageManager
-import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import rikka.shizuku.Shizuku
-import java.io.DataOutputStream
+import java.util.concurrent.Executors
 
 object AutomationManager {
     private const val TAG = "AutomationManager"
+    private const val TOUCH_DISPATCH_SETTLE_MS = 50L
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val gestureExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "SmartEdge-Automation").apply { isDaemon = true }
+    }
+
+    @Volatile
+    private var cachedRootAvailable: Boolean? = null
 
     fun isShizukuAvailable(): Boolean {
         return try {
@@ -19,7 +29,7 @@ object AutomationManager {
     }
 
     fun isRootAvailable(): Boolean {
-        return try {
+        val available = try {
             val process = Runtime.getRuntime().exec("su -c id")
             val reader = process.inputStream.bufferedReader()
             val output = reader.readLine()
@@ -27,6 +37,25 @@ object AutomationManager {
         } catch (e: Exception) {
             false
         }
+        cachedRootAvailable = available
+        return available
+    }
+
+    fun warmUpRootCache() {
+        if (cachedRootAvailable == null && !isShizukuAvailable()) {
+            gestureExecutor.execute { isRootAvailable() }
+        }
+    }
+
+    /** Non-blocking check safe to call on the main thread during touch handling. */
+    fun hasFastAutomation(): Boolean {
+        if (isShizukuAvailable()) return true
+        val cached = cachedRootAvailable
+        if (cached == null) {
+            warmUpRootCache()
+            return false
+        }
+        return cached
     }
 
     fun requestRootPermission(onResult: (Boolean) -> Unit) {
@@ -102,39 +131,75 @@ object AutomationManager {
         return false
     }
 
-    private val gestures = java.util.concurrent.Executors.newSingleThreadExecutor()
-    private fun later(cmd: String): Boolean { gestures.execute { Thread.sleep(50); execute(cmd) }; return true }
-    fun performBack() = execute("input keyevent 4")
-    fun performHome() = execute("input keyevent 3")
-    fun performRecents() = execute("input keyevent 187")
-    fun performNotifications() = execute("cmd statusbar expand-notifications")
-    fun performQuickSettings() = execute("cmd statusbar expand-settings")
-    fun performSplitScreen() = execute("cmd statusbar toggle-split-screen")
-    
-    fun performPowerMenu() = execute("input keyevent --longpress 26") // Long press power for menu
+    private fun enqueueAsync(
+        delayMs: Long = 0L,
+        onComplete: (() -> Unit)? = null,
+        block: () -> Unit
+    ): Boolean {
+        if (!isShizukuAvailable() && cachedRootAvailable == false) {
+            return false
+        }
+        gestureExecutor.execute {
+            try {
+                if (delayMs > 0L) Thread.sleep(delayMs)
+                block()
+            } catch (e: Exception) {
+                Log.e(TAG, "Async automation task failed", e)
+            } finally {
+                onComplete?.let { callback ->
+                    mainHandler.post { callback() }
+                }
+            }
+        }
+        return true
+    }
+
+    fun performBack() = enqueueAsync { execute("input keyevent 4") }
+    fun performHome() = enqueueAsync { execute("input keyevent 3") }
+    fun performRecents() = enqueueAsync { execute("input keyevent 187") }
+    fun performNotifications() = enqueueAsync { execute("cmd statusbar expand-notifications") }
+    fun performQuickSettings() = enqueueAsync { execute("cmd statusbar expand-settings") }
+    fun performSplitScreen() = enqueueAsync { execute("cmd statusbar toggle-split-screen") }
+
+    fun performPowerMenu() = enqueueAsync { execute("input keyevent --longpress 26") } // Long press power for menu
 
     fun performLockScreen() {
         // Locking is tricky via shell. input keyevent 26 (power) is the best fallback
-        execute("input keyevent 26")
+        enqueueAsync { execute("input keyevent 26") }
     }
 
     fun performPreviousApp() {
-        // Previous app is usually two recents taps
-        performRecents()
-        Thread.sleep(200)
-        performRecents()
+        // Previous app is usually two recents taps executed sequentially off the UI thread
+        enqueueAsync {
+            execute("input keyevent 187")
+            Thread.sleep(200)
+            execute("input keyevent 187")
+        }
     }
 
     fun takeScreenshot() {
         // Shell screenshot command varies, but 'screencap' is common.
         // However, triggering the system screenshot UI is better.
-        execute("input keyevent 120") // KEYCODE_SYSRQ/Screenshot
+        enqueueAsync { execute("input keyevent 120") } // KEYCODE_SYSRQ/Screenshot
     }
 
-    fun tap(x: Float, y: Float) = later("input tap ${x.toInt()} ${y.toInt()}")
+    @JvmOverloads
+    fun tap(x: Float, y: Float, onComplete: (() -> Unit)? = null): Boolean =
+        enqueueAsync(delayMs = TOUCH_DISPATCH_SETTLE_MS, onComplete = onComplete) {
+            execute("input tap ${x.toInt()} ${y.toInt()}")
+        }
 
-    fun swipe(startX: Float, startY: Float, endX: Float, endY: Float, durationMs: Long) =
-        later("input swipe ${startX.toInt()} ${startY.toInt()} ${endX.toInt()} ${endY.toInt()} $durationMs")
+    @JvmOverloads
+    fun swipe(
+        startX: Float,
+        startY: Float,
+        endX: Float,
+        endY: Float,
+        durationMs: Long,
+        onComplete: (() -> Unit)? = null
+    ): Boolean = enqueueAsync(delayMs = TOUCH_DISPATCH_SETTLE_MS, onComplete = onComplete) {
+        execute("input swipe ${startX.toInt()} ${startY.toInt()} ${endX.toInt()} ${endY.toInt()} $durationMs")
+    }
 
     fun launchApp(context: Context, packageName: String, windowingMode: Int): Boolean {
         return try {

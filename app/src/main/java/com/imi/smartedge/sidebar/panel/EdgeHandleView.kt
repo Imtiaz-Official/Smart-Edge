@@ -70,6 +70,11 @@ class EdgeHandleView @JvmOverloads constructor(
     private val density = resources.displayMetrics.density
     private val triggerThreshold = 16 * density
     private val holdDurationMs = 250L
+    private var restoreTouchableRunnable: Runnable? = null
+
+    init {
+        AutomationManager.warmUpRootCache()
+    }
 
     // ── Drag-to-reposition state ──────────────────────────────────────────────
     private var isDragMode = false
@@ -98,18 +103,56 @@ class EdgeHandleView @JvmOverloads constructor(
                panelPrefs.longPressAction != PanelPreferences.ACTION_NONE
     }
 
+    private fun restoreTouchableNow() {
+        restoreTouchableRunnable?.let { handler.removeCallbacks(it) }
+        restoreTouchableRunnable = null
+        val currentParams = layoutParams as? WindowManager.LayoutParams ?: return
+        if ((currentParams.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE) != 0 && hasAnyActiveTriggers()) {
+            currentParams.flags = currentParams.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+            updateLayoutSafely(currentParams)
+        }
+    }
+
     private fun setTemporaryUntouchable(durationMs: Long) {
         val params = layoutParams as? WindowManager.LayoutParams ?: return
         if ((params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE) == 0) {
             params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
             updateLayoutSafely(params)
-            handler.postDelayed({
-                val currentParams = layoutParams as? WindowManager.LayoutParams ?: return@postDelayed
-                if (hasAnyActiveTriggers()) {
-                    currentParams.flags = currentParams.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
-                    updateLayoutSafely(currentParams)
-                }
-            }, durationMs)
+        }
+        restoreTouchableRunnable?.let { handler.removeCallbacks(it) }
+        val runnable = Runnable { restoreTouchableNow() }
+        restoreTouchableRunnable = runnable
+        handler.postDelayed(runnable, durationMs)
+    }
+
+    /**
+     * Forwards a touch gesture that was not consumed by the sidebar handle to the app underneath.
+     * Temporarily drops window touchability only while Accessibility or shell injection is active.
+     */
+    private fun passThroughGesture(
+        accessibilityTimeoutMs: Long,
+        shellTimeoutMs: Long,
+        accessibilityDispatch: () -> Boolean,
+        shellDispatch: (onComplete: () -> Unit) -> Boolean
+    ) {
+        if (PanelAccessibilityService.isRunning) {
+            setTemporaryUntouchable(accessibilityTimeoutMs)
+            if (accessibilityDispatch()) return
+            restoreTouchableNow()
+        }
+
+        if (!AutomationManager.hasFastAutomation()) return
+
+        setTemporaryUntouchable(shellTimeoutMs)
+        val scheduled = shellDispatch {
+            // Delay restoration slightly after `input` exits so InputFlinger finishes dispatching
+            restoreTouchableRunnable?.let { handler.removeCallbacks(it) }
+            val settleRestore = Runnable { restoreTouchableNow() }
+            restoreTouchableRunnable = settleRestore
+            handler.postDelayed(settleRestore, 50L)
+        }
+        if (!scheduled) {
+            restoreTouchableNow()
         }
     }
 
@@ -722,27 +765,47 @@ class EdgeHandleView @JvmOverloads constructor(
                         val gestureDuration = duration.coerceIn(50L, 300L)
                         val endX = event.rawX
                         val endY = event.rawY
-                        setTemporaryUntouchable(gestureDuration + 600)
-                        if (!PanelAccessibilityService.dispatchScroll(startX, startY, endX, endY, gestureDuration)) {
-                            AutomationManager.swipe(startX, startY, endX, endY, gestureDuration)
-                        }
+                        passThroughGesture(
+                            accessibilityTimeoutMs = gestureDuration + 100L,
+                            shellTimeoutMs = gestureDuration + 600L,
+                            accessibilityDispatch = {
+                                PanelAccessibilityService.dispatchScroll(startX, startY, endX, endY, gestureDuration)
+                            },
+                            shellDispatch = { onComplete ->
+                                AutomationManager.swipe(startX, startY, endX, endY, gestureDuration, onComplete)
+                            }
+                        )
                     } else if (!hasPassedThreshold && !isSlidingSeek) {
                         if (duration < ViewConfiguration.getLongPressTimeout()) {
                             if (hasAnyTapAction()) {
                                 handleTap()
                             } else {
                                 // No tap action in Smart Edge: dispatch tap to foreground app
-                                setTemporaryUntouchable(600L)
-                                if (!PanelAccessibilityService.dispatchTap(event.rawX, event.rawY)) {
-                                    AutomationManager.tap(event.rawX, event.rawY)
-                                }
+                                val tapX = event.rawX
+                                val tapY = event.rawY
+                                passThroughGesture(
+                                    accessibilityTimeoutMs = 150L,
+                                    shellTimeoutMs = 600L,
+                                    accessibilityDispatch = {
+                                        PanelAccessibilityService.dispatchTap(tapX, tapY)
+                                    },
+                                    shellDispatch = { onComplete ->
+                                        AutomationManager.tap(tapX, tapY, onComplete)
+                                    }
+                                )
                             }
                         } else if (panelPrefs.longPressAction == PanelPreferences.ACTION_NONE) {
                             // Long press held but disabled in Smart Edge: dispatch long press to foreground app
-                            setTemporaryUntouchable(1100L)
-                            if (!PanelAccessibilityService.dispatchLongPress(startX, startY)) {
-                                AutomationManager.swipe(startX, startY, startX, startY, 500L)
-                            }
+                            passThroughGesture(
+                                accessibilityTimeoutMs = 550L,
+                                shellTimeoutMs = 1100L,
+                                accessibilityDispatch = {
+                                    PanelAccessibilityService.dispatchLongPress(startX, startY)
+                                },
+                                shellDispatch = { onComplete ->
+                                    AutomationManager.swipe(startX, startY, startX, startY, 500L, onComplete)
+                                }
+                            )
                         }
                     }
                 }
@@ -826,6 +889,8 @@ class EdgeHandleView @JvmOverloads constructor(
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
+        restoreTouchableRunnable?.let { handler.removeCallbacks(it) }
+        restoreTouchableRunnable = null
         imeAnimator?.cancel()
         imeAnimator = null
         internalInsetsListenerProxy?.let { proxy ->
@@ -839,6 +904,8 @@ class EdgeHandleView @JvmOverloads constructor(
     }
 
     fun updateFromPrefs() {
+        restoreTouchableRunnable?.let { handler.removeCallbacks(it) }
+        restoreTouchableRunnable = null
         val prefs = PanelPreferences(context)
         isRightSide = prefs.panelSide == PanelPreferences.SIDE_RIGHT
         showPill = prefs.showPill
