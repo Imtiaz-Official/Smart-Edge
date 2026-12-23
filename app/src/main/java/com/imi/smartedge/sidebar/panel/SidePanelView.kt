@@ -148,7 +148,9 @@ class SidePanelView @JvmOverloads constructor(
 
         binding.rvPanelApps.addOnScrollListener(object : androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: androidx.recyclerview.widget.RecyclerView, dx: Int, dy: Int) {
-                if (panelPrefs.rememberScroll) {
+                // While All Apps is open the list sits at its end for the edit tile; that is not
+                // the panel's own position.
+                if (panelPrefs.rememberScroll && scrollBeforePicker < 0) {
                     panelPrefs.lastSidebarScroll = recyclerView.computeVerticalScrollOffset()
                 }
             }
@@ -468,6 +470,23 @@ class SidePanelView @JvmOverloads constructor(
 
     fun scrollToTop() {
         binding.rvPanelApps.scrollToPosition(0)
+    }
+
+    private var scrollBeforePicker = -1
+
+    /** All Apps scrolls this list to its end; remember where it was so closing returns there. */
+    fun saveScrollForPicker() {
+        if (scrollBeforePicker < 0) scrollBeforePicker = binding.rvPanelApps.computeVerticalScrollOffset()
+    }
+
+    fun restoreScrollAfterPicker() {
+        val y = scrollBeforePicker
+        if (y < 0) return
+        binding.rvPanelApps.post {
+            binding.rvPanelApps.scrollToPosition(0)
+            binding.rvPanelApps.scrollBy(0, y)
+            scrollBeforePicker = -1
+        }
     }
 
     fun scrollToBottom() {

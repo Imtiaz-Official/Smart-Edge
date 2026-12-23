@@ -1196,6 +1196,7 @@ class FloatingPanelService : Service() {
     private fun openPicker(enableEditMode: Boolean = false) {
         if (isPickerOpen) return
         isPickerOpen = true
+        sidePanelView?.saveScrollForPicker()
         sidePanelView?.setColumns(1)
         sidePanelView?.setEditButtonVisible(true)
         sidePanelView?.scrollToBottom()
@@ -1270,6 +1271,7 @@ class FloatingPanelService : Service() {
                 val originalCols = panelPrefs.panelColumns
                 sidePanelView?.setEditButtonVisible(false) 
                 sidePanelView?.setColumns(originalCols)
+                sidePanelView?.restoreScrollAfterPicker()
             }
         }, 250)
         pickerPanelView?.let { picker ->
