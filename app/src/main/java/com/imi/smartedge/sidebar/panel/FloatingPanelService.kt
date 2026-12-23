@@ -1030,6 +1030,7 @@ class FloatingPanelService : Service() {
                 try { windowManager.updateViewLayout(rootLayout, params) } catch (e: Exception) {}
             }
         }
+        sidePanelView?.openedFromRight = fromRight
         sidePanelView?.updateStyles() // Evaluate Game Mode columns & update layout
         sidePanelView?.let { panel ->
             val lp = panel.layoutParams as android.widget.FrameLayout.LayoutParams

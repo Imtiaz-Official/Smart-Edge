@@ -40,6 +40,9 @@ class SidePanelView @JvmOverloads constructor(
     private val binding: SidePanelLayoutBinding = SidePanelLayoutBinding.inflate(LayoutInflater.from(context), this, true)
     private val adapter: PanelAppsAdapter
     private val panelPrefs = PanelPreferences(context)
+
+    /** The side the panel was opened from this time; with "both sides" it differs per opening. */
+    var openedFromRight = panelPrefs.panelSide != PanelPreferences.SIDE_LEFT
     private var currentCols = 1
     private var isPickerOpenInternal = false
     
@@ -80,7 +83,7 @@ class SidePanelView @JvmOverloads constructor(
 
     private val gestureDetector = android.view.GestureDetector(context, object : android.view.GestureDetector.SimpleOnGestureListener() {
         override fun onFling(e1: android.view.MotionEvent?, e2: android.view.MotionEvent, velocityX: Float, velocityY: Float): Boolean {
-            val isRight = panelPrefs.panelSide == PanelPreferences.SIDE_RIGHT
+            val isRight = openedFromRight
             if (Math.abs(velocityY) > Math.abs(velocityX)) return false
             if (isRight && velocityX > 1200f) {
                 onClose?.invoke()
@@ -391,7 +394,7 @@ class SidePanelView @JvmOverloads constructor(
     }
 
     fun updateSideLayout() {
-        val isRight = panelPrefs.panelSide == PanelPreferences.SIDE_RIGHT
+        val isRight = openedFromRight
         binding.btnClose.rotation = if (isRight) 180f else 0f
 
         val scale = getFinalScaleFactor()
@@ -501,7 +504,7 @@ class SidePanelView @JvmOverloads constructor(
 
     fun animatePickerToggle(isOpen: Boolean) {
         isPickerOpenInternal = isOpen
-        val targetRotation = if (isOpen) 90f else (if (panelPrefs.panelSide == PanelPreferences.SIDE_RIGHT) 180f else 0f)
+        val targetRotation = if (isOpen) 90f else (if (openedFromRight) 180f else 0f)
         springRotation.animateToFinalPosition(targetRotation)
     }
 
