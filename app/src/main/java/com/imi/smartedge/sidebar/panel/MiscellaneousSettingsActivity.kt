@@ -103,14 +103,8 @@ class MiscellaneousSettingsActivity : AppCompatActivity() {
     }
 
     private fun updateLanguageLabel() {
-        binding.featureLanguage.trailingText = when (LocaleHelper.getPersistedLanguage(this)) {
-            "es" -> "Español"
-            "uk" -> "Українська"
-            "bn" -> "বাংলা"
-            "hi" -> "हिन्दी"
-            "id", "in" -> "Bahasa Indonesia"
-            else -> "English"
-        }
+        binding.featureLanguage.trailingText =
+            LocaleHelper.getLanguageDisplayName(LocaleHelper.getPersistedLanguage(this))
     }
 
     private fun updateHomeButtonStyleLabel() {
@@ -132,11 +126,19 @@ class MiscellaneousSettingsActivity : AppCompatActivity() {
             headerIconRes = R.drawable.ic_row_language,
             options = listOf(
                 SelectionOption("en", "English", "Default"),
+                SelectionOption("ru", "Русский", "Russian"),
                 SelectionOption("es", "Español", "Spanish"),
+                SelectionOption("pt", "Português", "Portuguese"),
+                SelectionOption("fr", "Français", "French"),
+                SelectionOption("de", "Deutsch", "German"),
+                SelectionOption("tr", "Türkçe", "Turkish"),
                 SelectionOption("uk", "Українська", "Ukrainian"),
+                SelectionOption("zh-CN", "简体中文", "Chinese (Simplified)"),
+                SelectionOption("ja", "日本語", "Japanese"),
                 SelectionOption("bn", "বাংলা", "Bengali"),
                 SelectionOption("hi", "हिन्दी", "Hindi"),
-                SelectionOption("id", "Bahasa Indonesia", "Indonesian")
+                SelectionOption("id", "Bahasa Indonesia", "Indonesian"),
+                SelectionOption("vi", "Tiếng Việt", "Vietnamese")
             ),
             selectedValue = currentLang
         ) { selected ->

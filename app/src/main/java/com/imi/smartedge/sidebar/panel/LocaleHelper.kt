@@ -28,6 +28,27 @@ object LocaleHelper {
         return updateContextLocale(context, language)
     }
 
+    private val SUPPORTED_LANGUAGES = setOf(
+        "en", "ru", "es", "pt", "fr", "de", "tr", "uk", "zh-CN", "ja", "bn", "hi", "id", "vi"
+    )
+
+    fun getLanguageDisplayName(language: String): String = when {
+        language == "ru" -> "Русский"
+        language == "es" -> "Español"
+        language == "pt" -> "Português"
+        language == "fr" -> "Français"
+        language == "de" -> "Deutsch"
+        language == "tr" -> "Türkçe"
+        language == "uk" -> "Українська"
+        language.startsWith("zh", ignoreCase = true) -> "简体中文"
+        language == "ja" -> "日本語"
+        language == "bn" -> "বাংলা"
+        language == "hi" -> "हिन्दी"
+        language == "id" || language == "in" -> "Bahasa Indonesia"
+        language == "vi" -> "Tiếng Việt"
+        else -> "English"
+    }
+
     fun getPersistedLanguage(context: Context): String {
         // First check our unified preferences
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -46,15 +67,27 @@ object LocaleHelper {
         val appLocales = AppCompatDelegate.getApplicationLocales()
         if (!appLocales.isEmpty) {
             val tag = appLocales.toLanguageTags()
-            if (tag.isNotEmpty()) return tag.split(",")[0]
+            if (tag.isNotEmpty()) {
+                val primary = tag.split(",")[0]
+                return normalizeLanguageTag(primary)
+            }
         }
 
         // Fallback to system locale if supported, else "en"
-        val sysLang = when (Locale.getDefault().language) {
-            "in", "id" -> "id"
-            else -> Locale.getDefault().language
-        }
-        return if (sysLang in listOf("en", "es", "uk", "bn", "hi", "id")) sysLang else "en"
+        val sysLang = normalizeSystemLocale(Locale.getDefault())
+        return if (sysLang in SUPPORTED_LANGUAGES) sysLang else "en"
+    }
+
+    private fun normalizeLanguageTag(tag: String): String = when {
+        tag.equals("in", ignoreCase = true) || tag.equals("id", ignoreCase = true) -> "id"
+        tag.startsWith("zh", ignoreCase = true) -> "zh-CN"
+        else -> tag
+    }
+
+    private fun normalizeSystemLocale(locale: Locale): String = when (locale.language) {
+        "in", "id" -> "id"
+        "zh" -> if (locale.country in setOf("TW", "HK", "MO") || locale.script == "Hant") "en" else "zh-CN"
+        else -> locale.language
     }
 
     private fun persistLanguage(context: Context, language: String) {

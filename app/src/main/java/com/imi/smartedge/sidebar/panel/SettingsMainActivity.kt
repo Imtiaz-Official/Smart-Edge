@@ -141,14 +141,7 @@ class SettingsMainActivity : AppCompatActivity() {
 
         updatePermissionsHealthCard()
 
-        val langDisplay = when (LocaleHelper.getPersistedLanguage(this)) {
-            "es" -> "Español"
-            "uk" -> "Українська"
-            "bn" -> "বাংলা"
-            "hi" -> "हिन्दी"
-            "id", "in" -> "Bahasa Indonesia"
-            else -> "English"
-        }
+        val langDisplay = LocaleHelper.getLanguageDisplayName(LocaleHelper.getPersistedLanguage(this))
         binding.tvMiscSummary.text = "$langDisplay • Backup & Logs"
     }
 
@@ -827,9 +820,9 @@ class SettingsMainActivity : AppCompatActivity() {
         // ----------------- Category 6: General & Misc -----------------
         allSettings.add(SettingItem(
             getString(R.string.misc_app_language),
-            "English, Español, Українська, বাংলা, हिन्दी, Bahasa Indonesia",
+            "English, Русский, Español, Português, Français, Deutsch, Türkçe, Українська, 简体中文, 日本語, বাংলা, हिन्दी, Bahasa Indonesia, Tiếng Việt",
             catGeneral,
-            "language idioma мова বাংলা হিন্দি bengali hindi english spanish ukrainian indonesian bahasa indonesia locale translate",
+            "language idioma мова язык русский portugues francais deutsch turkce chinese japanese vietnamese বাংলা হিন্দি bengali hindi english spanish ukrainian indonesian bahasa indonesia russian portuguese french german turkish locale translate",
             MiscellaneousSettingsActivity::class.java,
             "feature_language"
         ))

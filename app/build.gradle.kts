@@ -18,7 +18,7 @@ android {
         versionName = "1.4.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        resConfigs("en", "es", "uk", "bn", "hi", "in")
+        resConfigs("en", "ru", "es", "pt", "fr", "de", "tr", "uk", "zh-rCN", "ja", "bn", "hi", "in", "vi")
     }
 
     val keystorePropertiesFile = rootProject.file("keystore.properties")
