@@ -688,7 +688,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         app:rowIcon="@drawable/ic_row_grid"
-                        app:rowTitle="@string/panel_columns"
+                        app:rowTitle="@string/panel_grid_title"
                         app:rowTrailingText="@string/columns_1" />
 
                     <View style="@style/App_SettingsDivider" />
@@ -698,7 +698,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         app:rowIcon="@drawable/ic_row_columns_drawer"
-                        app:rowTitle="All Apps Drawer Columns"
+                        app:rowTitle="@string/picker_grid_title"
                         app:rowTrailingText="3 Columns (Default)" />
 
                     <View style="@style/App_SettingsDivider" />

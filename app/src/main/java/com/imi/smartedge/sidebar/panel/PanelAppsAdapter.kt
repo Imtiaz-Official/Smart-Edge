@@ -28,6 +28,7 @@ class PanelAppsAdapter(
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     private val panelPrefs = PanelPreferences(context)
+    private val gridStore = PanelGridStore(context)
     var showAddButton: Boolean = false
         private set
     var isEditMode: Boolean = false // Expose to SidePanelView for ItemTouchHelper
@@ -139,7 +140,7 @@ class PanelAppsAdapter(
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-        val scale = context.getAutoScalingFactor() * panelPrefs.scaleFactor
+        val scale = gridStore.scale // the size the pinned grid really uses
         val isRich = panelPrefs.uiTheme == PanelPreferences.THEME_RICH
         
         if (holder is AppViewHolder) {

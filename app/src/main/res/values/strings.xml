@@ -53,6 +53,7 @@
     <string name="icon_shape">Icon Shape</string>
     <string name="icon_pack">Icon Pack</string>
     <string name="icon_pack_default">System Default</string>
+    <string name="icon_pack_default_desc">Default app icons</string>
     <string name="icon_pack_choose">Choose</string>
     <string name="icon_scale">Icon Scale</string>
     
@@ -532,4 +533,20 @@
     <string name="drag_zone_freeform_sub">Open as floating window</string>
     <string name="drag_zone_bottom_title">Bottom split</string>
     <string name="drag_zone_bottom_sub">Pin to lower half</string>
+    <string name="picker_grid_title">All apps grid</string>
+    <string name="panel_grid_title">Panel grid</string>
+    <string name="panel_grid_columns">Columns</string>
+    <string name="grid_no_space">No free cell</string>
+    <string name="grid_no_widget_space">No space for this widget</string>
+    <string name="grid_widgets">Widgets</string>
+    <string name="grid_too_narrow">Choose more columns or resize the widget first.</string>
+    <string name="drag_zone_panel_title">Back to panel</string>
+    <string name="picker_chip_widgets">Widgets (%1$d)</string>
+    <string name="grid_menu_resize">Resize</string>
+    <string name="grid_menu_widget_settings">Widget settings</string>
+    <string name="grid_menu_remove">Remove</string>
+    <string name="grid_menu_remove_from_panel">Remove from panel</string>
+    <string name="grid_menu_app_info">App info</string>
+    <string name="grid_widget_settings_failed">Couldn\'t open the widget settings</string>
+    <string name="grid_widget_add">Add</string>
 </resources>

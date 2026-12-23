@@ -11,7 +11,9 @@ import androidx.core.content.edit
  */
 class PanelPreferences(context: Context) {
 
-    private val prefs: SharedPreferences =
+    private val appContext = context.applicationContext
+
+    internal val prefs: SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     companion object {
@@ -31,7 +33,7 @@ class PanelPreferences(context: Context) {
         private const val KEY_HANDLE_Y_FRACTION_LANDSCAPE = "handle_y_fraction_landscape"
         private const val KEY_ACCENT_COLOR = "accent_color"
         private const val KEY_USE_CUSTOM_ACCENT = "use_custom_accent"
-        private const val KEY_PANEL_COLUMNS = "panel_columns"
+        internal const val KEY_PANEL_COLUMNS = "panel_columns"
         private const val KEY_UI_THEME = "ui_theme"
 
         private const val KEY_PANEL_RADIUS = "panel_radius"
@@ -251,6 +253,7 @@ class PanelPreferences(context: Context) {
         val obj = org.json.JSONObject()
         obj.put("_version", 1)
         obj.put("_app", "SmartEdge")
+        obj.put(GRID_ITEMS, prefs.getString(GRID_ITEMS, "[]"))
 
         // Strings
         val strings = mapOf(
@@ -347,6 +350,7 @@ class PanelPreferences(context: Context) {
         return try {
             val obj = org.json.JSONObject(json)
             prefs.edit {
+                if (obj.has(GRID_ITEMS)) putString(GRID_ITEMS, obj.getString(GRID_ITEMS))
                 // Strings
                 if (obj.has(KEY_PANEL_APPS)) putString(KEY_PANEL_APPS, obj.getString(KEY_PANEL_APPS))
                 if (obj.has(KEY_GAME_APPS)) putString(KEY_GAME_APPS, obj.getString(KEY_GAME_APPS))
@@ -428,6 +432,7 @@ class PanelPreferences(context: Context) {
     }
 
     fun resetToDefaults() {
+        android.appwidget.AppWidgetHost(appContext, PANEL_HOST_ID).deleteHost()
         val keepSetup = setupCompleted
         val keepService = serviceEnabled
         val keepMigrated = toolsFolderMigrated
@@ -575,7 +580,9 @@ class PanelPreferences(context: Context) {
         set(value) = prefs.edit { putString(KEY_ICON_PACK, value) }
 
     var iconPackLabel: String
-        get() = prefs.getString(KEY_ICON_PACK_LABEL, "System Default") ?: "System Default"
+        // The default pack is shown in the app's language rather than as a saved English label.
+        get() = if (selectedIconPack == DEFAULT_ICON_PACK) appContext.getString(R.string.icon_pack_default)
+        else prefs.getString(KEY_ICON_PACK_LABEL, null) ?: appContext.getString(R.string.icon_pack_default)
         set(value) = prefs.edit { putString(KEY_ICON_PACK_LABEL, value) }
 
     var tapToOpen: Boolean
@@ -671,8 +678,8 @@ class PanelPreferences(context: Context) {
         set(value) = prefs.edit { putString(KEY_ACCENT_COLOR, value) }
 
     var panelColumns: Int
-        get() = (prefs.getInt(KEY_PANEL_COLUMNS, DEFAULT_PANEL_COLS)).coerceIn(1, 2)
-        set(value) = prefs.edit { putInt(KEY_PANEL_COLUMNS, value.coerceIn(1, 2)) }
+        get() = (prefs.getInt(KEY_PANEL_COLUMNS, DEFAULT_PANEL_COLS)).coerceIn(1, GRID_MAX_COLUMNS)
+        set(value) = prefs.edit { putInt(KEY_PANEL_COLUMNS, value.coerceIn(1, GRID_MAX_COLUMNS)) }
 
     var pickerColumns: Int
         get() = (prefs.getInt(KEY_PICKER_COLUMNS, DEFAULT_PICKER_COLUMNS)).coerceIn(2, 3)

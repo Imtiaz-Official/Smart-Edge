@@ -192,9 +192,9 @@ class AppearanceSettingsActivity : AppCompatActivity() {
 
         // Card 3: Panel Layout
         binding.featureColumns.trailingText =
-            if (panelPrefs.panelColumns == 1) getString(R.string.columns_1) else getString(R.string.columns_2)
+            getString(R.string.panel_grid_columns) + ": ${panelPrefs.panelColumns}"
         binding.featurePickerColumns.trailingText =
-            if (panelPrefs.pickerColumns == 3) "3 Columns (Default)" else "2 Columns"
+            getString(R.string.panel_grid_columns) + ": ${panelPrefs.pickerColumns}"
         binding.featureShowRecommended.setCheckedSilently(panelPrefs.showRecommendedApps)
         binding.featureShowBottomArrow.setCheckedSilently(panelPrefs.showBottomArrow)
         binding.featureMaxHeight.setValueSilently(panelPrefs.panelMaxHeight.toFloat())
@@ -437,34 +437,22 @@ class AppearanceSettingsActivity : AppCompatActivity() {
 
         // Card 3: Panel Layout
         binding.featureColumns.setOnClickListener {
-            showSelectionSheet(
-                title = getString(R.string.panel_columns),
-                headerIconRes = R.drawable.ic_row_grid,
-                options = listOf(
-                    SelectionOption(1, getString(R.string.columns_1), "Slim vertical dock of pinned shortcuts"),
-                    SelectionOption(2, getString(R.string.columns_2), "Dual-column grid for more pinned apps")
-                ),
-                selectedValue = panelPrefs.panelColumns
-            ) { selected ->
-                panelPrefs.panelColumns = selected.value
-                binding.featureColumns.trailingText = selected.title
-                applyOnly()
+            val store = PanelGridStore(this)
+            showGridSettings(R.string.panel_grid_title, store.grid.columns, 1..GRID_MAX_COLUMNS) { columns ->
+                if (!store.resize(columns)) {
+                    android.widget.Toast.makeText(this, R.string.grid_too_narrow, android.widget.Toast.LENGTH_LONG).show()
+                    return@showGridSettings
+                }
+                binding.featureColumns.trailingText = getString(R.string.panel_grid_columns) + ": $columns"
+                applyAndRefreshPreview()
             }
         }
 
         binding.featurePickerColumns.setOnClickListener {
-            showSelectionSheet(
-                title = "All Apps Drawer Columns",
-                headerIconRes = R.drawable.ic_row_grid,
-                options = listOf(
-                    SelectionOption(2, "2 Columns", "Larger icons with spacious labels"),
-                    SelectionOption(3, "3 Columns (Default)", "Compact grid showing more apps at once")
-                ),
-                selectedValue = panelPrefs.pickerColumns
-            ) { selected ->
-                panelPrefs.pickerColumns = selected.value
-                binding.featurePickerColumns.trailingText = selected.title
-                applyOnly()
+            showGridSettings(R.string.picker_grid_title, panelPrefs.pickerColumns, 2..3) { columns ->
+                panelPrefs.pickerColumns = columns
+                binding.featurePickerColumns.trailingText = getString(R.string.panel_grid_columns) + ": $columns"
+                applyAndRefreshPreview()
             }
         }
 
@@ -768,6 +756,63 @@ class AppearanceSettingsActivity : AppCompatActivity() {
             }
             container.addView(card)
         }
+    }
+
+    private fun showGridSettings(title: Int, initial: Int, range: IntRange, onApply: (Int) -> Unit) {
+        var columns = initial
+        val body = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(dpToPx(24), dpToPx(12), dpToPx(24), 0)
+        }
+        val preview = object : View(this) {
+            private val outlinePath = android.graphics.Path()
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = com.google.android.material.color.MaterialColors.getColor(body,
+                    com.google.android.material.R.attr.colorPrimary)
+            }
+            override fun onDraw(canvas: android.graphics.Canvas) {
+                // Width preview: rows are unbounded (the panel scrolls), so show three of them.
+                val rows = 3
+                val size = minOf(width / columns.toFloat(), height / rows.toFloat())
+                val left = (width - columns * size) / 2
+                val top = (height - rows * size) / 2
+                val radius = size * 0.28f
+                outlinePath.rewind()
+                outlinePath.addRoundRect(
+                    left + 1, top + 1, left + columns * size - 1, top + rows * size - 1,
+                    radius, radius, android.graphics.Path.Direction.CW
+                )
+                canvas.save()
+                canvas.clipPath(outlinePath)
+                for (y in 0 until rows) for (x in 0 until columns) {
+                    val l = left + x * size
+                    val t = top + y * size
+                    canvas.drawRoundRect(l + 1, t + 1, l + size - 1, t + size - 1, 2f, 2f, paint)
+                }
+                canvas.restore()
+            }
+        }
+        val label = getString(R.string.panel_grid_columns)
+        val caption = android.widget.TextView(this).apply { text = "$label · $columns" }
+        body.addView(caption)
+        body.addView(com.google.android.material.slider.Slider(this).apply {
+            valueTo = range.last.toFloat()
+            valueFrom = range.first.toFloat()
+            stepSize = 1f
+            value = initial.toFloat()
+            contentDescription = label
+            addOnChangeListener { _, value, _ ->
+                columns = value.toInt()
+                caption.text = "$label · $columns"
+                preview.invalidate()
+            }
+        })
+        body.addView(preview, -1, dpToPx(96))
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(title).setView(body)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.btn_apply) { _, _ -> onApply(columns) }
+            .show()
     }
 
     private fun applyAndRefreshPreview() {

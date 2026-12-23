@@ -52,7 +52,23 @@ class AppPickerPanelView @JvmOverloads constructor(
         const val VIEW_TYPE_DIVIDER = 2
     }
 
+    private var widgetsVisible = false
+    /** One widget the apps offer, read off the main thread. */
+    private class WidgetEntry(
+        val info: android.appwidget.AppWidgetProviderInfo,
+        val label: String,
+        val app: String,
+        val image: android.graphics.drawable.Drawable?,
+        val size: String
+    )
+
+    /** Loaded once per opening of All Apps; null until the background load finishes. */
+    private var widgetEntries: List<WidgetEntry>? = null
+    private var widgetJob: Job? = null
+    private val gridStore = PanelGridStore(context)
+
     var onClose: (() -> Unit)? = null
+    var onAddWidget: ((android.appwidget.AppWidgetProviderInfo) -> Unit)? = null
     var onAppLaunched: (() -> Unit)? = null
     var onToggleApp: ((AppInfo, Boolean) -> Unit)? = null
 
@@ -77,6 +93,8 @@ class AppPickerPanelView @JvmOverloads constructor(
     private val repository = AppRepository(context)
     private val panelPrefs = PanelPreferences(context)
     private var allApps = listOf<AppInfo>()
+    private var allAppsType = AppInfo.Type.APP
+    private var appsStale = false
     var isEditMode = false
         private set
     
@@ -155,19 +173,12 @@ class AppPickerPanelView @JvmOverloads constructor(
         btnTypeApps = view.findViewById(R.id.btnTypeApps)
         btnTypeActivities = view.findViewById(R.id.btnTypeActivities)
         
-        // Hide type toggle for now
-        view.findViewById<View>(R.id.layoutTypeToggle).visibility = View.GONE
-
-        btnTypeApps.setOnClickListener {
-            if (currentType != AppInfo.Type.APP) {
-                currentType = AppInfo.Type.APP
-                updateTypeToggleUI()
-                loadApps(forceRefresh = true)
-            }
-        }
-
+        btnTypeActivities.setText(R.string.grid_widgets)
+        btnTypeActivities.isAllCaps = true
+        btnTypeApps.setOnClickListener { showWidgetTab(false) }
         btnTypeActivities.setOnClickListener {
-            // Disabled for now
+            setEditMode(true)
+            showWidgetTab(true)
         }
 
         // Attempt to force floating keyboard for overlay panels
@@ -176,6 +187,7 @@ class AppPickerPanelView @JvmOverloads constructor(
         btnSettings = view.findViewById(R.id.btnPickerClose) 
         btnEdit = view.findViewById(R.id.btnPickerEdit)
         tvHeader = view.findViewById(R.id.tvPickerHeader)
+        updateTypeToggleVisibility()
         layoutSearchActionCard = view.findViewById(R.id.layoutSearchActionCard)
         ivSearchActionIcon = view.findViewById(R.id.ivSearchActionIcon)
         tvSearchActionTitle = view.findViewById(R.id.tvSearchActionTitle)
@@ -186,7 +198,9 @@ class AppPickerPanelView @JvmOverloads constructor(
 
         gestureDetector = android.view.GestureDetector(context, object : android.view.GestureDetector.SimpleOnGestureListener() {
             override fun onFling(e1: android.view.MotionEvent?, e2: android.view.MotionEvent, velocityX: Float, velocityY: Float): Boolean {
-                val canScrollUp = rvPickerGrid.canScrollVertically(-1)
+                // The widget tab scrolls its own list; only close when that list is at the top.
+                val list: View = if (widgetsVisible) findViewById(R.id.widgetScroll) else rvPickerGrid
+                val canScrollUp = list.canScrollVertically(-1)
                 if (!canScrollUp && velocityY > 800f) {
                     onClose?.invoke()
                     return true
@@ -270,7 +284,7 @@ class AppPickerPanelView @JvmOverloads constructor(
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 btnSearchClear.visibility = if (s.isNullOrEmpty()) View.GONE else View.VISIBLE
-                filter(s.toString())
+                if (widgetsVisible) renderWidgets(s.toString()) else filter(s.toString())
             }
             override fun afterTextChanged(s: Editable?) {}
         })
@@ -422,9 +436,16 @@ class AppPickerPanelView @JvmOverloads constructor(
         notificationAdapter.setIsLightMode(isLightMode)
     }
 
+    /** The Apps / Widgets tabs appear only while editing; plain All Apps stays as in upstream. */
+    private fun updateTypeToggleVisibility() {
+        findViewById<View>(R.id.layoutTypeToggle)?.visibility = if (isEditMode) View.VISIBLE else View.GONE
+    }
+
     fun setEditMode(enabled: Boolean) {
         if (isEditMode == enabled) return
         isEditMode = enabled
+        updateTypeToggleVisibility()
+        showWidgetTab(false)
         tvHeader.text = if (isEditMode) context.getString(R.string.picker_manage_panel) else context.getString(R.string.picker_all_apps)
         btnEdit.text = if (isEditMode) context.getString(R.string.picker_btn_done) else context.getString(R.string.picker_btn_edit)
         
@@ -452,13 +473,92 @@ class AppPickerPanelView @JvmOverloads constructor(
         return super.dispatchKeyEvent(event)
     }
 
+    fun showWidgetTab(show: Boolean) {
+        widgetsVisible = show && isEditMode
+        rvPickerGrid.visibility = if (widgetsVisible) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.widgetScroll).visibility = if (widgetsVisible) View.VISIBLE else View.GONE
+        updateTypeToggleUI()
+        if (!widgetsVisible) {
+            filter(etSearch.text.toString())
+            return
+        }
+        // The tab switches at once; the list fills in when the background load is done.
+        findViewById<View>(R.id.widgetScroll).scrollTo(0, 0)
+        if (widgetEntries != null) {
+            renderWidgets(etSearch.text.toString())
+            return
+        }
+        showWidgetLoading()
+        if (widgetJob?.isActive == true) return
+        widgetJob = _scope.launch {
+            val loaded = withContext(Dispatchers.IO) { loadWidgetEntries() }
+            widgetEntries = loaded
+            if (widgetsVisible) renderWidgets(etSearch.text.toString())
+        }
+    }
+
+    private fun loadWidgetEntries(): List<WidgetEntry> {
+        val pm = context.packageManager
+        return android.appwidget.AppWidgetManager.getInstance(context).installedProviders.mapNotNull { info ->
+            runCatching {
+                val app = runCatching {
+                    pm.getApplicationLabel(pm.getApplicationInfo(info.provider.packageName, 0)).toString()
+                }.getOrDefault(info.provider.packageName)
+                val size = gridStore.bounds(info).home
+                WidgetEntry(
+                    info,
+                    info.loadLabel(pm),
+                    app,
+                    info.loadPreviewImage(context, 0) ?: info.loadIcon(context, 0),
+                    "${size.w}×${size.h}"
+                )
+            }.getOrNull()
+        }.sortedBy { it.label.lowercase() }
+    }
+
+    private fun showWidgetLoading() {
+        val list = findViewById<LinearLayout>(R.id.widgetList)
+        list.removeAllViews()
+        val pad = context.dpToPx(24)
+        list.addView(android.widget.ProgressBar(context).apply {
+            isIndeterminate = true
+            setPadding(pad, pad, pad, pad)
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        val scroll = findViewById<View>(R.id.widgetScroll)
+        scroll.layoutParams = scroll.layoutParams.apply { height = ViewGroup.LayoutParams.WRAP_CONTENT }
+    }
+
+    private fun renderWidgets(query: String) {
+        val entries = widgetEntries ?: return
+        val list = findViewById<LinearLayout>(R.id.widgetList)
+        list.removeAllViews()
+        for (entry in entries) {
+            if (!entry.label.contains(query, true) && !entry.app.contains(query, true)) continue
+            val row = LayoutInflater.from(context).inflate(R.layout.item_picker_app_rich, list, false)
+            row.findViewById<TextView>(R.id.tvPickerAppName).text = entry.label
+            row.findViewById<TextView>(R.id.tvPickerPackageName).text = "${entry.app} · ${entry.size}"
+            row.findViewById<ImageView>(R.id.ivPickerAppIcon).setImageDrawable(entry.image)
+            row.findViewById<View>(R.id.ivPickerCheck).visibility = View.VISIBLE
+            row.setOnClickListener { onAddWidget?.invoke(entry.info) }
+            list.addView(row)
+        }
+        val scroll = findViewById<View>(R.id.widgetScroll)
+        scroll.layoutParams = scroll.layoutParams.apply {
+            height = if (lastMaxPx > 0) {
+                minOf(lastMaxPx, context.dpToPx(64) * list.childCount)
+            } else {
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            }
+        }
+    }
+
     private fun updateTypeToggleUI() {
         val accentColor = try {
             if (panelPrefs.useCustomAccent) Color.parseColor(panelPrefs.accentColor)
             else Color.parseColor("#4A9EFF")
         } catch (e: Exception) { Color.parseColor("#4A9EFF") }
 
-        if (currentType == AppInfo.Type.APP) {
+        if (!widgetsVisible) {
             btnTypeApps.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#1AFFFFFF"))
             btnTypeApps.setTextColor(Color.WHITE)
             btnTypeActivities.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.TRANSPARENT)
@@ -739,73 +839,86 @@ class AppPickerPanelView @JvmOverloads constructor(
 
     fun loadApps(forceRefresh: Boolean = false) {
         updateColumns()
-        _scope.launch {
+        val job = _scope.launch {
+            val type = currentType
+            // The last scanned list shows at once and the system is asked again in the
+            // background. Only a real change (an app installed or removed) replaces it.
+            val cached = if (allAppsType == type) allApps else listOf()
+            val rescan = forceRefresh || appsStale || cached.isEmpty()
+            // A reload ends with the staggered entry animation. Keep the list hidden until it
+            // starts, instead of flashing what the adapter still holds first.
+            if (rescan) rvPickerGrid.alpha = 0f
             val recommended = withContext(Dispatchers.IO) {
                 repository.getRecommendedApps(6)
             }
             recommendedApps = recommended
+            val panelIdentifiers = panelPrefs.getPanelApps().toSet()
+            recommendedApps.forEach { it.isInPanel = panelIdentifiers.contains(it.identifier) }
 
-            if (!forceRefresh && allApps.isNotEmpty()) {
-                val panelIdentifiers = panelPrefs.getPanelApps().toSet()
-                allApps.forEach { 
-                    it.isInPanel = panelIdentifiers.contains(it.identifier)
-                }
-                recommendedApps.forEach {
-                    it.isInPanel = panelIdentifiers.contains(it.identifier)
-                }
-                withContext(Dispatchers.Main) {
-                    submitCurrentList()
-                }
-                return@launch
+            if (cached.isNotEmpty()) {
+                cached.forEach { it.isInPanel = panelIdentifiers.contains(it.identifier) }
+                allApps = cached
+                if (rescan) submitCurrentList { restoreScrollAndAnimate() } else submitCurrentList()
+                if (!rescan) return@launch
+            } else {
+                tvHeader.text = if (type == AppInfo.Type.ACTIVITY) "Scanning Activities..." else "Loading Apps..."
             }
 
-            // --- SHOW LOADING STATE ---
-            withContext(Dispatchers.Main) {
-                tvHeader.text = if (currentType == AppInfo.Type.ACTIVITY) "Scanning Activities..." else "Loading Apps..."
-            }
-            
-            val apps = withContext(Dispatchers.IO) { 
-                if (currentType == AppInfo.Type.ACTIVITY) repository.getAllActivities()
+            val apps = withContext(Dispatchers.IO) {
+                if (type == AppInfo.Type.ACTIVITY) repository.getAllActivities()
                 else repository.getAllApps()
             }
+            appsStale = false
+            if (cached.isNotEmpty() && sameApps(cached, apps)) return@launch
+            apps.forEach { it.isInPanel = panelIdentifiers.contains(it.identifier) }
             allApps = apps
-            
-            // --- RESTORE HEADER STATE ---
-            withContext(Dispatchers.Main) {
-                tvHeader.text = if (isEditMode) context.getString(R.string.picker_manage_panel) else (if (currentType == AppInfo.Type.ACTIVITY) context.getString(R.string.picker_all_activities) else context.getString(R.string.picker_all_apps))
+            allAppsType = type
 
-                submitCurrentList {
-                    val query = etSearch.text.toString()
-                    if (panelPrefs.rememberScroll && query.isEmpty()) {
-                        rvPickerGrid.post {
-                            rvPickerGrid.scrollBy(0, panelPrefs.lastPickerScroll)
-                        }
-                    } else {
-                        rvPickerGrid.post {
-                            rvPickerGrid.scrollToPosition(0)
-                        }
-                    }
+            tvHeader.text = if (isEditMode) context.getString(R.string.picker_manage_panel) else (if (type == AppInfo.Type.ACTIVITY) context.getString(R.string.picker_all_activities) else context.getString(R.string.picker_all_apps))
+            if (cached.isNotEmpty()) submitCurrentList() else submitCurrentList { restoreScrollAndAnimate() }
+        }
+        // A reload that is cancelled (the panel closed) or fails must not leave the list hidden.
+        job.invokeOnCompletion { cause ->
+            if (cause != null) rvPickerGrid.post { rvPickerGrid.alpha = 1f }
+        }
+    }
 
-                    // --- STAGGERED ENTRY ANIMATION ---
-                    rvPickerGrid.post {
-                        val layoutManager = rvPickerGrid.layoutManager ?: return@post
-                        val childCount = layoutManager.childCount
-                        if (childCount == 0) return@post
+    private fun sameApps(old: List<AppInfo>, new: List<AppInfo>): Boolean =
+        old.size == new.size && old.indices.all { i ->
+            old[i].identifier == new[i].identifier && old[i].appName == new[i].appName
+        }
 
-                        for (i in 0 until childCount) {
-                            val v = layoutManager.getChildAt(i) ?: continue
-                            v.alpha = 0f
-                            v.translationY = 50f
-                            v.animate()
-                                .alpha(1f)
-                                .translationY(0f)
-                                .setDuration(400)
-                                .setStartDelay(i * 30L)
-                                .setInterpolator(android.view.animation.DecelerateInterpolator())
-                                .start()
-                        }
-                    }
-                }
+    private fun restoreScrollAndAnimate() {
+        val query = etSearch.text.toString()
+        if (panelPrefs.rememberScroll && query.isEmpty()) {
+            rvPickerGrid.post {
+                rvPickerGrid.scrollBy(0, panelPrefs.lastPickerScroll)
+            }
+        } else {
+            rvPickerGrid.post {
+                rvPickerGrid.scrollToPosition(0)
+            }
+        }
+
+        // --- STAGGERED ENTRY ANIMATION ---
+        rvPickerGrid.post {
+            val layoutManager = rvPickerGrid.layoutManager
+            val childCount = layoutManager?.childCount ?: 0
+            for (i in 0 until childCount) layoutManager?.getChildAt(i)?.alpha = 0f
+            rvPickerGrid.alpha = 1f
+            if (layoutManager == null || childCount == 0) return@post
+
+            for (i in 0 until childCount) {
+                val v = layoutManager.getChildAt(i) ?: continue
+                v.alpha = 0f
+                v.translationY = 50f
+                v.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setDuration(400)
+                    .setStartDelay(i * 30L)
+                    .setInterpolator(android.view.animation.DecelerateInterpolator())
+                    .start()
             }
         }
     }
@@ -869,7 +982,10 @@ class AppPickerPanelView @JvmOverloads constructor(
     }
 
     fun invalidateAppList() {
-        allApps = listOf()
+        widgetJob?.cancel()
+        widgetEntries = null
+        // Keep the last list to show at once on the next open; it is scanned again then.
+        appsStale = true
         recommendedApps = listOf()
     }
 
@@ -932,7 +1048,7 @@ class AppPickerPanelView @JvmOverloads constructor(
 
         override fun onBindViewHolder(holder: PickerViewHolder, position: Int) {
             val app = getItem(position)
-            val scale = context.getAutoScalingFactor() * panelPrefs.scaleFactor
+            val scale = gridStore.scale // the size the pinned grid really uses
             val baseIconSize = 44
             val baseTextSize = 10f
 
@@ -1063,7 +1179,7 @@ class AppPickerPanelView @JvmOverloads constructor(
                 is PickerViewHolder -> {
                     val appItem = getItem(position) as PickerItem.App
                     val app = appItem.app
-                    val scale = context.getAutoScalingFactor() * panelPrefs.scaleFactor
+                    val scale = gridStore.scale // the size the pinned grid really uses
                     val isRich = panelPrefs.uiTheme == PanelPreferences.THEME_RICH
                     val cols = panelPrefs.pickerColumns
 
@@ -1149,13 +1265,34 @@ class AppPickerPanelView @JvmOverloads constructor(
                             if (panelPrefs.hapticEnabled) {
                                 it.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
                             }
-                            toggleAppSelection(currentApp, currentPos, holder.ivCheck)
+                            toggleAppSelection(currentApp, holder.ivCheck)
                         } else {
                             if (panelPrefs.hapticEnabled) {
                                 it.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
                             }
                             launchApp(currentApp)
                         }
+                    }
+
+                    // Same as the pinned panel: hold and drag an app out to split or float it.
+                    holder.itemView.setOnLongClickListener {
+                        if (isEditMode || !panelPrefs.dragToSplit) return@setOnLongClickListener false
+                        val pos = holder.bindingAdapterPosition
+                        if (pos == RecyclerView.NO_POSITION) return@setOnLongClickListener false
+                        val entry = getItem(pos) as? PickerItem.App ?: return@setOnLongClickListener false
+                        if (entry.app.type != AppInfo.Type.APP) return@setOnLongClickListener false
+                        if (panelPrefs.hapticEnabled) {
+                            it.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                        }
+                        val clipData = android.content.ClipData.newPlainText("pkg", entry.app.packageName)
+                        val shadow = View.DragShadowBuilder(holder.ivIcon)
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+                            it.startDragAndDrop(clipData, shadow, entry.app.packageName, 0)
+                        } else {
+                            @Suppress("DEPRECATION")
+                            it.startDrag(clipData, shadow, entry.app.packageName, 0)
+                        }
+                        true
                     }
 
                     holder.ivCheck.setOnClickListener {
@@ -1165,7 +1302,7 @@ class AppPickerPanelView @JvmOverloads constructor(
                             if (panelPrefs.hapticEnabled) {
                                 it.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
                             }
-                            toggleAppSelection(currentItem.app, currentPos, holder.ivCheck)
+                            toggleAppSelection(currentItem.app, holder.ivCheck)
                         }
                     }
 
@@ -1242,8 +1379,13 @@ class AppPickerPanelView @JvmOverloads constructor(
             }
         }
 
-        private fun toggleAppSelection(app: AppInfo, position: Int, plusView: View) {
-            val newState = !app.isInPanel
+        private fun toggleAppSelection(app: AppInfo, plusView: View) {
+            val newState = !panelPrefs.isInPanel(app.identifier)
+            val existing = gridStore.items()
+            if (newState && gridStore.grid.free(Cell(0, 0), gridStore.grid.place(existing).values) == null) {
+                android.widget.Toast.makeText(context, R.string.grid_no_space, android.widget.Toast.LENGTH_SHORT).show()
+                return
+            }
             app.isInPanel = newState
             onToggleApp?.invoke(app, newState)
 
@@ -1259,10 +1401,17 @@ class AppPickerPanelView @JvmOverloads constructor(
                 plusView.imageTintList = tint
             }
 
-            notifyItemChanged(position, "TOGGLE_STATE")
+            // The same shortcut may appear in both recommendations and the full list.
+            currentList.forEachIndexed { index, entry ->
+                if (entry is PickerItem.App && entry.app.identifier == app.identifier) {
+                    entry.app.isInPanel = newState
+                    notifyItemChanged(index, "TOGGLE_STATE")
+                }
+            }
         }
 
         fun launchFirstItem(): Boolean {
+            if (widgetsVisible || isEditMode) return false
             val firstAppItem = currentList.filterIsInstance<PickerItem.App>().firstOrNull() ?: return false
             launchApp(firstAppItem.app)
             return true
