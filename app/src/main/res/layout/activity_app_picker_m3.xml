@@ -146,6 +146,13 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/home_quick_apps" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipFilterWidgets"
+                style="@style/App_JumpChip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/grid_widgets" />
         </com.google.android.material.chip.ChipGroup>
 
         <!-- List / Loading / Empty Container -->

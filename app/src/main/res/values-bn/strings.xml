@@ -427,4 +427,7 @@
     <string name="panel_grid_title">প্যানেলের গ্রিড</string>
     <string name="panel_grid_columns">কলাম</string>
     <string name="grid_no_space">কোনো খালি ঘর নেই</string>
+    <string name="grid_no_widget_space">এই উইজেটের জন্য জায়গা নেই</string>
+    <string name="grid_widgets">উইজেট</string>
+    <string name="grid_too_narrow">আরও কলাম বেছে নিন অথবা আগে উইজেটটি ছোট করুন।</string>
 </resources>

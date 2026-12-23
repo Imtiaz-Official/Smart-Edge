@@ -43,6 +43,9 @@ class SidePanelView @JvmOverloads constructor(
     private val store = PanelGridStore(context)
     val panelPixelWidth get() = binding.panelCard.layoutParams.width
     val panelPixelHeight get() = binding.panelCard.height
+    var widgetHost: android.appwidget.AppWidgetHost?
+        get() = binding.panelGrid.host
+        set(value) { binding.panelGrid.host = value }
     var splitHost: PanelGridLayout.SplitDragHost?
         get() = binding.panelGrid.splitHost
         set(value) { binding.panelGrid.splitHost = value }
@@ -56,7 +59,7 @@ class SidePanelView @JvmOverloads constructor(
     val columnPixelWidth get() = store.cellWidth + context.dpToPx(16)
 
     /**
-     * Upstream behaviour: while All Apps is open the panel shrinks to one column,
+     * Upstream behaviour: while All Apps is open the panel shrinks to one column, hides widgets,
      * shows the edit tile at the end and scrolls to it; it returns to the full grid afterwards.
      */
     fun setPickerOpen(open: Boolean) {
@@ -64,6 +67,7 @@ class SidePanelView @JvmOverloads constructor(
         // The grid comes back exactly where it was; the column always shows its end, as upstream.
         if (open) gridScrollBeforePicker = binding.rvPanelApps.scrollY
         pickerOpen = open
+        if (open) setGridEditing(false)
         adapter.setShowAddButton(open)
         (parent as? android.view.ViewGroup)?.let {
             android.transition.TransitionManager.beginDelayedTransition(
@@ -93,6 +97,22 @@ class SidePanelView @JvmOverloads constructor(
             location[0] + binding.panelCard.width,
             location[1] + binding.panelCard.height
         )
+    }
+
+    val isGridEditing get() = binding.panelGrid.editing
+
+    fun setGridEditing(enabled: Boolean) {
+        val editing = enabled && navigationStack.isEmpty() && !pickerOpen
+        if (binding.panelGrid.editing == editing) return
+        binding.panelGrid.editing = editing
+        if (!editing && panelPrefs.rememberScroll) {
+            val previous = panelPrefs.lastSidebarScroll
+            binding.rvPanelApps.post {
+                if (!binding.panelGrid.editing && navigationStack.isEmpty()) {
+                    binding.rvPanelApps.scrollTo(0, previous)
+                }
+            }
+        }
     }
 
     /** The side the panel was opened from this time; with "both sides" it differs per opening. */
@@ -148,7 +168,7 @@ class SidePanelView @JvmOverloads constructor(
     })
 
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
-        if (!binding.panelGrid.isDragging) gestureDetector.onTouchEvent(ev)
+        if (!binding.panelGrid.editing && !binding.panelGrid.isDragging) gestureDetector.onTouchEvent(ev)
         return super.dispatchTouchEvent(ev)
     }
 
@@ -188,10 +208,13 @@ class SidePanelView @JvmOverloads constructor(
 
         binding.panelGrid.onRemoved = { refreshGrid(); onAppsChanged?.invoke() }
         binding.panelGrid.onItemMenu = { key, anchor, x, y -> showItemMenu(key, anchor, x, y) }
+        binding.panelGrid.onEditDone = { setGridEditing(false) }
+        binding.panelGrid.onResizeAfterDrag = { key -> editWith(key) }
+        binding.panelGrid.onWidgetTap = { onWidgetTap?.invoke() }
         binding.panelGrid.scroller = binding.rvPanelApps
         binding.rvPanelApps.setOnScrollChangeListener { _, _, y, _, _ ->
             // The one-column state while All Apps is open is not the panel's own scroll position.
-            if (panelPrefs.rememberScroll && !pickerOpen) panelPrefs.lastSidebarScroll = y
+            if (panelPrefs.rememberScroll && !binding.panelGrid.editing && !pickerOpen) panelPrefs.lastSidebarScroll = y
         }
         updateSideLayout()
 
@@ -465,6 +488,14 @@ class SidePanelView @JvmOverloads constructor(
         }
     }
 
+    fun revealWidget(id: Int) = binding.panelGrid.revealWidget(id)
+
+    /** Opens edit mode with one item selected, so its resize frame shows. */
+    fun editWith(key: String) {
+        setGridEditing(true)
+        binding.panelGrid.select(key)
+    }
+
     fun scrollToTop() = binding.rvPanelApps.smoothScrollTo(0, 0)
 
     fun scrollToBottom() = binding.rvPanelApps.smoothScrollTo(0, binding.panelGrid.height)
@@ -484,19 +515,29 @@ class SidePanelView @JvmOverloads constructor(
     }
 
     var onAppInfo: ((String) -> Unit)? = null
+    var onWidgetTap: (() -> Unit)? = null
+    var onWidgetSettings: ((Int) -> Unit)? = null
 
     /**
-     * The menu for an item held and released in place, as on the home screen. Choosing
+     * The menu for an app or widget held and released in place, as on the home screen. Choosing
      * an action or touching outside closes it; nothing needs confirming afterwards.
      */
     private var itemMenu: android.widget.PopupWindow? = null
 
     /** The hold menu, drawn in the selected panel design rather than as a plain system menu. */
     private fun showItemMenu(key: String, anchor: View, rawX: Float, rawY: Float) {
+        val widgetId = key.removePrefix("widget:").toIntOrNull()
         val entries = mutableListOf<Pair<Int, Int>>()
-        val app = adapter.currentList.firstOrNull { "app:" + it.identifier == key }
-        if (app?.type == AppInfo.Type.APP) entries += MENU_APP_INFO to R.string.grid_menu_app_info
-        entries += MENU_REMOVE to R.string.grid_menu_remove_from_panel
+        if (widgetId != null) {
+            val info = android.appwidget.AppWidgetManager.getInstance(context).getAppWidgetInfo(widgetId)
+            if (!pickerOpen) entries += MENU_RESIZE to R.string.grid_menu_resize
+            if (info?.configure != null) entries += MENU_SETTINGS to R.string.grid_menu_widget_settings
+            entries += MENU_REMOVE to R.string.grid_menu_remove
+        } else {
+            val app = adapter.currentList.firstOrNull { "app:" + it.identifier == key }
+            if (app?.type == AppInfo.Type.APP) entries += MENU_APP_INFO to R.string.grid_menu_app_info
+            entries += MENU_REMOVE to R.string.grid_menu_remove_from_panel
+        }
         val style = PanelThemeHelper.buildPanelStyle(context, panelPrefs)
         val textColor = if (style.isLightMode) Color.parseColor("#D9000000") else Color.WHITE
         val density = resources.displayMetrics.density
@@ -533,6 +574,8 @@ class SidePanelView @JvmOverloads constructor(
                 setOnClickListener {
                     popup.dismiss()
                     when (id) {
+                        MENU_RESIZE -> editWith(key)
+                        MENU_SETTINGS -> widgetId?.let { onWidgetSettings?.invoke(it) }
                         MENU_APP_INFO ->
                             adapter.currentList.firstOrNull { "app:" + it.identifier == key }
                                 ?.let { onAppInfo?.invoke(it.packageName) }
@@ -548,7 +591,7 @@ class SidePanelView @JvmOverloads constructor(
         itemMenu?.dismiss()
         itemMenu = popup
         // Show it by the finger, inside the screen: below the touch point, or above it when there
-        // is no room below.
+        // is no room below. (Anchoring to the item put it under a widget's hidden lower part.)
         list.measure(
             View.MeasureSpec.makeMeasureSpec(resources.displayMetrics.widthPixels, View.MeasureSpec.AT_MOST),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
@@ -625,7 +668,7 @@ class SidePanelView @JvmOverloads constructor(
             }
         } else if (panelPrefs.rememberScroll && navigationStack.isEmpty()) {
             binding.rvPanelApps.post {
-                if (navigationStack.isEmpty() && !pickerOpen) {
+                if (!binding.panelGrid.editing && navigationStack.isEmpty() && !pickerOpen) {
                     binding.rvPanelApps.scrollTo(0, previous)
                 }
             }
@@ -722,6 +765,8 @@ class SidePanelView @JvmOverloads constructor(
     }
 
     companion object {
+        private const val MENU_RESIZE = 1
+        private const val MENU_SETTINGS = 2
         private const val MENU_APP_INFO = 3
         private const val MENU_REMOVE = 4
     }

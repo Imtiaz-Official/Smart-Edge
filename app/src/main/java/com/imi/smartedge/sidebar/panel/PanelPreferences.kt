@@ -432,6 +432,7 @@ class PanelPreferences(context: Context) {
     }
 
     fun resetToDefaults() {
+        android.appwidget.AppWidgetHost(appContext, PANEL_HOST_ID).deleteHost()
         val keepSetup = setupCompleted
         val keepService = serviceEnabled
         val keepMigrated = toolsFolderMigrated

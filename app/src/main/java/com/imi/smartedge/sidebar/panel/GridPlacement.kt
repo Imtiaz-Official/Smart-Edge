@@ -4,7 +4,9 @@ data class Cell(val x: Int, val y: Int, val w: Int = 1, val h: Int = 1) {
     fun intersects(b: Cell) = x < b.x + b.w && b.x < x + w && y < b.y + b.h && b.y < y + h
 }
 
-data class GridItem(val key: String, val home: Cell, val priority: Long = 0)
+data class GridItem(val key: String, val home: Cell, val priority: Long = 0, val provider: String = "") {
+    val widgetId get() = key.removePrefix("widget:").toIntOrNull()
+}
 
 class GridPlacement(val columns: Int, val rows: Int) {
     fun fits(c: Cell) = c.w in 1..columns && c.h in 1..rows && c.x in 0..columns-c.w && c.y in 0..rows-c.h

@@ -439,7 +439,10 @@ class AppearanceSettingsActivity : AppCompatActivity() {
         binding.featureColumns.setOnClickListener {
             val store = PanelGridStore(this)
             showGridSettings(R.string.panel_grid_title, store.grid.columns, 1..GRID_MAX_COLUMNS) { columns ->
-                store.resize(columns)
+                if (!store.resize(columns)) {
+                    android.widget.Toast.makeText(this, R.string.grid_too_narrow, android.widget.Toast.LENGTH_LONG).show()
+                    return@showGridSettings
+                }
                 binding.featureColumns.trailingText = getString(R.string.panel_grid_columns) + ": $columns"
                 applyAndRefreshPreview()
             }

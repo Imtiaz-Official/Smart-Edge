@@ -32,8 +32,30 @@ class FloatingPanelService : Service() {
     private var notchHandleView: NotchHandleView? = null
     private var sidePanelView: SidePanelView? = null
     private var pickerPanelView: AppPickerPanelView? = null
+    private val gridStore by lazy { PanelGridStore(this) }
+    private val widgetHost by lazy {
+        object : android.appwidget.AppWidgetHost(this, PANEL_HOST_ID) {
+            override fun onProvidersChanged() {
+                super.onProvidersChanged()
+                pruneMissingWidgets()
+                if (isPanelOpen) sidePanelView?.refreshGrid()
+            }
+        }
+    }
     private val gridListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == GRID_ITEMS && isPanelOpen) handler.post { if (isPanelOpen) sidePanelView?.refreshGrid() }
+    }
+
+    private fun pruneMissingWidgets() {
+        val manager = android.appwidget.AppWidgetManager.getInstance(this)
+        val items = gridStore.items()
+        val missing = items.filter { item ->
+            val id = item.widgetId ?: return@filter false
+            manager.getAppWidgetInfo(id)?.provider?.flattenToString() != item.provider
+        }
+        if (missing.isEmpty()) return
+        gridStore.save(items - missing.toSet())
+        missing.forEach { widgetHost.deleteAppWidgetId(it.widgetId!!) }
     }
 
     private var isPanelOpenedFromRight: Boolean = true
@@ -120,6 +142,8 @@ class FloatingPanelService : Service() {
         const val TAG = "FloatingPanelService"
         /** How long the finger rests on "Back to panel" before the icon returns to the grid. */
         private const val BACK_TO_PANEL_DWELL_MS = 300L
+        /** How long after a widget tap a new foreground app counts as opened by that widget. */
+        private const val WIDGET_LAUNCH_WINDOW_MS = 2000L
         var isRunning = false
             private set
             
@@ -354,7 +378,10 @@ class FloatingPanelService : Service() {
                 val time = intent.getLongExtra(EXTRA_WINDOW_EVENT_TIME, 0L)
                 if (isPanelOpen && inputSession.canDismissForWindow(time)) {
                     Log.d(TAG, "Closing panel on foreground app change")
-                    closePanel()
+                    // Android doesn't tell a panel in advance that a widget tap opens an app, so
+                    // after a widget tap the panel goes at once instead of sliding out after the app.
+                    val fromWidget = android.os.SystemClock.uptimeMillis() - lastWidgetTap < WIDGET_LAUNCH_WINDOW_MS
+                    closePanel(immediate = fromWidget)
                 }
             }
             ACTION_SCREENSHOT -> {
@@ -476,6 +503,7 @@ class FloatingPanelService : Service() {
 
     override fun onDestroy() {
         panelPrefs.prefs.unregisterOnSharedPreferenceChangeListener(gridListener)
+        widgetHost.stopListening()
         super.onDestroy()
         isRunning = false
         try {
@@ -776,6 +804,7 @@ class FloatingPanelService : Service() {
     private fun initSidePanel() {
         val themedContext = android.view.ContextThemeWrapper(this, R.style.Theme_SidePanel_M3)
         sidePanelView = SidePanelView(themedContext).apply {
+            widgetHost = this@FloatingPanelService.widgetHost
             splitHost = this@FloatingPanelService.splitHost
             onClose = { closePanel() }
             onAppsChanged = {
@@ -785,6 +814,7 @@ class FloatingPanelService : Service() {
                 }
             }
             onAddClick = { isEdit -> togglePicker(isEdit) }
+            onWidgetTap = { lastWidgetTap = android.os.SystemClock.uptimeMillis() }
             onAppInfo = { pkg ->
                 closePanel()
                 try {
@@ -792,6 +822,10 @@ class FloatingPanelService : Service() {
                         .setData(android.net.Uri.fromParts("package", pkg, null))
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 } catch (e: Exception) { Log.w(TAG, "Cannot open app info", e) }
+            }
+            onWidgetSettings = { id ->
+                closePanel(immediate = true)
+                WidgetBindActivity.reconfigure(this@FloatingPanelService, id)
             }
             onScreenshot = { 
                 closePanel()
@@ -826,6 +860,31 @@ class FloatingPanelService : Service() {
         pickerPanelView = AppPickerPanelView(themedContext).apply {
             onClose = { closePicker() }
             onAppLaunched = { closePanel() }
+            onAddWidget = { info ->
+                val fromRight = isPanelOpenedFromRight
+                val receiver = object : android.os.ResultReceiver(this@FloatingPanelService.handler) {
+                    override fun onReceiveResult(resultCode: Int, data: android.os.Bundle?) {
+                        serviceScope.launch {
+                            if (!isPanelOpen) openPanel(fromRight)
+                            if (!isPanelOpen) return@launch
+                            if (resultCode == android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID) {
+                                openPicker(enableEditMode = true)
+                                pickerPanelView?.showWidgetTab(true)
+                            } else {
+                                // The new widget shows on the full panel with its resize frame.
+                                closePicker(animate = isPickerOpen) {
+                                    sidePanelView?.refreshGrid()
+                                    sidePanelView?.editWith("widget:$resultCode")
+                                    sidePanelView?.revealWidget(resultCode)
+                                }
+                            }
+                        }
+                    }
+                }
+                if (WidgetBindActivity.add(this@FloatingPanelService, widgetHost, info, receiver)) {
+                    closePanel(immediate = true)
+                }
+            }
             onToggleApp = { app, isSelected ->
                 if (isSelected) {
                     panelPrefs.addApp(app.identifier)
@@ -843,6 +902,7 @@ class FloatingPanelService : Service() {
 
     private val dragOrigin = IntArray(2)
     private var lastAddedApp: String? = null
+    private var lastWidgetTap = 0L
     private val pickerRect = android.graphics.Rect()
 
     private fun initRootLayout() {
@@ -862,14 +922,25 @@ class FloatingPanelService : Service() {
             }
 
             /**
-             * While All Apps is open, one touch anywhere outside both panels closes it. The pinned
-             * panel's view spans the screen's height, so before this some spots above or below
-             * the panel took the touch and nothing happened.
+             * One touch outside the panels always has one effect, wherever it lands: it closes
+             * All Apps when that is open, or closes a widget's resize frame. The pinned panel's
+             * view spans the screen's height, so before this some spots above or below it took
+             * the touch and nothing happened.
              */
             override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
                 if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
-                    outsideGesture = isPickerOpen && !onPicker(ev) &&
-                        sidePanelView?.containsPanelAt(ev.rawX, ev.rawY) != true
+                    outsideGesture = false
+                    val outside = !onPicker(ev) && sidePanelView?.containsPanelAt(ev.rawX, ev.rawY) != true
+                    if (outside && isPickerOpen) {
+                        outsideGesture = true
+                    } else if (sidePanelView?.isGridEditing == true &&
+                        sidePanelView?.containsGridAt(ev.rawX, ev.rawY) != true
+                    ) {
+                        // Outside the grid (beside the panel, on the tools or the arrow) a touch
+                        // only closes the resize frame; inside it the grid decides.
+                        outsideGesture = true
+                        sidePanelView?.setGridEditing(false)
+                    }
                 }
                 if (!outsideGesture) return super.dispatchTouchEvent(ev)
                 resetAutoCloseTimer()
@@ -937,7 +1008,8 @@ class FloatingPanelService : Service() {
                         closePicker()
                         return true
                     } else {
-                        closePanel()
+                        if (sidePanelView?.isGridEditing == true) sidePanelView?.setGridEditing(false)
+                        else closePanel()
                         return true
                     }
                 }
@@ -959,6 +1031,7 @@ class FloatingPanelService : Service() {
 
                 when {
                     isPickerOpen -> closePicker()
+                    sidePanelView?.isGridEditing == true -> sidePanelView?.setGridEditing(false)
                     else -> closePanel()
                 }
             }
@@ -1062,6 +1135,8 @@ class FloatingPanelService : Service() {
         inputSession.open(android.os.SystemClock.uptimeMillis(), fromHandle)
         Log.d(TAG, "Opening panel, from edge handle: $fromHandle")
         isPanelOpen = true
+        widgetHost.startListening()
+        pruneMissingWidgets()
         isPanelOpenedFromRight = fromRight
         resetAutoCloseTimer()
         refreshApps() // Load apps in background while panel opens
@@ -1118,7 +1193,8 @@ class FloatingPanelService : Service() {
     private val autoCloseRunnable = Runnable {
         if (!isPanelOpen) return@Runnable
         // Never close under the user's hands: while editing or dragging, wait for another round.
-        val busy = pickerPanelView?.isEditMode == true ||
+        val busy = sidePanelView?.isGridEditing == true ||
+            pickerPanelView?.isEditMode == true ||
             dragOverlay?.visibility == View.VISIBLE
         if (busy) resetAutoCloseTimer() else closePanel()
     }
@@ -1156,6 +1232,8 @@ class FloatingPanelService : Service() {
 
         val wasOpen = isPanelOpen
         isPanelOpen = false
+        sidePanelView?.setGridEditing(false)
+        if (wasOpen) widgetHost.stopListening()
         
         if (immediate) {
             if (isPickerOpen) closePicker(animate = false)
@@ -1299,7 +1377,7 @@ class FloatingPanelService : Service() {
 
     /**
      * Closes All Apps. The panel gets its full grid back once All Apps has slid away, as in
-     * upstream; [then] runs after that.
+     * upstream; [then] runs after that, for example to select a widget that was just added.
      */
     private fun closePicker(animate: Boolean = true, then: (() -> Unit)? = null) {
         if (!isPickerOpen) {

@@ -537,4 +537,7 @@
     <string name="panel_grid_title">Kisi panel</string>
     <string name="panel_grid_columns">Kolom</string>
     <string name="grid_no_space">Tidak ada sel kosong</string>
+    <string name="grid_no_widget_space">Tidak ada ruang untuk widget ini</string>
+    <string name="grid_widgets">Widget</string>
+    <string name="grid_too_narrow">Pilih lebih banyak kolom atau kecilkan widget terlebih dahulu.</string>
 </resources>

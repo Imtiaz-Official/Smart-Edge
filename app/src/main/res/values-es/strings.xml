@@ -419,4 +419,7 @@
     <string name="panel_grid_title">Cuadrícula del panel</string>
     <string name="panel_grid_columns">Columnas</string>
     <string name="grid_no_space">No hay celdas libres</string>
+    <string name="grid_no_widget_space">No hay espacio para este widget</string>
+    <string name="grid_widgets">Widgets</string>
+    <string name="grid_too_narrow">Elige más columnas o reduce primero el tamaño del widget.</string>
 </resources>

@@ -284,7 +284,7 @@ class SettingsMainActivity : AppCompatActivity() {
             getString(R.string.panel_grid_title),
             getString(R.string.panel_grid_columns),
             catAppearance,
-            "columns grid layout width apps",
+            "columns grid layout width widget apps",
             AppearanceSettingsActivity::class.java,
             "feature_columns"
         ))
