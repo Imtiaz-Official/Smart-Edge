@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -22,20 +23,24 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 
 /**
- * Modern 3-zone drag-and-drop overlay (Top split, Freeform window, Bottom split) displayed when
- * long-pressing and dragging an app out of the sidebar. Adapts live to AppAccentHelper and theme.
+ * Modern drag-and-drop overlay displayed when long-pressing and dragging an app out of the panel:
+ * Top split and Bottom split take the full width; the middle row holds the Window zone and, on the
+ * panel's side, a "Cancel" target that ends the drag without launching anything. Adapts live to
+ * AppAccentHelper and theme.
  */
 class DragDropOverlayView(context: Context) : FrameLayout(context) {
 
-    enum class Zone { NONE, TOP, FREEFORM, BOTTOM }
+    enum class Zone { NONE, TOP, FREEFORM, BOTTOM, CANCEL }
 
     private val density = resources.displayMetrics.density
     private val overshoot = OvershootInterpolator(1.25f)
 
     private val stack = LinearLayout(context)
+    private val middleRow = LinearLayout(context)
     private val topCard: ZoneCard
     private val freeformCard: ZoneCard
     private val bottomCard: ZoneCard
+    private val cancelCard: ZoneCard
 
     private var activeZone: Zone = Zone.NONE
     private var accentColor: Int = 0xFF818CF8.toInt()
@@ -66,12 +71,15 @@ class DragDropOverlayView(context: Context) : FrameLayout(context) {
             context.getString(R.string.drag_zone_bottom_title),
             context.getString(R.string.drag_zone_bottom_sub)
         )
+        cancelCard = ZoneCard(Zone.CANCEL, context.getString(android.R.string.cancel), null)
 
-        // Proportions match the drop hit-test zones (0..0.30, 0.30..0.70, 0.70..1.0).
+        // Top and bottom splits keep their thirds; the middle row splits into Window and Cancel.
         stack.addView(topCard, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 0.30f).apply {
             bottomMargin = gap / 2
         })
-        stack.addView(freeformCard, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 0.40f).apply {
+        middleRow.orientation = LinearLayout.HORIZONTAL
+        middleRow.clipChildren = false
+        stack.addView(middleRow, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 0.40f).apply {
             topMargin = gap / 2
             bottomMargin = gap / 2
         })
@@ -79,8 +87,59 @@ class DragDropOverlayView(context: Context) : FrameLayout(context) {
             topMargin = gap / 2
         })
 
+        middleRow.addView(freeformCard, LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 0.62f))
+        middleRow.addView(cancelCard, LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 0.38f).apply {
+            marginStart = gap
+        })
+
         applySafeInsets(0, 0)
         refreshTheme(PanelPreferences(context))
+    }
+
+    /** Puts the Cancel target on the panel's side ([right]), next to where the drag started. */
+    fun configure(right: Boolean) {
+        middleRow.layoutDirection = if (right) View.LAYOUT_DIRECTION_LTR else View.LAYOUT_DIRECTION_RTL
+        applySelection(Zone.NONE, animate = false, withHaptic = false)
+    }
+
+    /** A view's untransformed rectangle on screen, so card scaling doesn't move the targets. */
+    private fun screenRect(view: View): Rect {
+        val parent = view.parent as View
+        val origin = IntArray(2).also(parent::getLocationOnScreen)
+        return Rect(origin[0] + view.left, origin[1] + view.top, origin[0] + view.right, origin[1] + view.bottom)
+    }
+
+    /** The zone under a point in screen coordinates. */
+    fun zoneAt(rawX: Float, rawY: Float): Zone {
+        val x = rawX.toInt()
+        val y = rawY.toInt()
+        if (!isLaidOut) {
+            val height = resources.displayMetrics.heightPixels
+            return when {
+                rawY < height * 0.30f -> Zone.TOP
+                rawY > height * 0.70f -> Zone.BOTTOM
+                else -> Zone.FREEFORM
+            }
+        }
+        val middle = screenRect(middleRow)
+        val topEdge = (screenRect(topCard).bottom + middle.top) / 2
+        val bottomEdge = (middle.bottom + screenRect(bottomCard).top) / 2
+        if (y < topEdge) return Zone.TOP
+        if (y > bottomEdge) return Zone.BOTTOM
+        val cancelRect = screenRect(cancelCard)
+        // Halfway into the gap between Window and Cancel counts for Cancel.
+        val freeRect = screenRect(freeformCard)
+        val onRight = cancelRect.left >= freeRect.right
+        val boundary = if (onRight) (freeRect.right + cancelRect.left) / 2 else (cancelRect.right + freeRect.left) / 2
+        val inCancel = if (onRight) x >= boundary else x <= boundary
+        return if (inCancel) Zone.CANCEL else Zone.FREEFORM
+    }
+
+    /** Highlights the zone under the finger. */
+    fun updateForDrag(rawX: Float, rawY: Float, hapticEnabled: Boolean): Zone {
+        val zone = zoneAt(rawX, rawY)
+        if (zone != activeZone) applySelection(zone, animate = true, withHaptic = hapticEnabled)
+        return zone
     }
 
     override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
@@ -129,18 +188,6 @@ class DragDropOverlayView(context: Context) : FrameLayout(context) {
         applySelection(Zone.NONE, animate = false, withHaptic = false)
     }
 
-    fun updateForDragY(y: Float, screenHeight: Int, hapticEnabled: Boolean) {
-        if (screenHeight <= 0) return
-        val target = when {
-            y < screenHeight * 0.30f -> Zone.TOP
-            y > screenHeight * 0.70f -> Zone.BOTTOM
-            else -> Zone.FREEFORM
-        }
-        if (target != activeZone) {
-            applySelection(target, animate = true, withHaptic = hapticEnabled)
-        }
-    }
-
     fun resetSelection() {
         applySelection(Zone.NONE, animate = false, withHaptic = false)
     }
@@ -155,9 +202,13 @@ class DragDropOverlayView(context: Context) : FrameLayout(context) {
             }
             performHapticFeedback(code)
         }
-        topCard.setZoneState(active = zone == Zone.TOP, dimmed = zone != Zone.NONE && zone != Zone.TOP, animate = animate)
-        freeformCard.setZoneState(active = zone == Zone.FREEFORM, dimmed = zone != Zone.NONE && zone != Zone.FREEFORM, animate = animate)
-        bottomCard.setZoneState(active = zone == Zone.BOTTOM, dimmed = zone != Zone.NONE && zone != Zone.BOTTOM, animate = animate)
+        for (card in listOf(topCard, freeformCard, bottomCard, cancelCard)) {
+            card.setZoneState(
+                active = zone == card.zone,
+                dimmed = zone != Zone.NONE && zone != card.zone,
+                animate = animate
+            )
+        }
     }
 
     private fun resolveLiveAccent(prefs: PanelPreferences): Int {
@@ -189,9 +240,9 @@ class DragDropOverlayView(context: Context) : FrameLayout(context) {
     private fun dp(value: Int): Int = (value * density).toInt()
 
     private inner class ZoneCard(
-        private val zone: Zone,
+        val zone: Zone,
         title: String,
-        subtitle: String
+        subtitle: String?
     ) : LinearLayout(context) {
 
         private val bgDrawable = GradientDrawable().apply { cornerRadius = dp(26).toFloat() }
@@ -234,7 +285,7 @@ class DragDropOverlayView(context: Context) : FrameLayout(context) {
                     topMargin = dp(3)
                 }
             }
-            addView(subtitleView)
+            if (subtitle != null) addView(subtitleView)
         }
 
         fun setZoneState(active: Boolean, dimmed: Boolean, animate: Boolean) {
@@ -393,6 +444,14 @@ class DragDropOverlayView(context: Context) : FrameLayout(context) {
                         pillH / 2f,
                         fillPaint
                     )
+                }
+                Zone.CANCEL -> {
+                    strokePaint.color = primaryColor
+                    val cx = frameRect.centerX()
+                    val cy = frameRect.centerY()
+                    val arm = (innerR - innerL) * 0.32f
+                    canvas.drawLine(cx - arm, cy - arm, cx + arm, cy + arm, strokePaint)
+                    canvas.drawLine(cx - arm, cy + arm, cx + arm, cy - arm, strokePaint)
                 }
                 Zone.NONE -> Unit
             }

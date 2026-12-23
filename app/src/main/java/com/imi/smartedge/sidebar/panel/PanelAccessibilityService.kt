@@ -13,6 +13,7 @@ class PanelAccessibilityService : AccessibilityService() {
     private lateinit var panelPrefs: PanelPreferences
     private var lastImmersiveState = false
     private var lastPackageName: String? = null
+    private var lastAppPackage: String? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -228,23 +229,18 @@ class PanelAccessibilityService : AccessibilityService() {
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             val packageName = event.packageName?.toString() ?: return
             if (packageName == lastPackageName) return
+            val ime = android.provider.Settings.Secure.getString(
+                contentResolver, android.provider.Settings.Secure.DEFAULT_INPUT_METHOD
+            )?.substringBefore("/")
+            // Keyboard windows are transient. They must not replace the app under the overlay.
+            if (packageName == ime) return
             lastPackageName = packageName
-
-            val className = event.className?.toString() ?: ""
-            
-            // Store current foreground package for Context/Game mode
+            val ownPackage = applicationContext.packageName
             panelPrefs.currentForegroundPackage = packageName
-            
-            // Get the current active keyboard package
-            val defaultIme = android.provider.Settings.Secure.getString(
-                contentResolver,
-                android.provider.Settings.Secure.DEFAULT_INPUT_METHOD
-            )
-            val imePackage = defaultIme?.substringBefore("/") ?: ""
-            
+
             val isSystemPkg = packageName == "android" || packageName == "com.android.systemui"
             
-            if (packageName != "com.imi.smartedge.sidebar.panel" && packageName != imePackage) {
+            if (packageName != ownPackage) {
                 if (panelPrefs.serviceEnabled) {
                     if (!isSystemPkg) {
                         try {
@@ -253,10 +249,14 @@ class PanelAccessibilityService : AccessibilityService() {
                             }
                         } catch (e: Exception) {}
 
-                        val closeIntent = Intent(this, FloatingPanelService::class.java).apply {
-                            action = FloatingPanelService.ACTION_CLOSE_PANEL
+                        if (packageName != lastAppPackage) {
+                            val closeIntent = Intent(this, FloatingPanelService::class.java).apply {
+                                action = FloatingPanelService.ACTION_CLOSE_PANEL
+                                putExtra(FloatingPanelService.EXTRA_WINDOW_EVENT_TIME, event.eventTime)
+                            }
+                            startService(closeIntent)
                         }
-                        startService(closeIntent)
+                        lastAppPackage = packageName
                     }
 
                     // Notify service to update home visibility and game mode state based on new foreground package

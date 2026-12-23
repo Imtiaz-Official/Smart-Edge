@@ -40,6 +40,9 @@ class SidePanelView @JvmOverloads constructor(
     private val binding: SidePanelLayoutBinding = SidePanelLayoutBinding.inflate(LayoutInflater.from(context), this, true)
     private val adapter: PanelAppsAdapter
     private val panelPrefs = PanelPreferences(context)
+
+    /** The side the panel was opened from this time; with "both sides" it differs per opening. */
+    var openedFromRight = panelPrefs.panelSide != PanelPreferences.SIDE_LEFT
     private var currentCols = 1
     private var isPickerOpenInternal = false
     
@@ -80,7 +83,7 @@ class SidePanelView @JvmOverloads constructor(
 
     private val gestureDetector = android.view.GestureDetector(context, object : android.view.GestureDetector.SimpleOnGestureListener() {
         override fun onFling(e1: android.view.MotionEvent?, e2: android.view.MotionEvent, velocityX: Float, velocityY: Float): Boolean {
-            val isRight = panelPrefs.panelSide == PanelPreferences.SIDE_RIGHT
+            val isRight = openedFromRight
             if (Math.abs(velocityY) > Math.abs(velocityX)) return false
             if (isRight && velocityX > 1200f) {
                 onClose?.invoke()
@@ -145,7 +148,9 @@ class SidePanelView @JvmOverloads constructor(
 
         binding.rvPanelApps.addOnScrollListener(object : androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: androidx.recyclerview.widget.RecyclerView, dx: Int, dy: Int) {
-                if (panelPrefs.rememberScroll) {
+                // While All Apps is open the list sits at its end for the edit tile; that is not
+                // the panel's own position.
+                if (panelPrefs.rememberScroll && scrollBeforePicker < 0) {
                     panelPrefs.lastSidebarScroll = recyclerView.computeVerticalScrollOffset()
                 }
             }
@@ -391,7 +396,7 @@ class SidePanelView @JvmOverloads constructor(
     }
 
     fun updateSideLayout() {
-        val isRight = panelPrefs.panelSide == PanelPreferences.SIDE_RIGHT
+        val isRight = openedFromRight
         binding.btnClose.rotation = if (isRight) 180f else 0f
 
         val scale = getFinalScaleFactor()
@@ -433,7 +438,10 @@ class SidePanelView @JvmOverloads constructor(
 
         // Apply dynamic height using ConstraintLayout's max-height constraint instead of brittle manual item height guessing
         val rvLp = binding.rvPanelApps.layoutParams
-        val maxRvHeightPx = context.dpToPx((targetRvHeightDp * scale).toInt())
+        // The max height setting scales with the icons, but never past the room on screen.
+        val maxRvHeightPx = context.dpToPx(
+            (panelPrefs.panelMaxHeight * scale).coerceAtMost(maxAllowedRvHeightDp).toInt()
+        )
         
         val constraintSet = androidx.constraintlayout.widget.ConstraintSet()
         constraintSet.clone(binding.panelCard)
@@ -465,6 +473,23 @@ class SidePanelView @JvmOverloads constructor(
 
     fun scrollToTop() {
         binding.rvPanelApps.scrollToPosition(0)
+    }
+
+    private var scrollBeforePicker = -1
+
+    /** All Apps scrolls this list to its end; remember where it was so closing returns there. */
+    fun saveScrollForPicker() {
+        if (scrollBeforePicker < 0) scrollBeforePicker = binding.rvPanelApps.computeVerticalScrollOffset()
+    }
+
+    fun restoreScrollAfterPicker() {
+        val y = scrollBeforePicker
+        if (y < 0) return
+        binding.rvPanelApps.post {
+            binding.rvPanelApps.scrollToPosition(0)
+            binding.rvPanelApps.scrollBy(0, y)
+            scrollBeforePicker = -1
+        }
     }
 
     fun scrollToBottom() {
@@ -501,7 +526,7 @@ class SidePanelView @JvmOverloads constructor(
 
     fun animatePickerToggle(isOpen: Boolean) {
         isPickerOpenInternal = isOpen
-        val targetRotation = if (isOpen) 90f else (if (panelPrefs.panelSide == PanelPreferences.SIDE_RIGHT) 180f else 0f)
+        val targetRotation = if (isOpen) 90f else (if (openedFromRight) 180f else 0f)
         springRotation.animateToFinalPosition(targetRotation)
     }
 
@@ -515,6 +540,17 @@ class SidePanelView @JvmOverloads constructor(
     fun setEditButtonVisible(visible: Boolean) {
         adapter.setShowAddButton(visible)
         updateSideLayout()
+    }
+
+    private val panelLocation = IntArray(2)
+    private val visibleRect = android.graphics.Rect()
+
+    /** Whether a screen point falls on the visible panel, not on the empty space above or below it. */
+    fun containsPanelAt(rawX: Float, rawY: Float): Boolean {
+        val panel = binding.panelContainer
+        if (panel.visibility != View.VISIBLE || !panel.getGlobalVisibleRect(visibleRect)) return false
+        panel.rootView.getLocationOnScreen(panelLocation)
+        return visibleRect.contains((rawX - panelLocation[0]).toInt(), (rawY - panelLocation[1]).toInt())
     }
 
     fun navigateBack() {

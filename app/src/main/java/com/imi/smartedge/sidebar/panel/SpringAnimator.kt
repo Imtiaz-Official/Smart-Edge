@@ -22,7 +22,19 @@ object SpringAnimator {
     private const val SPRING_DAMPING = SpringForce.DAMPING_RATIO_NO_BOUNCY
 
     // Track active springs to cancel them if a new animation starts on the same view
-    private val activeSprings = java.util.concurrent.ConcurrentHashMap<View, SpringAnimation>()
+    private val activeSprings = java.util.concurrent.ConcurrentHashMap<View, MutableList<SpringAnimation>>()
+
+    // Bumped by every new animation on a view, so a start still waiting for the next frame
+    // is dropped once the view has been told to go the other way.
+    private val generations = java.util.WeakHashMap<View, Int>()
+
+    private fun track(view: View, spring: SpringAnimation) {
+        activeSprings.getOrPut(view) { mutableListOf() }.add(spring)
+    }
+
+    private fun untrack(view: View, spring: SpringAnimation) {
+        activeSprings[view]?.remove(spring)
+    }
 
     fun adaptiveStiffness(): Float {
         // Balanced stiffness: between LOW (200) and MEDIUM (500) for a calm and smooth feel
@@ -30,7 +42,7 @@ object SpringAnimator {
     }
 
     fun animateOpen(view: View, panelWidth: Float, stiffness: Float = 400f, isPicker: Boolean = false, slide: Boolean = true, onEnd: (() -> Unit)? = null) {
-        cancelExisting(view)
+        val generation = cancelExisting(view)
         
         if (stiffness <= 0f) {
             view.translationX = 0f
@@ -41,24 +53,28 @@ object SpringAnimator {
             return
         }
         
-        if (slide) {
-            val startX = if (panelWidth != 0f) panelWidth else (if (isPicker) -500f else 500f)
-            view.translationX = startX
-            view.scaleX = 1f
-            view.scaleY = 1f
-        } else {
-            view.translationX = 0f
-            view.scaleX = 0.85f
-            view.scaleY = 0.85f
+        // A view still partly on screen (its close was just turned around) opens from where it is.
+        val fromCurrent = view.visibility == View.VISIBLE && view.alpha > 0f
+        if (!fromCurrent) {
+            if (slide) {
+                val startX = if (panelWidth != 0f) panelWidth else (if (isPicker) -500f else 500f)
+                view.translationX = startX
+                view.scaleX = 1f
+                view.scaleY = 1f
+            } else {
+                view.translationX = 0f
+                view.scaleX = 0.85f
+                view.scaleY = 0.85f
+            }
+            view.alpha = 0f
         }
-        
-        view.alpha = 0f
         view.setLayerType(View.LAYER_TYPE_HARDWARE, null)
 
         // Scale alpha duration inversely with stiffness (Balanced at 400f -> 200ms)
         val alphaDuration = (220 * (400f / stiffness)).toLong().coerceIn(50, 600)
 
         view.post {
+            if (generations[view] != generation) return@post
             view.animate()
                 .alpha(1f)
                 .setDuration(alphaDuration)
@@ -66,17 +82,18 @@ object SpringAnimator {
                 .start()
 
             if (slide) {
-                val spring = SpringAnimation(view, DynamicAnimation.TRANSLATION_X, 0f).apply {
+                val slideAnim = SpringAnimation(view, DynamicAnimation.TRANSLATION_X, 0f)
+                slideAnim.apply {
                     this.spring.stiffness = stiffness
                     this.spring.dampingRatio = SPRING_DAMPING
                     addEndListener { _, _, _, _ ->
-                        activeSprings.remove(view)
+                        untrack(view, slideAnim)
                         view.setLayerType(View.LAYER_TYPE_NONE, null)
                         onEnd?.invoke()
                     }
                 }
-                activeSprings[view] = spring
-                spring.start()
+                track(view, slideAnim)
+                slideAnim.start()
             } else {
                 // Smooth scale spring for "Popup" mode
                 val scaleXSpring = SpringAnimation(view, DynamicAnimation.SCALE_X, 1f).apply {
@@ -91,6 +108,8 @@ object SpringAnimator {
                         onEnd?.invoke()
                     }
                 }
+                track(view, scaleXSpring)
+                track(view, scaleYSpring)
                 scaleXSpring.start()
                 scaleYSpring.start()
             }
@@ -132,18 +151,21 @@ object SpringAnimator {
             .start()
 
         if (slide) {
-            val spring = SpringAnimation(view, DynamicAnimation.TRANSLATION_X, targetX).apply {
+            val slideAnim = SpringAnimation(view, DynamicAnimation.TRANSLATION_X, targetX)
+            slideAnim.apply {
                 this.spring.stiffness = stiffness
                 this.spring.dampingRatio = SpringForce.DAMPING_RATIO_NO_BOUNCY
-                addEndListener { _, _, _, _ ->
-                    activeSprings.remove(view)
+                addEndListener { _, canceled, _, _ ->
+                    untrack(view, slideAnim)
                     view.setLayerType(View.LAYER_TYPE_NONE, null)
+                    // A close turned back into an open leaves the position to the open.
+                    if (canceled) return@addEndListener
                     view.translationX = 0f
                     onEnd?.invoke()
                 }
             }
-            activeSprings[view] = spring
-            spring.start()
+            track(view, slideAnim)
+            slideAnim.start()
         } else {
             val scaleXSpring = SpringAnimation(view, DynamicAnimation.SCALE_X, 0.9f).apply {
                 this.spring.stiffness = stiffness * 1.5f
@@ -153,14 +175,19 @@ object SpringAnimator {
                 this.spring.stiffness = stiffness * 1.5f
                 this.spring.dampingRatio = SpringForce.DAMPING_RATIO_NO_BOUNCY
             }
+            track(view, scaleXSpring)
+            track(view, scaleYSpring)
             scaleXSpring.start()
             scaleYSpring.start()
         }
     }
 
-    private fun cancelExisting(view: View) {
+    private fun cancelExisting(view: View): Int {
         view.animate().cancel()
-        activeSprings.remove(view)?.cancel()
+        activeSprings.remove(view)?.toList()?.forEach { it.cancel() }
+        val generation = (generations[view] ?: 0) + 1
+        generations[view] = generation
+        return generation
     }
 
     fun scalePulse(view: View) {
@@ -205,10 +232,11 @@ object SpringAnimator {
             spring.stiffness = 200f
             spring.dampingRatio = SpringForce.DAMPING_RATIO_LOW_BOUNCY
             addEndListener { _, _, _, _ ->
-                activeSprings.remove(view)
+                untrack(view, this)
             }
         }
-        activeSprings[view] = springY
+        track(view, springX)
+        track(view, springY)
         springX.start()
         springY.start()
     }
