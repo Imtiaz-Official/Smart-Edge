@@ -423,4 +423,11 @@
     <string name="btn_remove">हटाएं</string>
     <string name="search_no_results">कोई मेल नहीं मिला</string>
     <string name="search_no_results_desc">जेस्चर, ब्लार, बैटरी या टूल्स जैसे कीवर्ड खोजने का प्रयास करें।</string>
+    <string name="picker_grid_title">सभी ऐप्लिकेशन की ग्रिड</string>
+    <string name="panel_grid_title">पैनल ग्रिड</string>
+    <string name="panel_grid_columns">कॉलम</string>
+    <string name="grid_no_space">कोई खाली सेल नहीं है</string>
+    <string name="grid_no_widget_space">इस विजेट के लिए जगह नहीं है</string>
+    <string name="grid_widgets">विजेट</string>
+    <string name="grid_too_narrow">ज़्यादा कॉलम चुनें या पहले विजेट का आकार छोटा करें।</string>
 </resources>

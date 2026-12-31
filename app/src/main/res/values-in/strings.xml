@@ -533,4 +533,11 @@
     <string name="drag_zone_freeform_sub">Buka sebagai jendela mengambang</string>
     <string name="drag_zone_bottom_title">Layar belah bawah</string>
     <string name="drag_zone_bottom_sub">Sematkan di bagian bawah</string>
+    <string name="picker_grid_title">Kisi semua aplikasi</string>
+    <string name="panel_grid_title">Kisi panel</string>
+    <string name="panel_grid_columns">Kolom</string>
+    <string name="grid_no_space">Tidak ada sel kosong</string>
+    <string name="grid_no_widget_space">Tidak ada ruang untuk widget ini</string>
+    <string name="grid_widgets">Widget</string>
+    <string name="grid_too_narrow">Pilih lebih banyak kolom atau kecilkan widget terlebih dahulu.</string>
 </resources>

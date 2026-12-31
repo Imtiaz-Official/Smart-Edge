@@ -41,7 +41,7 @@
         app:layout_constraintBottom_toBottomOf="parent" />
 
     <!-- Scrollable app list -->
-    <androidx.recyclerview.widget.RecyclerView
+    <ScrollView
         android:id="@+id/rvPanelApps"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -52,9 +52,14 @@
         android:layout_marginEnd="8dp"
         app:layout_constraintVertical_bias="0.0"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toTopOf="@id/toolsContainer" />
+        app:layout_constraintBottom_toTopOf="@id/toolsContainer"  >
+        <com.imi.smartedge.sidebar.panel.PanelGridLayout
+            android:id="@+id/panelGrid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+    </ScrollView>
 
-    <!-- Tools Section -->
+    <!-- Tools Section: the tools fill rows across the panel's width (one per row in one column). -->
     <LinearLayout
         android:id="@+id/toolsContainer"
         android:layout_width="match_parent"
@@ -72,188 +77,224 @@
             android:background="#26FFFFFF"
             android:layout_marginBottom="10dp" />
 
-        <!-- Power Menu Section (Shizuku) -->
-        <LinearLayout
-            android:id="@+id/layoutPowerTools"
+        <com.imi.smartedge.sidebar.panel.ToolsFlowLayout
+            android:id="@+id/toolsFlow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:gravity="center_horizontal"
-            android:visibility="gone">
-            
-            <ImageButton
-                android:id="@+id/btnReboot"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="@drawable/bg_close_btn"
-                android:backgroundTint="#1FFFFFFF"
-                android:padding="8dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_power"
-                android:tint="#D9FFFFFF" />
-            
-            <TextView
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp">
+
+            <!-- Power Menu (Shizuku) -->
+            <LinearLayout
+                android:id="@+id/layoutPowerTools"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="PWR"
-                android:textColor="#B3FFFFFF"
-                android:textSize="9sp"
-                android:letterSpacing="0.03"
-                android:layout_marginTop="3dp"
-                android:layout_marginBottom="8dp" />
-        </LinearLayout>
+                android:minWidth="44dp"
+                android:orientation="vertical"
+                android:gravity="center_horizontal"
+                android:paddingBottom="6dp">
 
-        <!-- Volume Controls Section -->
-        <LinearLayout
-            android:id="@+id/layoutVolumeTools"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:gravity="center_horizontal"
-            android:visibility="gone">
+                <ImageButton
+                    android:id="@+id/btnReboot"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_close_btn"
+                    android:backgroundTint="#1FFFFFFF"
+                    android:padding="8dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_power"
+                    android:tint="#D9FFFFFF" />
 
-            <ImageButton
-                android:id="@+id/btnVolumeUp"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="@drawable/bg_close_btn"
-                android:backgroundTint="#1FFFFFFF"
-                android:padding="8dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_volume_up"
-                android:tint="#D9FFFFFF" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="PWR"
+                    android:textColor="#B3FFFFFF"
+                    android:textSize="9sp"
+                    android:letterSpacing="0.03"
+                    android:layout_marginTop="3dp" />
+            </LinearLayout>
 
-            <TextView
+            <!-- Volume up -->
+            <LinearLayout
+                android:id="@+id/cellVolumeUp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="VOL +"
-                android:textColor="#B3FFFFFF"
-                android:textSize="9sp"
-                android:letterSpacing="0.03"
-                android:layout_marginTop="3dp"
-                android:layout_marginBottom="6dp" />
+                android:minWidth="44dp"
+                android:orientation="vertical"
+                android:gravity="center_horizontal"
+                android:paddingBottom="6dp">
 
-            <ImageButton
-                android:id="@+id/btnVolumeDown"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="@drawable/bg_close_btn"
-                android:backgroundTint="#1FFFFFFF"
-                android:padding="8dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_volume_down"
-                android:tint="#D9FFFFFF" />
+                <ImageButton
+                    android:id="@+id/btnVolumeUp"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_close_btn"
+                    android:backgroundTint="#1FFFFFFF"
+                    android:padding="8dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_volume_up"
+                    android:tint="#D9FFFFFF" />
 
-            <TextView
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="VOL +"
+                    android:textColor="#B3FFFFFF"
+                    android:textSize="9sp"
+                    android:letterSpacing="0.03"
+                    android:layout_marginTop="3dp" />
+            </LinearLayout>
+
+            <!-- Volume down -->
+            <LinearLayout
+                android:id="@+id/cellVolumeDown"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="VOL -"
-                android:textColor="#B3FFFFFF"
-                android:textSize="9sp"
-                android:letterSpacing="0.03"
-                android:layout_marginTop="3dp"
-                android:layout_marginBottom="8dp" />
-        </LinearLayout>
+                android:minWidth="44dp"
+                android:orientation="vertical"
+                android:gravity="center_horizontal"
+                android:paddingBottom="6dp">
 
-        <!-- Brightness Controls Section -->
-        <LinearLayout
-            android:id="@+id/layoutBrightnessTools"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:gravity="center_horizontal"
-            android:visibility="gone">
+                <ImageButton
+                    android:id="@+id/btnVolumeDown"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_close_btn"
+                    android:backgroundTint="#1FFFFFFF"
+                    android:padding="8dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_volume_down"
+                    android:tint="#D9FFFFFF" />
 
-            <ImageButton
-                android:id="@+id/btnBrightnessUp"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="@drawable/bg_close_btn"
-                android:backgroundTint="#1FFFFFFF"
-                android:padding="8dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_brightness_up"
-                android:tint="#D9FFFFFF" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="VOL -"
+                    android:textColor="#B3FFFFFF"
+                    android:textSize="9sp"
+                    android:letterSpacing="0.03"
+                    android:layout_marginTop="3dp" />
+            </LinearLayout>
 
-            <TextView
+            <!-- Brightness up -->
+            <LinearLayout
+                android:id="@+id/cellBrightnessUp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="BRI +"
-                android:textColor="#B3FFFFFF"
-                android:textSize="9sp"
-                android:letterSpacing="0.03"
-                android:layout_marginTop="3dp"
-                android:layout_marginBottom="6dp" />
+                android:minWidth="44dp"
+                android:orientation="vertical"
+                android:gravity="center_horizontal"
+                android:paddingBottom="6dp">
 
-            <ImageButton
-                android:id="@+id/btnBrightnessDown"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="@drawable/bg_close_btn"
-                android:backgroundTint="#1FFFFFFF"
-                android:padding="8dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_brightness_down"
-                android:tint="#D9FFFFFF" />
+                <ImageButton
+                    android:id="@+id/btnBrightnessUp"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_close_btn"
+                    android:backgroundTint="#1FFFFFFF"
+                    android:padding="8dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_brightness_up"
+                    android:tint="#D9FFFFFF" />
 
-            <TextView
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="BRI +"
+                    android:textColor="#B3FFFFFF"
+                    android:textSize="9sp"
+                    android:letterSpacing="0.03"
+                    android:layout_marginTop="3dp" />
+            </LinearLayout>
+
+            <!-- Brightness down -->
+            <LinearLayout
+                android:id="@+id/cellBrightnessDown"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="BRI -"
-                android:textColor="#B3FFFFFF"
-                android:textSize="9sp"
-                android:letterSpacing="0.03"
-                android:layout_marginTop="3dp"
-                android:layout_marginBottom="8dp" />
-        </LinearLayout>
+                android:minWidth="44dp"
+                android:orientation="vertical"
+                android:gravity="center_horizontal"
+                android:paddingBottom="6dp">
 
-        <!-- Screenshot Button -->
-        <ImageButton
-            android:id="@+id/btnScreenshot"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:background="@drawable/bg_close_btn"
-            android:backgroundTint="#1FFFFFFF"
-            android:padding="8dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_screenshot_camera"
-            android:tint="#D9FFFFFF" />
+                <ImageButton
+                    android:id="@+id/btnBrightnessDown"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_close_btn"
+                    android:backgroundTint="#1FFFFFFF"
+                    android:padding="8dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_brightness_down"
+                    android:tint="#D9FFFFFF" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="SC"
-            android:textColor="#B3FFFFFF"
-            android:textSize="9sp"
-            android:letterSpacing="0.03"
-            android:layout_marginTop="3dp"
-            android:layout_marginBottom="6dp" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="BRI -"
+                    android:textColor="#B3FFFFFF"
+                    android:textSize="9sp"
+                    android:letterSpacing="0.03"
+                    android:layout_marginTop="3dp" />
+            </LinearLayout>
 
-        <!-- System Info -->
-        <LinearLayout
-            android:id="@+id/layoutSysInfo"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:gravity="center_horizontal"
-            android:layout_marginTop="4dp"
-            android:visibility="gone">
-            <TextView
-                android:id="@+id/tvRamUsage"
+            <!-- Screenshot -->
+            <LinearLayout
+                android:id="@+id/cellScreenshot"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="RAM: --"
-                android:textColor="#B3FFFFFF"
-                android:textSize="10sp" />
-            <TextView
-                android:id="@+id/tvBatTemp"
+                android:minWidth="44dp"
+                android:orientation="vertical"
+                android:gravity="center_horizontal"
+                android:paddingBottom="6dp">
+
+                <ImageButton
+                    android:id="@+id/btnScreenshot"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_close_btn"
+                    android:backgroundTint="#1FFFFFFF"
+                    android:padding="8dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_screenshot_camera"
+                    android:tint="#D9FFFFFF" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="SC"
+                    android:textColor="#B3FFFFFF"
+                    android:textSize="9sp"
+                    android:letterSpacing="0.03"
+                    android:layout_marginTop="3dp" />
+            </LinearLayout>
+
+    <!-- System Info -->
+            <LinearLayout
+                android:id="@+id/layoutSysInfo"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="BAT: --"
-                android:textColor="#B3FFFFFF"
-                android:textSize="10sp" />
-        </LinearLayout>
-
+                android:orientation="vertical"
+                android:gravity="center_horizontal"
+                android:layout_marginTop="4dp"
+                android:visibility="gone">
+                <TextView
+                    android:id="@+id/tvRamUsage"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="RAM: --"
+                    android:textColor="#B3FFFFFF"
+                    android:textSize="10sp" />
+                <TextView
+                    android:id="@+id/tvBatTemp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="BAT: --"
+                    android:textColor="#B3FFFFFF"
+                    android:textSize="10sp" />
+            </LinearLayout>
+        </com.imi.smartedge.sidebar.panel.ToolsFlowLayout>
     </LinearLayout>
 
 
@@ -277,13 +318,24 @@
                 app:layout_constraintTop_toBottomOf="@id/toolsContainer"
                 app:layout_constraintBottom_toBottomOf="parent" />
 
+            <!-- Bottom row: the All Apps chevron, centred as in upstream. -->
+            <LinearLayout
+                android:id="@+id/bottomBar"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="horizontal"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/toolsContainer">
+
             <!-- Chevron at bottom of pill (now handles picker toggle) -->
             <ImageButton
                 android:id="@+id/btnClose"
                 android:layout_width="36dp"
                 android:layout_height="36dp"
-                android:layout_marginTop="6dp"
-                android:layout_marginBottom="6dp"
+                android:layout_margin="6dp"
                 android:background="@drawable/bg_close_btn"
                 android:backgroundTint="#1FFFFFFF"
                 android:contentDescription="Toggle Picker"
@@ -291,11 +343,8 @@
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_chevron_right"
                 android:rotation="180"
-                android:tint="#D9FFFFFF"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/toolsContainer" />
+                android:tint="#D9FFFFFF" />
+            </LinearLayout>
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 

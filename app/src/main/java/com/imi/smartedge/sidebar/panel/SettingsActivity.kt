@@ -78,7 +78,6 @@ class SettingsActivity : AppCompatActivity() {
         binding.tvBlurAmountValue.text = panelPrefs.blurAmount.toString()
         binding.layoutBlurAmount.visibility = if (panelPrefs.blurEnabled) View.VISIBLE else View.GONE
         
-        binding.switchColumns.isChecked = panelPrefs.panelColumns == 2
         binding.sbOpacity.value = panelPrefs.panelOpacity.toFloat()
         binding.tvOpacityValue.text = "${panelPrefs.panelOpacity}%"
         
@@ -149,7 +148,6 @@ class SettingsActivity : AppCompatActivity() {
 
         binding.switchTools.isEnabled = true
         binding.switchHideBg.isEnabled = true
-        binding.switchColumns.isEnabled = true
         
         binding.switchUseCustomAccent.isEnabled = true
         binding.sbPanelRadius.isEnabled = true
@@ -262,11 +260,6 @@ class SettingsActivity : AppCompatActivity() {
             panelPrefs.blurAmount = default
             binding.sbBlurAmount.value = default.toFloat()
             binding.tvBlurAmountValue.text = default.toString()
-            applyOnly()
-        }
-
-        binding.switchColumns.setOnCheckedChangeListener { _, isChecked ->
-            panelPrefs.panelColumns = if (isChecked) 2 else 1
             applyOnly()
         }
 
