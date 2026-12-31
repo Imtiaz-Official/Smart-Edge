@@ -11,6 +11,8 @@ import androidx.core.content.edit
  */
 class PanelPreferences(context: Context) {
 
+    private val appContext = context.applicationContext
+
     private val prefs: SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -575,7 +577,9 @@ class PanelPreferences(context: Context) {
         set(value) = prefs.edit { putString(KEY_ICON_PACK, value) }
 
     var iconPackLabel: String
-        get() = prefs.getString(KEY_ICON_PACK_LABEL, "System Default") ?: "System Default"
+        // The default pack is shown in the app's language rather than as a saved English label.
+        get() = if (selectedIconPack == DEFAULT_ICON_PACK) appContext.getString(R.string.icon_pack_default)
+        else prefs.getString(KEY_ICON_PACK_LABEL, null) ?: appContext.getString(R.string.icon_pack_default)
         set(value) = prefs.edit { putString(KEY_ICON_PACK_LABEL, value) }
 
     var tapToOpen: Boolean

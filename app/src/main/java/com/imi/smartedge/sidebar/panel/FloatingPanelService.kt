@@ -56,6 +56,7 @@ class FloatingPanelService : Service() {
     private var dragOverlay: DragDropOverlayView? = null
     private var dragOverlayParams: WindowManager.LayoutParams? = null
 
+    private val inputSession = PanelInputSession()
     private var isPanelOpen = false
     private var isPickerOpen = false
     private var isImmersiveMode = false
@@ -122,6 +123,7 @@ class FloatingPanelService : Service() {
         const val ACTION_OPEN = "com.imi.smartedge.sidebar.panel.OPEN"
         const val ACTION_OPEN_HUB = "com.imi.smartedge.sidebar.panel.OPEN_HUB"
         const val ACTION_REFRESH = "com.imi.smartedge.sidebar.panel.REFRESH"
+        const val EXTRA_WINDOW_EVENT_TIME = "window_event_time"
         const val ACTION_CLOSE_PANEL = "com.imi.smartedge.sidebar.panel.CLOSE_PANEL"
         const val ACTION_SHOW_TEMP = "com.imi.smartedge.sidebar.panel.SHOW_TEMP"
         const val ACTION_TOGGLE = "com.imi.smartedge.sidebar.panel.TOGGLE"
@@ -131,6 +133,11 @@ class FloatingPanelService : Service() {
         const val ACTION_LAUNCH_CAMERA = "com.imi.smartedge.sidebar.panel.LAUNCH_CAMERA"
         const val ACTION_TOGGLE_ROTATION = "com.imi.smartedge.sidebar.panel.TOGGLE_ROTATION"
         const val ACTION_OPEN_FAV_APP = "com.imi.smartedge.sidebar.panel.OPEN_FAV_APP"
+    }
+
+    // The panel is drawn by this service, so it needs the app language like the activities do.
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleHelper.onAttach(newBase))
     }
 
     override fun onCreate() {
@@ -358,7 +365,13 @@ class FloatingPanelService : Service() {
                     refreshApps()
                 }
             }
-            ACTION_CLOSE_PANEL -> closePanel(immediate = false)
+            ACTION_CLOSE_PANEL -> {
+                val time = intent.getLongExtra(EXTRA_WINDOW_EVENT_TIME, 0L)
+                if (isPanelOpen && inputSession.canDismissForWindow(time)) {
+                    Log.d(TAG, "Closing panel on foreground app change")
+                    closePanel()
+                }
+            }
             ACTION_SCREENSHOT -> {
                 handler.postDelayed({ triggerScreenshot() }, 200)
             }
@@ -700,7 +713,8 @@ class FloatingPanelService : Service() {
         val newView = EdgeHandleView(this).apply {
             onTrigger = {
                 refreshApps {
-                    openPanel(fromRight = isRight)
+                    // A non-focusable handle may report hidden IME insets even with the keyboard open.
+                    openPanel(fromRight = isRight, fromHandle = true)
                 }
             }
             onAdjustBrightness = { delta -> adjustBrightness(delta) }
@@ -834,23 +848,97 @@ class FloatingPanelService : Service() {
         }
     }
 
-    private val sideRect = android.graphics.Rect()
     private val pickerRect = android.graphics.Rect()
+    private val dragOrigin = IntArray(2)
 
     private fun initRootLayout() {
         if (rootLayout != null) return
 
         rootLayout = object : android.widget.FrameLayout(this) {
+            private var outsideGesture = false
+            private val pickerLocation = IntArray(2)
+
+            private fun onPicker(ev: android.view.MotionEvent): Boolean {
+                val picker = pickerPanelView ?: return false
+                if (picker.visibility != View.VISIBLE) return false
+                picker.getLocationOnScreen(pickerLocation)
+                val x = ev.rawX - pickerLocation[0]
+                val y = ev.rawY - pickerLocation[1]
+                return x >= 0 && y >= 0 && x < picker.width && y < picker.height
+            }
+
+            /**
+             * While All Apps is open, one touch anywhere outside both panels closes it. The pinned
+             * panel's view spans the screen's height, so before this some spots above or below
+             * the panel took the touch and nothing happened.
+             */
+            override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+                if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
+                    outsideGesture = isPickerOpen && !onPicker(ev) &&
+                        sidePanelView?.containsPanelAt(ev.rawX, ev.rawY) != true
+                }
+                if (!outsideGesture) return super.dispatchTouchEvent(ev)
+                resetAutoCloseTimer()
+                when (ev.actionMasked) {
+                    android.view.MotionEvent.ACTION_UP -> {
+                        outsideGesture = false
+                        if (isPickerOpen) {
+                            val view = findFocus()
+                            if (view is android.widget.EditText) {
+                                view.clearFocus()
+                                getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                                    ?.hideSoftInputFromWindow(view.windowToken, 0)
+                            }
+                            closePicker()
+                        }
+                    }
+                    android.view.MotionEvent.ACTION_CANCEL -> outsideGesture = false
+                }
+                return true
+            }
+
+            override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+                super.onWindowFocusChanged(hasWindowFocus)
+                if (hasWindowFocus && isPanelOpen && !isPickerOpen) {
+                    requestFocus()
+                    post {
+                        if (isPanelOpen && !isPickerOpen && hasWindowFocus()) {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                windowInsetsController?.hide(android.view.WindowInsets.Type.ime())
+                            } else {
+                                getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                                    ?.hideSoftInputFromWindow(windowToken, 0)
+                            }
+                        }
+                    }
+                }
+            }
+
+            /**
+             * A hidden keyboard stays connected to the search field and gets Back before the
+             * panel, using up one press per typed character. Once it is hidden, take Back first.
+             */
+            override fun dispatchKeyEventPreIme(event: android.view.KeyEvent): Boolean {
+                if (event.keyCode == android.view.KeyEvent.KEYCODE_BACK && isPickerOpen &&
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                    rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == false
+                ) return dispatchKeyEvent(event)
+                return super.dispatchKeyEventPreIme(event)
+            }
+
             override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
-                if (event.action == android.view.KeyEvent.ACTION_UP && event.keyCode == android.view.KeyEvent.KEYCODE_BACK) {
+                if (event.keyCode == android.view.KeyEvent.KEYCODE_BACK) {
+                    if (event.action != android.view.KeyEvent.ACTION_UP ||
+                        !inputSession.acceptsBack(event.downTime, event.isCanceled)) return true
                     if (isPickerOpen) {
+                        // A shown keyboard takes Back itself, so a Back that reaches us means the
+                        // search field only had focus: drop it and close All Apps in one step.
                         val view = findFocus()
                         if (view is android.widget.EditText && view.hasFocus()) {
                             view.clearFocus()
                             this.requestFocus()
                             val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
                             imm.hideSoftInputFromWindow(view.windowToken, 0)
-                            return true
                         }
                         closePicker()
                         return true
@@ -889,10 +977,9 @@ class FloatingPanelService : Service() {
                     val x = event.x.toInt()
                     val y = event.y.toInt()
 
-                    val insideSide = sidePanelView?.let { v ->
-                        v.getHitRect(sideRect)
-                        sideRect.contains(x, y)
-                    } ?: false
+                    // Only the visible panel counts: the panel's view spans the screen's height, so
+                    // a tap above or below the panel would otherwise do nothing at all.
+                    val insideSide = sidePanelView?.containsPanelAt(event.rawX, event.rawY) ?: false
 
                     val insidePicker = if (isPickerOpen) {
                         pickerPanelView?.let { v ->
@@ -913,39 +1000,34 @@ class FloatingPanelService : Service() {
             setOnDragListener { v, event ->
                 when (event.action) {
                     android.view.DragEvent.ACTION_DRAG_STARTED -> {
+                        v.getLocationOnScreen(dragOrigin)
                         showDragOverlay(true)
                         true
                     }
                     android.view.DragEvent.ACTION_DRAG_LOCATION -> {
-                        updateDragOverlay(event.y, v.height)
+                        dragOverlay?.updateForDrag(
+                            event.x + dragOrigin[0],
+                            event.y + dragOrigin[1],
+                            panelPrefs.hapticEnabled
+                        )
                         true
                     }
                     android.view.DragEvent.ACTION_DROP -> {
+                        val zone = dragOverlay?.zoneAt(event.x + dragOrigin[0], event.y + dragOrigin[1])
                         showDragOverlay(false) // Hide immediately on drop
                         val packageName = event.localState as? String
-                        if (packageName != null) {
-                            val dropY = event.y
-                            val screenHeight = v.height
-                            
-                            val mode = when {
-                                dropY < screenHeight * 0.30 -> SplitScreenHelper.MODE_TOP
-                                dropY > screenHeight * 0.70 -> SplitScreenHelper.MODE_BOTTOM
+                        val mode = if (zone != null) {
+                            splitModeFor(zone)
+                        } else {
+                            when {
+                                event.y < v.height * 0.30 -> SplitScreenHelper.MODE_TOP
+                                event.y > v.height * 0.70 -> SplitScreenHelper.MODE_BOTTOM
                                 else -> SplitScreenHelper.MODE_FREEFORM
                             }
-                            
-                            if (mode == SplitScreenHelper.MODE_FREEFORM || !isAccessibilityServiceEnabled()) {
-                                this@FloatingPanelService.handler.postDelayed({
-                                    SplitScreenHelper.launchApp(this@FloatingPanelService, packageName, mode)
-                                }, 180L)
-                            } else {
-                                val splitIntent = Intent(this@FloatingPanelService, PanelAccessibilityService::class.java).apply {
-                                    action = PanelAccessibilityService.ACTION_SPLIT_SCREEN
-                                    putExtra(PanelAccessibilityService.EXTRA_PKG, packageName)
-                                    putExtra(PanelAccessibilityService.EXTRA_MODE, mode)
-                                }
-                                startService(splitIntent)
-                            }
                         }
+                        // Dropping on the Cancel target ends the drag without launching anything.
+                        if (packageName == null || mode == null) return@setOnDragListener false
+                        launchDropped(packageName, mode)
                         true
                     }
                     android.view.DragEvent.ACTION_DRAG_ENDED -> {
@@ -973,12 +1055,19 @@ class FloatingPanelService : Service() {
             PixelFormat.TRANSLUCENT
         )
         
+        rootParams?.title = "SmartEdgePanel"
+        rootParams?.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
         rootLayout?.addView(sidePanelView)
         rootLayout?.addView(pickerPanelView)
     }
 
-    private fun openPanel(fromRight: Boolean = panelPrefs.panelSide != PanelPreferences.SIDE_LEFT) {
+    private fun openPanel(
+        fromRight: Boolean = panelPrefs.panelSide != PanelPreferences.SIDE_LEFT,
+        fromHandle: Boolean = false
+    ) {
         if (isPanelOpen || !enforceEngineOrStop()) return
+        inputSession.open(android.os.SystemClock.uptimeMillis(), fromHandle)
+        Log.d(TAG, "Opening panel, from edge handle: $fromHandle")
         isPanelOpen = true
         isPanelOpenedFromRight = fromRight
         resetAutoCloseTimer()
@@ -995,6 +1084,7 @@ class FloatingPanelService : Service() {
                 try { windowManager.updateViewLayout(rootLayout, params) } catch (e: Exception) {}
             }
         }
+        sidePanelView?.openedFromRight = fromRight
         sidePanelView?.updateStyles() // Evaluate Game Mode columns & update layout
         sidePanelView?.let { panel ->
             val lp = panel.layoutParams as android.widget.FrameLayout.LayoutParams
@@ -1118,6 +1208,7 @@ class FloatingPanelService : Service() {
             val targetX = if (isRight) fallbackWidth else -fallbackWidth
             val stiffness = panelPrefs.animSpeed.toFloat()
             SpringAnimator.animateClose(panel, targetX, stiffness = stiffness) {
+                if (isPanelOpen) return@animateClose
                 panel.visibility = View.GONE
                 updateBlur(false)
                 if (rootLayout?.parent != null) {
@@ -1140,8 +1231,10 @@ class FloatingPanelService : Service() {
 
     private fun togglePicker(enableEditMode: Boolean = true) {
         if (!enforceEngineOrStop()) return
+        // Only a second event from the same tap is ignored; every real tap turns All Apps
+        // around, also while it is still sliding in or out.
         val currentTime = System.currentTimeMillis()
-        if (currentTime - lastPickerToggleTime < 600) return
+        if (currentTime - lastPickerToggleTime < 100) return
         lastPickerToggleTime = currentTime
         if (isPickerOpen) {
             val currentModeIsEdit = pickerPanelView?.isEditMode ?: false
@@ -1158,6 +1251,7 @@ class FloatingPanelService : Service() {
     private fun openPicker(enableEditMode: Boolean = false) {
         if (isPickerOpen) return
         isPickerOpen = true
+        sidePanelView?.saveScrollForPicker()
         sidePanelView?.setColumns(1)
         sidePanelView?.setEditButtonVisible(true)
         sidePanelView?.scrollToBottom()
@@ -1209,12 +1303,12 @@ class FloatingPanelService : Service() {
             // Force the internal RecyclerView to not exceed a certain height
             picker.setMaxRecyclerViewHeight(maxPickerHeightPx - dpToPx(80)) // Subtract header space (approx 80dp)
             
-            picker.alpha = 0f
+            if (picker.visibility != View.VISIBLE) picker.alpha = 0f
             picker.visibility = View.VISIBLE
             picker.handleKeyboard()
             picker.post {
                 val pickerWidth = picker.width.toFloat()
-                if (pickerWidth <= 0) return@post // Wait for layout if not ready
+                if (!isPickerOpen || pickerWidth <= 0) return@post // Closed again, or not laid out yet
                 val startX = if (isRight) -pickerWidth else pickerWidth
                 val stiffness = panelPrefs.animSpeed.toFloat()
                 val useSlide = panelPrefs.pickerAnimType == PanelPreferences.ANIM_TYPE_SLIDE
@@ -1232,6 +1326,7 @@ class FloatingPanelService : Service() {
                 val originalCols = panelPrefs.panelColumns
                 sidePanelView?.setEditButtonVisible(false) 
                 sidePanelView?.setColumns(originalCols)
+                sidePanelView?.restoreScrollAfterPicker()
             }
         }, 250)
         pickerPanelView?.let { picker ->
@@ -1372,11 +1467,35 @@ class FloatingPanelService : Service() {
         )
     }
 
+    private fun splitModeFor(zone: DragDropOverlayView.Zone): Int? =
+        when (zone) {
+            DragDropOverlayView.Zone.TOP -> SplitScreenHelper.MODE_TOP
+            DragDropOverlayView.Zone.BOTTOM -> SplitScreenHelper.MODE_BOTTOM
+            DragDropOverlayView.Zone.FREEFORM -> SplitScreenHelper.MODE_FREEFORM
+            else -> null
+        }
+
+    private fun launchDropped(packageName: String, mode: Int) {
+        if (mode == SplitScreenHelper.MODE_FREEFORM || !isAccessibilityServiceEnabled()) {
+            handler.postDelayed({
+                SplitScreenHelper.launchApp(this, packageName, mode)
+            }, 180L)
+        } else {
+            val splitIntent = Intent(this, PanelAccessibilityService::class.java).apply {
+                action = PanelAccessibilityService.ACTION_SPLIT_SCREEN
+                putExtra(PanelAccessibilityService.EXTRA_PKG, packageName)
+                putExtra(PanelAccessibilityService.EXTRA_MODE, mode)
+            }
+            startService(splitIntent)
+        }
+    }
+
     private fun showDragOverlay(show: Boolean) {
         if (show) {
             initDragOverlay()
             val overlay = dragOverlay ?: return
             overlay.refreshTheme(panelPrefs)
+            overlay.configure(isPanelOpenedFromRight)
             if (!overlay.isAttachedToWindow && dragOverlayParams != null) {
                 try {
                     windowManager.addView(overlay, dragOverlayParams)
@@ -1421,10 +1540,6 @@ class FloatingPanelService : Service() {
                 panel.scaleY = 1f
             }
         }
-    }
-
-    private fun updateDragOverlay(y: Float, screenHeight: Int) {
-        dragOverlay?.updateForDragY(y, screenHeight, panelPrefs.hapticEnabled)
     }
 
     fun adjustVolume(delta: Int) {

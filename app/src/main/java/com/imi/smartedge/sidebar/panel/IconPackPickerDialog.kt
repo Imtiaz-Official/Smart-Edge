@@ -249,7 +249,7 @@ class IconPackPickerDialog : DialogFragment() {
 
             holder.icon.setImageDrawable(item.icon)
             holder.name.text = item.label
-            holder.pkg.text = if (item.packageName == "none") "Default app icons" else item.packageName
+            holder.pkg.text = if (item.packageName == "none") getString(R.string.icon_pack_default_desc) else item.packageName
             holder.checkBadge.isVisible = isSelected
 
             holder.card.setCardBackgroundColor(if (isSelected) palette.selectedBg else Color.TRANSPARENT)

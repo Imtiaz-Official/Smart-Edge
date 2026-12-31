@@ -53,6 +53,7 @@
     <string name="icon_shape">Icon Shape</string>
     <string name="icon_pack">Icon Pack</string>
     <string name="icon_pack_default">System Default</string>
+    <string name="icon_pack_default_desc">Default app icons</string>
     <string name="icon_pack_choose">Choose</string>
     <string name="icon_scale">Icon Scale</string>
     

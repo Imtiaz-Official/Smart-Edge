@@ -77,6 +77,8 @@ class AppPickerPanelView @JvmOverloads constructor(
     private val repository = AppRepository(context)
     private val panelPrefs = PanelPreferences(context)
     private var allApps = listOf<AppInfo>()
+    private var allAppsType = AppInfo.Type.APP
+    private var appsStale = false
     var isEditMode = false
         private set
     
@@ -739,73 +741,86 @@ class AppPickerPanelView @JvmOverloads constructor(
 
     fun loadApps(forceRefresh: Boolean = false) {
         updateColumns()
-        _scope.launch {
+        val job = _scope.launch {
+            val type = currentType
+            // The last scanned list shows at once and the system is asked again in the
+            // background. Only a real change (an app installed or removed) replaces it.
+            val cached = if (allAppsType == type) allApps else listOf()
+            val rescan = forceRefresh || appsStale || cached.isEmpty()
+            // A reload ends with the staggered entry animation. Keep the list hidden until it
+            // starts, instead of flashing what the adapter still holds first.
+            if (rescan) rvPickerGrid.alpha = 0f
             val recommended = withContext(Dispatchers.IO) {
                 repository.getRecommendedApps(6)
             }
             recommendedApps = recommended
+            val panelIdentifiers = panelPrefs.getPanelApps().toSet()
+            recommendedApps.forEach { it.isInPanel = panelIdentifiers.contains(it.identifier) }
 
-            if (!forceRefresh && allApps.isNotEmpty()) {
-                val panelIdentifiers = panelPrefs.getPanelApps().toSet()
-                allApps.forEach { 
-                    it.isInPanel = panelIdentifiers.contains(it.identifier)
-                }
-                recommendedApps.forEach {
-                    it.isInPanel = panelIdentifiers.contains(it.identifier)
-                }
-                withContext(Dispatchers.Main) {
-                    submitCurrentList()
-                }
-                return@launch
+            if (cached.isNotEmpty()) {
+                cached.forEach { it.isInPanel = panelIdentifiers.contains(it.identifier) }
+                allApps = cached
+                if (rescan) submitCurrentList { restoreScrollAndAnimate() } else submitCurrentList()
+                if (!rescan) return@launch
+            } else {
+                tvHeader.text = if (type == AppInfo.Type.ACTIVITY) "Scanning Activities..." else "Loading Apps..."
             }
 
-            // --- SHOW LOADING STATE ---
-            withContext(Dispatchers.Main) {
-                tvHeader.text = if (currentType == AppInfo.Type.ACTIVITY) "Scanning Activities..." else "Loading Apps..."
-            }
-            
-            val apps = withContext(Dispatchers.IO) { 
-                if (currentType == AppInfo.Type.ACTIVITY) repository.getAllActivities()
+            val apps = withContext(Dispatchers.IO) {
+                if (type == AppInfo.Type.ACTIVITY) repository.getAllActivities()
                 else repository.getAllApps()
             }
+            appsStale = false
+            if (cached.isNotEmpty() && sameApps(cached, apps)) return@launch
+            apps.forEach { it.isInPanel = panelIdentifiers.contains(it.identifier) }
             allApps = apps
-            
-            // --- RESTORE HEADER STATE ---
-            withContext(Dispatchers.Main) {
-                tvHeader.text = if (isEditMode) context.getString(R.string.picker_manage_panel) else (if (currentType == AppInfo.Type.ACTIVITY) context.getString(R.string.picker_all_activities) else context.getString(R.string.picker_all_apps))
+            allAppsType = type
 
-                submitCurrentList {
-                    val query = etSearch.text.toString()
-                    if (panelPrefs.rememberScroll && query.isEmpty()) {
-                        rvPickerGrid.post {
-                            rvPickerGrid.scrollBy(0, panelPrefs.lastPickerScroll)
-                        }
-                    } else {
-                        rvPickerGrid.post {
-                            rvPickerGrid.scrollToPosition(0)
-                        }
-                    }
+            tvHeader.text = if (isEditMode) context.getString(R.string.picker_manage_panel) else (if (type == AppInfo.Type.ACTIVITY) context.getString(R.string.picker_all_activities) else context.getString(R.string.picker_all_apps))
+            if (cached.isNotEmpty()) submitCurrentList() else submitCurrentList { restoreScrollAndAnimate() }
+        }
+        // A reload that is cancelled (the panel closed) or fails must not leave the list hidden.
+        job.invokeOnCompletion { cause ->
+            if (cause != null) rvPickerGrid.post { rvPickerGrid.alpha = 1f }
+        }
+    }
 
-                    // --- STAGGERED ENTRY ANIMATION ---
-                    rvPickerGrid.post {
-                        val layoutManager = rvPickerGrid.layoutManager ?: return@post
-                        val childCount = layoutManager.childCount
-                        if (childCount == 0) return@post
+    private fun sameApps(old: List<AppInfo>, new: List<AppInfo>): Boolean =
+        old.size == new.size && old.indices.all { i ->
+            old[i].identifier == new[i].identifier && old[i].appName == new[i].appName
+        }
 
-                        for (i in 0 until childCount) {
-                            val v = layoutManager.getChildAt(i) ?: continue
-                            v.alpha = 0f
-                            v.translationY = 50f
-                            v.animate()
-                                .alpha(1f)
-                                .translationY(0f)
-                                .setDuration(400)
-                                .setStartDelay(i * 30L)
-                                .setInterpolator(android.view.animation.DecelerateInterpolator())
-                                .start()
-                        }
-                    }
-                }
+    private fun restoreScrollAndAnimate() {
+        val query = etSearch.text.toString()
+        if (panelPrefs.rememberScroll && query.isEmpty()) {
+            rvPickerGrid.post {
+                rvPickerGrid.scrollBy(0, panelPrefs.lastPickerScroll)
+            }
+        } else {
+            rvPickerGrid.post {
+                rvPickerGrid.scrollToPosition(0)
+            }
+        }
+
+        // --- STAGGERED ENTRY ANIMATION ---
+        rvPickerGrid.post {
+            val layoutManager = rvPickerGrid.layoutManager
+            val childCount = layoutManager?.childCount ?: 0
+            for (i in 0 until childCount) layoutManager?.getChildAt(i)?.alpha = 0f
+            rvPickerGrid.alpha = 1f
+            if (layoutManager == null || childCount == 0) return@post
+
+            for (i in 0 until childCount) {
+                val v = layoutManager.getChildAt(i) ?: continue
+                v.alpha = 0f
+                v.translationY = 50f
+                v.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setDuration(400)
+                    .setStartDelay(i * 30L)
+                    .setInterpolator(android.view.animation.DecelerateInterpolator())
+                    .start()
             }
         }
     }
@@ -869,7 +884,8 @@ class AppPickerPanelView @JvmOverloads constructor(
     }
 
     fun invalidateAppList() {
-        allApps = listOf()
+        // Keep the last list to show at once on the next open; it is scanned again then.
+        appsStale = true
         recommendedApps = listOf()
     }
 
