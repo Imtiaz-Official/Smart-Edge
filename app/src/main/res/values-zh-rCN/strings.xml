@@ -523,4 +523,21 @@
     <string name="drag_zone_freeform_sub">以悬浮窗口打开</string>
     <string name="drag_zone_bottom_title">底部分屏</string>
     <string name="drag_zone_bottom_sub">固定到下半屏</string>
+    <string name="icon_pack_default_desc">默认应用图标</string>
+    <string name="picker_grid_title">全部应用网格</string>
+    <string name="panel_grid_title">面板网格</string>
+    <string name="panel_grid_columns">列数</string>
+    <string name="grid_no_space">没有空闲格位</string>
+    <string name="grid_no_widget_space">没有足够空间放置此小部件</string>
+    <string name="grid_widgets">微件</string>
+    <string name="grid_too_narrow">请选择更多列，或先缩小该小部件的尺寸。</string>
+    <string name="drag_zone_panel_title">返回面板</string>
+    <string name="picker_chip_widgets">微件 (%1$d)</string>
+    <string name="grid_menu_resize">调整大小</string>
+    <string name="grid_menu_widget_settings">微件设置</string>
+    <string name="grid_menu_remove">移除</string>
+    <string name="grid_menu_remove_from_panel">从面板移除</string>
+    <string name="grid_menu_app_info">应用信息</string>
+    <string name="grid_widget_settings_failed">无法打开微件设置</string>
+    <string name="grid_widget_add">添加</string>
 </resources>

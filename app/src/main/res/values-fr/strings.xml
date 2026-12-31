@@ -523,4 +523,21 @@
     <string name="drag_zone_freeform_sub">Ouvrir en fenêtre flottante</string>
     <string name="drag_zone_bottom_title">Moitié inférieure</string>
     <string name="drag_zone_bottom_sub">Épingler en bas</string>
+    <string name="icon_pack_default_desc">Icônes d\'applications par défaut</string>
+    <string name="picker_grid_title">Grille de toutes les applis</string>
+    <string name="panel_grid_title">Grille du panneau</string>
+    <string name="panel_grid_columns">Colonnes</string>
+    <string name="grid_no_space">Aucune cellule libre</string>
+    <string name="grid_no_widget_space">Pas assez de place pour ce widget</string>
+    <string name="grid_widgets">Widgets</string>
+    <string name="grid_too_narrow">Choisissez plus de colonnes ou réduisez d\'abord le widget.</string>
+    <string name="drag_zone_panel_title">Retour au panneau</string>
+    <string name="picker_chip_widgets">Widgets (%1$d)</string>
+    <string name="grid_menu_resize">Redimensionner</string>
+    <string name="grid_menu_widget_settings">Paramètres du widget</string>
+    <string name="grid_menu_remove">Retirer</string>
+    <string name="grid_menu_remove_from_panel">Retirer du panneau</string>
+    <string name="grid_menu_app_info">Infos sur l\'appli</string>
+    <string name="grid_widget_settings_failed">Impossible d\'ouvrir les paramètres du widget</string>
+    <string name="grid_widget_add">Ajouter</string>
 </resources>

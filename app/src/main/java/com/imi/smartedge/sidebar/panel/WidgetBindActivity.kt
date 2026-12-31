@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.os.ResultReceiver
-import android.widget.Toast
 
 /** Owns a single allocation until it is committed or the picker/configuration is cancelled. */
 class WidgetBindActivity : Activity() {
@@ -18,6 +17,10 @@ class WidgetBindActivity : Activity() {
 
     /** Opening the settings of a widget already on the panel: never deletes it. */
     private val reconfigure by lazy { intent.getBooleanExtra(EXTRA_RECONFIGURE, false) }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleHelper.onAttach(newBase))
+    }
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -30,7 +33,7 @@ class WidgetBindActivity : Activity() {
             runCatching {
                 host.startAppWidgetConfigureActivityForResult(this, id, 0, RECONFIGURE, null)
             }.onFailure {
-                Toast.makeText(this, R.string.grid_widget_settings_failed, Toast.LENGTH_SHORT).show()
+                showModernToast(getString(R.string.grid_widget_settings_failed))
                 finish()
             }
             return
@@ -127,7 +130,7 @@ class WidgetBindActivity : Activity() {
 
         private fun save(context: Context, id: Int, info: AppWidgetProviderInfo): Boolean {
             if (PanelGridStore(context).addWidget(id, info)) return true
-            Toast.makeText(context, R.string.grid_no_widget_space, Toast.LENGTH_SHORT).show()
+            context.showModernToast(context.getString(R.string.grid_no_widget_space))
             return false
         }
 

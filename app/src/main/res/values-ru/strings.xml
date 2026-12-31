@@ -523,4 +523,21 @@
     <string name="drag_zone_freeform_sub">Открыть в плавающем окне</string>
     <string name="drag_zone_bottom_title">Нижняя часть</string>
     <string name="drag_zone_bottom_sub">Закрепить снизу</string>
+    <string name="icon_pack_default_desc">Стандартные значки приложений</string>
+    <string name="picker_grid_title">Сетка всех приложений</string>
+    <string name="panel_grid_title">Сетка панели</string>
+    <string name="panel_grid_columns">Столбцы</string>
+    <string name="grid_no_space">Нет свободной ячейки</string>
+    <string name="grid_no_widget_space">Нет места для этого виджета</string>
+    <string name="grid_widgets">Виджеты</string>
+    <string name="grid_too_narrow">Выберите больше столбцов или сначала уменьшите виджет.</string>
+    <string name="drag_zone_panel_title">Назад на панель</string>
+    <string name="picker_chip_widgets">Виджеты (%1$d)</string>
+    <string name="grid_menu_resize">Изменить размер</string>
+    <string name="grid_menu_widget_settings">Настройки виджета</string>
+    <string name="grid_menu_remove">Удалить</string>
+    <string name="grid_menu_remove_from_panel">Удалить с панели</string>
+    <string name="grid_menu_app_info">О приложении</string>
+    <string name="grid_widget_settings_failed">Не удалось открыть настройки виджета</string>
+    <string name="grid_widget_add">Добавить</string>
 </resources>

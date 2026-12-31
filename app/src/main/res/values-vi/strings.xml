@@ -523,4 +523,21 @@
     <string name="drag_zone_freeform_sub">Mở dạng cửa sổ nổi</string>
     <string name="drag_zone_bottom_title">Chia nửa dưới</string>
     <string name="drag_zone_bottom_sub">Ghim xuống nửa dưới</string>
+    <string name="icon_pack_default_desc">Biểu tượng ứng dụng mặc định</string>
+    <string name="picker_grid_title">Lưới tất cả ứng dụng</string>
+    <string name="panel_grid_title">Lưới bảng điều khiển</string>
+    <string name="panel_grid_columns">Số cột</string>
+    <string name="grid_no_space">Không còn ô trống</string>
+    <string name="grid_no_widget_space">Không đủ chỗ cho tiện ích này</string>
+    <string name="grid_widgets">Tiện ích</string>
+    <string name="grid_too_narrow">Hãy chọn thêm cột hoặc thu nhỏ tiện ích trước.</string>
+    <string name="drag_zone_panel_title">Quay lại bảng</string>
+    <string name="picker_chip_widgets">Tiện ích (%1$d)</string>
+    <string name="grid_menu_resize">Đổi kích thước</string>
+    <string name="grid_menu_widget_settings">Cài đặt tiện ích</string>
+    <string name="grid_menu_remove">Gỡ bỏ</string>
+    <string name="grid_menu_remove_from_panel">Gỡ khỏi thanh cạnh</string>
+    <string name="grid_menu_app_info">Thông tin ứng dụng</string>
+    <string name="grid_widget_settings_failed">Không thể mở cài đặt tiện ích</string>
+    <string name="grid_widget_add">Thêm</string>
 </resources>

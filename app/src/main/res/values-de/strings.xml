@@ -523,4 +523,21 @@
     <string name="drag_zone_freeform_sub">Als Schwebefenster öffnen</string>
     <string name="drag_zone_bottom_title">Unten teilen</string>
     <string name="drag_zone_bottom_sub">An untere Hälfte heften</string>
+    <string name="icon_pack_default_desc">Standard-App-Symbole</string>
+    <string name="picker_grid_title">Alle-Apps-Raster</string>
+    <string name="panel_grid_title">Leisten-Raster</string>
+    <string name="panel_grid_columns">Spalten</string>
+    <string name="grid_no_space">Kein freies Feld</string>
+    <string name="grid_no_widget_space">Kein Platz für dieses Widget</string>
+    <string name="grid_widgets">Widgets</string>
+    <string name="grid_too_narrow">Wählen Sie mehr Spalten oder verkleinern Sie zuerst das Widget.</string>
+    <string name="drag_zone_panel_title">Zurück zur Leiste</string>
+    <string name="picker_chip_widgets">Widgets (%1$d)</string>
+    <string name="grid_menu_resize">Größe ändern</string>
+    <string name="grid_menu_widget_settings">Widget-Einstellungen</string>
+    <string name="grid_menu_remove">Entfernen</string>
+    <string name="grid_menu_remove_from_panel">Aus Leiste entfernen</string>
+    <string name="grid_menu_app_info">App-Info</string>
+    <string name="grid_widget_settings_failed">Widget-Einstellungen konnten nicht geöffnet werden</string>
+    <string name="grid_widget_add">Hinzufügen</string>
 </resources>

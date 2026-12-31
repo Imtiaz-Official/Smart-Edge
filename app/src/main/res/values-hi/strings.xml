@@ -430,4 +430,14 @@
     <string name="grid_no_widget_space">इस विजेट के लिए जगह नहीं है</string>
     <string name="grid_widgets">विजेट</string>
     <string name="grid_too_narrow">ज़्यादा कॉलम चुनें या पहले विजेट का आकार छोटा करें।</string>
+    <string name="icon_pack_default_desc">डिफ़ॉल्ट ऐप आइकन</string>
+    <string name="drag_zone_panel_title">पैनल पर वापस जाएं</string>
+    <string name="picker_chip_widgets">विजेट (%1$d)</string>
+    <string name="grid_menu_resize">आकार बदलें</string>
+    <string name="grid_menu_widget_settings">विजेट सेटिंग्स</string>
+    <string name="grid_menu_remove">हटाएं</string>
+    <string name="grid_menu_remove_from_panel">पैनल से हटाएं</string>
+    <string name="grid_menu_app_info">ऐप जानकारी</string>
+    <string name="grid_widget_settings_failed">विजेट सेटिंग्स नहीं खुल सकीं</string>
+    <string name="grid_widget_add">जोड़ें</string>
 </resources>

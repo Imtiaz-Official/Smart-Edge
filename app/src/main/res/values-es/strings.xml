@@ -422,4 +422,14 @@
     <string name="grid_no_widget_space">No hay espacio para este widget</string>
     <string name="grid_widgets">Widgets</string>
     <string name="grid_too_narrow">Elige más columnas o reduce primero el tamaño del widget.</string>
+    <string name="icon_pack_default_desc">Iconos de aplicaciones predeterminados</string>
+    <string name="drag_zone_panel_title">Volver al panel</string>
+    <string name="picker_chip_widgets">Widgets (%1$d)</string>
+    <string name="grid_menu_resize">Cambiar tamaño</string>
+    <string name="grid_menu_widget_settings">Ajustes del widget</string>
+    <string name="grid_menu_remove">Quitar</string>
+    <string name="grid_menu_remove_from_panel">Quitar del panel</string>
+    <string name="grid_menu_app_info">Información de la aplicación</string>
+    <string name="grid_widget_settings_failed">No se pudieron abrir los ajustes del widget</string>
+    <string name="grid_widget_add">Añadir</string>
 </resources>

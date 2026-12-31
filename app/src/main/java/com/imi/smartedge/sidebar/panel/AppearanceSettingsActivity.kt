@@ -28,8 +28,10 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.ColorUtils
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.color.MaterialColors
+import com.google.android.material.snackbar.Snackbar
 import com.imi.smartedge.sidebar.panel.databinding.ActivitySettingsAppearanceBinding
 
 /**
@@ -438,21 +440,23 @@ class AppearanceSettingsActivity : AppCompatActivity() {
         // Card 3: Panel Layout
         binding.featureColumns.setOnClickListener {
             val store = PanelGridStore(this)
-            showGridSettings(R.string.panel_grid_title, store.grid.columns, 1..GRID_MAX_COLUMNS) { columns ->
+            showGridSettings(R.string.panel_grid_title, store.grid.columns, 1..GRID_MAX_COLUMNS) { columns, hostView ->
                 if (!store.resize(columns)) {
-                    android.widget.Toast.makeText(this, R.string.grid_too_narrow, android.widget.Toast.LENGTH_LONG).show()
-                    return@showGridSettings
+                    hostView.showModernToast(getString(R.string.grid_too_narrow), Snackbar.LENGTH_LONG)
+                    return@showGridSettings false
                 }
                 binding.featureColumns.trailingText = getString(R.string.panel_grid_columns) + ": $columns"
                 applyAndRefreshPreview()
+                true
             }
         }
 
         binding.featurePickerColumns.setOnClickListener {
-            showGridSettings(R.string.picker_grid_title, panelPrefs.pickerColumns, 2..3) { columns ->
+            showGridSettings(R.string.picker_grid_title, panelPrefs.pickerColumns, 2..3) { columns, _ ->
                 panelPrefs.pickerColumns = columns
                 binding.featurePickerColumns.trailingText = getString(R.string.panel_grid_columns) + ": $columns"
                 applyAndRefreshPreview()
+                true
             }
         }
 
@@ -758,17 +762,61 @@ class AppearanceSettingsActivity : AppCompatActivity() {
         }
     }
 
-    private fun showGridSettings(title: Int, initial: Int, range: IntRange, onApply: (Int) -> Unit) {
+    private fun showGridSettings(
+        title: Int,
+        initial: Int,
+        range: IntRange,
+        onApply: (columns: Int, toastHost: View) -> Boolean
+    ) {
         var columns = initial
-        val body = android.widget.LinearLayout(this).apply {
-            orientation = android.widget.LinearLayout.VERTICAL
-            setPadding(dpToPx(24), dpToPx(12), dpToPx(24), 0)
+        val scaffold = createBottomSheetScaffold(
+            title = getString(title),
+            headerIconRes = R.drawable.ic_row_grid
+        )
+        val palette = resolveModalPalette()
+        val colorPrimary = resolveM3Color(com.google.android.material.R.attr.colorPrimary)
+        val colorOnPrimary = resolveM3Color(com.google.android.material.R.attr.colorOnPrimary)
+        val colorOnSurface = resolveM3Color(com.google.android.material.R.attr.colorOnSurface)
+
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dpToPx(6), dpToPx(4), dpToPx(6), dpToPx(2))
         }
+
+        val label = getString(R.string.panel_grid_columns)
+        val headerRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dpToPx(6) }
+        }
+        headerRow.addView(TextView(this).apply {
+            text = label
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(colorOnSurface)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        val valueBadge = TextView(this).apply {
+            text = columns.toString()
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            setTextColor(colorPrimary)
+            setPadding(dpToPx(10), dpToPx(3), dpToPx(10), dpToPx(3))
+            background = GradientDrawable().apply {
+                cornerRadius = dpToPx(10).toFloat()
+                setColor(palette.selectedBg)
+            }
+        }
+        headerRow.addView(valueBadge)
+        body.addView(headerRow)
+
         val preview = object : View(this) {
             private val outlinePath = android.graphics.Path()
-            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                color = com.google.android.material.color.MaterialColors.getColor(body,
-                    com.google.android.material.R.attr.colorPrimary)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = colorPrimary
             }
             override fun onDraw(canvas: android.graphics.Canvas) {
                 // Width preview: rows are unbounded (the panel scrolls), so show three of them.
@@ -787,14 +835,12 @@ class AppearanceSettingsActivity : AppCompatActivity() {
                 for (y in 0 until rows) for (x in 0 until columns) {
                     val l = left + x * size
                     val t = top + y * size
-                    canvas.drawRoundRect(l + 1, t + 1, l + size - 1, t + size - 1, 2f, 2f, paint)
+                    canvas.drawRoundRect(l + 1.5f, t + 1.5f, l + size - 1.5f, t + size - 1.5f, 3f, 3f, paint)
                 }
                 canvas.restore()
             }
         }
-        val label = getString(R.string.panel_grid_columns)
-        val caption = android.widget.TextView(this).apply { text = "$label · $columns" }
-        body.addView(caption)
+
         body.addView(com.google.android.material.slider.Slider(this).apply {
             valueTo = range.last.toFloat()
             valueFrom = range.first.toFloat()
@@ -803,16 +849,68 @@ class AppearanceSettingsActivity : AppCompatActivity() {
             contentDescription = label
             addOnChangeListener { _, value, _ ->
                 columns = value.toInt()
-                caption.text = "$label · $columns"
+                valueBadge.text = columns.toString()
                 preview.invalidate()
             }
         })
-        body.addView(preview, -1, dpToPx(96))
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle(title).setView(body)
-            .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(R.string.btn_apply) { _, _ -> onApply(columns) }
-            .show()
+
+        val previewWell = FrameLayout(this).apply {
+            setPadding(dpToPx(12), dpToPx(10), dpToPx(12), dpToPx(10))
+            background = GradientDrawable().apply {
+                cornerRadius = dpToPx(16).toFloat()
+                setColor(palette.wellBg)
+                setStroke(dpToPx(1).coerceAtLeast(1), palette.optionStroke)
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dpToPx(8)
+                bottomMargin = dpToPx(16)
+            }
+            addView(preview, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dpToPx(96)))
+        }
+        body.addView(previewWell)
+
+        val buttonsRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+        buttonsRow.addView(
+            createDialogSecondaryButton(getString(android.R.string.cancel), palette, colorOnSurface) {
+                scaffold.dialog.dismiss()
+            },
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { marginEnd = dpToPx(10) }
+        )
+        buttonsRow.addView(
+            MaterialButton(this).apply {
+                text = getString(R.string.btn_apply)
+                cornerRadius = dpToPx(22)
+                backgroundTintList = ColorStateList.valueOf(colorPrimary)
+                setTextColor(colorOnPrimary)
+                insetTop = 0
+                insetBottom = 0
+                minHeight = dpToPx(44)
+                minWidth = dpToPx(96)
+                setPadding(dpToPx(20), 0, dpToPx(20), 0)
+                setOnClickListener {
+                    if (onApply(columns, scaffold.root)) {
+                        scaffold.dialog.dismiss()
+                    }
+                }
+            }
+        )
+        body.addView(buttonsRow)
+
+        scaffold.bodyHost.addView(body)
+        scaffold.dialog.show()
     }
 
     private fun applyAndRefreshPreview() {

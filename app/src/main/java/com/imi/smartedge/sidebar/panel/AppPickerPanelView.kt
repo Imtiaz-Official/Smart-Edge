@@ -1383,7 +1383,7 @@ class AppPickerPanelView @JvmOverloads constructor(
             val newState = !panelPrefs.isInPanel(app.identifier)
             val existing = gridStore.items()
             if (newState && gridStore.grid.free(Cell(0, 0), gridStore.grid.place(existing).values) == null) {
-                android.widget.Toast.makeText(context, R.string.grid_no_space, android.widget.Toast.LENGTH_SHORT).show()
+                showModernToast(context.getString(R.string.grid_no_space))
                 return
             }
             app.isInPanel = newState

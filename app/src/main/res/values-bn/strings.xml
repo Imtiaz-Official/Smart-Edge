@@ -430,4 +430,14 @@
     <string name="grid_no_widget_space">এই উইজেটের জন্য জায়গা নেই</string>
     <string name="grid_widgets">উইজেট</string>
     <string name="grid_too_narrow">আরও কলাম বেছে নিন অথবা আগে উইজেটটি ছোট করুন।</string>
+    <string name="icon_pack_default_desc">ডিফল্ট অ্যাপ আইকন</string>
+    <string name="drag_zone_panel_title">প্যানেলে ফিরুন</string>
+    <string name="picker_chip_widgets">উইজেট (%1$d)</string>
+    <string name="grid_menu_resize">আকার বদলান</string>
+    <string name="grid_menu_widget_settings">উইজেট সেটিংস</string>
+    <string name="grid_menu_remove">সরান</string>
+    <string name="grid_menu_remove_from_panel">প্যানেল থেকে সরান</string>
+    <string name="grid_menu_app_info">অ্যাপ তথ্য</string>
+    <string name="grid_widget_settings_failed">উইজেট সেটিংস খোলা যায়নি</string>
+    <string name="grid_widget_add">যোগ করুন</string>
 </resources>

@@ -540,4 +540,14 @@
     <string name="grid_no_widget_space">Tidak ada ruang untuk widget ini</string>
     <string name="grid_widgets">Widget</string>
     <string name="grid_too_narrow">Pilih lebih banyak kolom atau kecilkan widget terlebih dahulu.</string>
+    <string name="icon_pack_default_desc">Ikon aplikasi bawaan</string>
+    <string name="drag_zone_panel_title">Kembali ke panel</string>
+    <string name="picker_chip_widgets">Widget (%1$d)</string>
+    <string name="grid_menu_resize">Ubah ukuran</string>
+    <string name="grid_menu_widget_settings">Setelan widget</string>
+    <string name="grid_menu_remove">Hapus</string>
+    <string name="grid_menu_remove_from_panel">Hapus dari panel</string>
+    <string name="grid_menu_app_info">Info aplikasi</string>
+    <string name="grid_widget_settings_failed">Tidak dapat membuka setelan widget</string>
+    <string name="grid_widget_add">Tambah</string>
 </resources>

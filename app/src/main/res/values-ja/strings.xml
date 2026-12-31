@@ -523,4 +523,21 @@
     <string name="drag_zone_freeform_sub">フローティングウィンドウで開く</string>
     <string name="drag_zone_bottom_title">下部に分割</string>
     <string name="drag_zone_bottom_sub">画面下半分に固定</string>
+    <string name="icon_pack_default_desc">デフォルトのアプリアイコン</string>
+    <string name="picker_grid_title">全アプリグリッド</string>
+    <string name="panel_grid_title">パネルグリッド</string>
+    <string name="panel_grid_columns">列数</string>
+    <string name="grid_no_space">空きセルがありません</string>
+    <string name="grid_no_widget_space">このウィジェットの空きスペースがありません</string>
+    <string name="grid_widgets">ウィジェット</string>
+    <string name="grid_too_narrow">列数を増やすか、先にウィジェットを小さくしてください。</string>
+    <string name="drag_zone_panel_title">パネルに戻る</string>
+    <string name="picker_chip_widgets">ウィジェット (%1$d)</string>
+    <string name="grid_menu_resize">サイズ変更</string>
+    <string name="grid_menu_widget_settings">ウィジェット設定</string>
+    <string name="grid_menu_remove">削除</string>
+    <string name="grid_menu_remove_from_panel">パネルから削除</string>
+    <string name="grid_menu_app_info">アプリ情報</string>
+    <string name="grid_widget_settings_failed">ウィジェット設定を開けませんでした</string>
+    <string name="grid_widget_add">追加</string>
 </resources>

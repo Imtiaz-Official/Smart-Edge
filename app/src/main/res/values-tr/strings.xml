@@ -523,4 +523,21 @@
     <string name="drag_zone_freeform_sub">Yüzen pencere olarak aç</string>
     <string name="drag_zone_bottom_title">Alt bölme</string>
     <string name="drag_zone_bottom_sub">Alt yarıya sabitle</string>
+    <string name="icon_pack_default_desc">Varsayılan uygulama simgeleri</string>
+    <string name="picker_grid_title">Tüm uygulamalar ızgarası</string>
+    <string name="panel_grid_title">Panel ızgarası</string>
+    <string name="panel_grid_columns">Sütun</string>
+    <string name="grid_no_space">Boş hücre yok</string>
+    <string name="grid_no_widget_space">Bu widget için yer yok</string>
+    <string name="grid_widgets">Widget\'lar</string>
+    <string name="grid_too_narrow">Daha fazla sütun seçin veya önce widget\'ı küçültün.</string>
+    <string name="drag_zone_panel_title">Panele dön</string>
+    <string name="picker_chip_widgets">Widget\'lar (%1$d)</string>
+    <string name="grid_menu_resize">Yeniden boyutlandır</string>
+    <string name="grid_menu_widget_settings">Widget ayarları</string>
+    <string name="grid_menu_remove">Kaldır</string>
+    <string name="grid_menu_remove_from_panel">Panelden kaldır</string>
+    <string name="grid_menu_app_info">Uygulama bilgisi</string>
+    <string name="grid_widget_settings_failed">Widget ayarları açılamadı</string>
+    <string name="grid_widget_add">Ekle</string>
 </resources>
