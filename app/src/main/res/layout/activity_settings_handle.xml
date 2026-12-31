@@ -27,6 +27,7 @@
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
         <LinearLayout
+            android:id="@+id/handleContent"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
@@ -185,6 +186,16 @@
 
                     <View style="@style/App_SettingsDivider" />
 
+                    <com.imi.smartedge.sidebar.panel.SettingsSwitchRow
+                        android:id="@+id/feature_pill_gradient"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:rowIcon="@drawable/ic_row_palette"
+                        app:rowSummary="@string/pill_gradient_desc"
+                        app:rowTitle="@string/pill_gradient_title" />
+
+                    <View style="@style/App_SettingsDivider" />
+
                     <LinearLayout
                         android:id="@+id/feature_pill_color"
                         android:layout_width="match_parent"
@@ -203,7 +214,7 @@
                             android:layout_height="24dp"
                             android:layout_marginEnd="16dp"
                             android:scaleType="fitCenter"
-                            android:src="@drawable/ic_row_palette"
+                            android:src="@drawable/ic_row_fill_bucket"
                             app:tint="?attr/colorOnSurfaceVariant" />
 
                         <LinearLayout
@@ -255,6 +266,91 @@
                             app:cardElevation="0dp"
                             app:strokeColor="?attr/colorOutlineVariant"
                             app:strokeWidth="1dp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/layout_pill_gradient_stops"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="16dp"
+                        android:paddingTop="12dp"
+                        android:paddingBottom="14dp"
+                        android:visibility="gone">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:layout_width="24dp"
+                                android:layout_height="24dp"
+                                android:layout_marginEnd="16dp"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_row_eyedropper"
+                                app:tint="?attr/colorOnSurfaceVariant" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginEnd="8dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:text="@string/pill_gradient_colors"
+                                    android:textColor="?attr/colorOnSurface"
+                                    android:textSize="15.5sp" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:paddingTop="2dp"
+                                    android:text="@string/pill_gradient_hint"
+                                    android:textColor="?attr/colorOnSurfaceVariant"
+                                    android:textSize="12.5sp" />
+                            </LinearLayout>
+
+                            <ImageView
+                                android:id="@+id/btnResetPillGradient"
+                                android:layout_width="32dp"
+                                android:layout_height="32dp"
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:clickable="true"
+                                android:contentDescription="@string/btn_reset"
+                                android:focusable="true"
+                                android:padding="6dp"
+                                android:src="@drawable/ic_restore"
+                                app:tint="?attr/colorPrimary" />
+                        </LinearLayout>
+
+                        <View
+                            android:id="@+id/viewPillGradientBar"
+                            android:layout_width="match_parent"
+                            android:layout_height="12dp"
+                            android:layout_marginStart="40dp"
+                            android:layout_marginTop="10dp" />
+
+                        <HorizontalScrollView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="40dp"
+                            android:layout_marginTop="10dp"
+                            android:clipToPadding="false"
+                            android:scrollbars="none">
+
+                            <LinearLayout
+                                android:id="@+id/rowPillGradientStops"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal" />
+                        </HorizontalScrollView>
                     </LinearLayout>
 
                     <View style="@style/App_SettingsDivider" />

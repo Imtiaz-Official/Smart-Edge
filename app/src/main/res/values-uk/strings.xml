@@ -510,4 +510,9 @@
     <string name="drag_zone_bottom_title">Знизу</string>
     <string name="drag_zone_bottom_sub">Закріпити в нижній половині</string>
     <string name="icon_pack_default_desc">Стандартні іконки програм</string>
+    <string name="pill_gradient_title">Кольоровий градієнт</string>
+    <string name="pill_gradient_desc">Плавне поєднання двох або більше кольорів уздовж смужки</string>
+    <string name="pill_gradient_colors">Кольори градієнта</string>
+    <string name="pill_gradient_hint">Торкніться кольору для зміни або + для додавання (2–5 кольорів)</string>
+    <string name="pill_gradient_add_stop">Додати колір</string>
 </resources>

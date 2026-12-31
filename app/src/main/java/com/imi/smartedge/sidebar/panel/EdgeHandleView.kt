@@ -420,10 +420,22 @@ class EdgeHandleView @JvmOverloads constructor(
         if (showPill && panelPrefs.pillStyle == PanelPreferences.PILL_STYLE_ARC) {
             val strokePx = (panelPrefs.pillWidth * density * 0.8f).coerceIn(2f * density, 8f * density)
             arcPaint.strokeWidth = strokePx
-            try {
-                arcPaint.color = Color.parseColor(panelPrefs.pillColor)
-            } catch (e: Exception) {
-                arcPaint.color = Color.WHITE
+            if (panelPrefs.pillGradientEnabled) {
+                val colors = panelPrefs.getPillGradientColorInts()
+                arcPaint.color = colors.first()
+                arcPaint.shader = if (arcRectF.bottom > arcRectF.top) {
+                    android.graphics.LinearGradient(
+                        0f, arcRectF.top, 0f, arcRectF.bottom,
+                        colors, null, android.graphics.Shader.TileMode.CLAMP
+                    )
+                } else null
+            } else {
+                arcPaint.shader = null
+                try {
+                    arcPaint.color = Color.parseColor(panelPrefs.pillColor)
+                } catch (e: Exception) {
+                    arcPaint.color = Color.WHITE
+                }
             }
             canvas.drawArc(arcRectF, arcStartAngle, arcSweepAngle, false, arcPaint)
         }
@@ -462,7 +474,7 @@ class EdgeHandleView @JvmOverloads constructor(
         val hidePillInCurrentApp = panelPrefs.autoHideInFullscreen && panelPrefs.isWhitelistedFromAutoHide(currentPkg)
         
         // Build a unique key for the current visual state to prevent redundant updates
-        val stateKey = "${isRightSide}_${showPill}_${hidePillInCurrentApp}_${panelPrefs.pillColor}_${panelPrefs.pillStyle}_${panelPrefs.handleWidth}_${panelPrefs.pillWidth}_${panelPrefs.panelOpacity}_${isImmersiveMode}"
+        val stateKey = "${isRightSide}_${showPill}_${hidePillInCurrentApp}_${panelPrefs.pillColor}_${panelPrefs.pillGradientEnabled}_${panelPrefs.pillGradientColors}_${panelPrefs.pillStyle}_${panelPrefs.handleWidth}_${panelPrefs.pillWidth}_${panelPrefs.panelOpacity}_${isImmersiveMode}"
         if (stateKey == lastPillState) return
         lastPillState = stateKey
 
@@ -472,21 +484,26 @@ class EdgeHandleView @JvmOverloads constructor(
                 updateArcBounds()
             } else {
                 val cornerRadius = 12 * density
-                val shape = android.graphics.drawable.GradientDrawable().apply {
+                val shape = (if (panelPrefs.pillGradientEnabled) {
+                    android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                        panelPrefs.getPillGradientColorInts()
+                    )
+                } else {
+                    android.graphics.drawable.GradientDrawable().apply {
+                        try {
+                            setColor(Color.parseColor(panelPrefs.pillColor))
+                        } catch (e: Exception) {
+                            setColor(Color.WHITE)
+                        }
+                    }
+                }).apply {
                     shape = android.graphics.drawable.GradientDrawable.RECTANGLE
                     if (isRightSide) {
                         cornerRadii = floatArrayOf(cornerRadius, cornerRadius, 0f, 0f, 0f, 0f, cornerRadius, cornerRadius)
                     } else {
                         cornerRadii = floatArrayOf(0f, 0f, cornerRadius, cornerRadius, cornerRadius, cornerRadius, 0f, 0f)
                     }
-                    
-                    try {
-                        val color = Color.parseColor(panelPrefs.pillColor)
-                        setColor(color)
-                    } catch (e: Exception) {
-                        setColor(Color.WHITE)
-                    }
-                    
                     setStroke((1 * density).toInt(), Color.parseColor("#4DFFFFFF"))
                 }
 

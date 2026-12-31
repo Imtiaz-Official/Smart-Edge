@@ -540,4 +540,9 @@
     <string name="grid_menu_app_info">Infos sur l\'appli</string>
     <string name="grid_widget_settings_failed">Impossible d\'ouvrir les paramètres du widget</string>
     <string name="grid_widget_add">Ajouter</string>
+    <string name="pill_gradient_title">Dégradé de couleurs</string>
+    <string name="pill_gradient_desc">Mélangez deux couleurs ou plus le long de la poignée</string>
+    <string name="pill_gradient_colors">Couleurs du dégradé</string>
+    <string name="pill_gradient_hint">Appuyez sur une couleur pour la modifier ou + pour en ajouter (2–5)</string>
+    <string name="pill_gradient_add_stop">Ajouter une couleur</string>
 </resources>

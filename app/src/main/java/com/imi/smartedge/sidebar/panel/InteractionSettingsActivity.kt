@@ -46,11 +46,15 @@ class InteractionSettingsActivity : AppCompatActivity() {
     }
 
     private val shizukuDeadListener = rikka.shizuku.Shizuku.OnBinderDeadListener {
-        runOnUiThread { syncAutomationUIAndService() }
+        runOnUiThread {
+            if (!isDestroyed && !isFinishing) syncAutomationUIAndService()
+        }
     }
 
     private val shizukuReceivedListener = rikka.shizuku.Shizuku.OnBinderReceivedListener {
-        runOnUiThread { syncAutomationUIAndService() }
+        runOnUiThread {
+            if (!isDestroyed && !isFinishing) syncAutomationUIAndService()
+        }
     }
 
     override fun onStart() {
@@ -58,7 +62,7 @@ class InteractionSettingsActivity : AppCompatActivity() {
         try {
             rikka.shizuku.Shizuku.addBinderDeadListener(shizukuDeadListener)
             rikka.shizuku.Shizuku.addBinderReceivedListener(shizukuReceivedListener)
-        } catch (_: Exception) {}
+        } catch (_: Throwable) {}
     }
 
     override fun onStop() {
@@ -66,7 +70,7 @@ class InteractionSettingsActivity : AppCompatActivity() {
         try {
             rikka.shizuku.Shizuku.removeBinderDeadListener(shizukuDeadListener)
             rikka.shizuku.Shizuku.removeBinderReceivedListener(shizukuReceivedListener)
-        } catch (_: Exception) {}
+        } catch (_: Throwable) {}
     }
 
     override fun onResume() {
@@ -204,9 +208,9 @@ class InteractionSettingsActivity : AppCompatActivity() {
         val modeVal = panelPrefs.freeformWindowingModeInt
         binding.layoutCustomWindowingMode.trailingText = formatWindowingModeLabel(modeVal)
 
-        // 3. SHORTCUTS & AUTOMATION
+        // 3. SHORTCUTS & AUTOMATION (root detection completes asynchronously in updateSecureSettingsUI)
         binding.featureAutomationGestures.setCheckedSilently(
-            panelPrefs.useAutomationForGestures && AutomationManager.isAutomationPossible()
+            panelPrefs.useAutomationForGestures && AutomationManager.hasFastAutomation()
         )
 
         // 4. SYSTEM BEHAVIOR
@@ -698,7 +702,7 @@ class InteractionSettingsActivity : AppCompatActivity() {
 
     private fun pinShortcut() {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            val shortcutManager = getSystemService(android.content.pm.ShortcutManager::class.java)
+            val shortcutManager = getSystemService(android.content.pm.ShortcutManager::class.java) ?: return
             if (shortcutManager.isRequestPinShortcutSupported) {
                 val pinIntent = Intent(this, ToggleActivity::class.java).apply {
                     action = ToggleActivity.ACTION_TOGGLE

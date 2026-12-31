@@ -440,4 +440,9 @@
     <string name="grid_menu_app_info">ऐप जानकारी</string>
     <string name="grid_widget_settings_failed">विजेट सेटिंग्स नहीं खुल सकीं</string>
     <string name="grid_widget_add">जोड़ें</string>
+    <string name="pill_gradient_title">कलर ग्रेडिएंट</string>
+    <string name="pill_gradient_desc">हैंडल पर दो या अधिक रंगों को मिलाएं</string>
+    <string name="pill_gradient_colors">ग्रेडिएंट रंग</string>
+    <string name="pill_gradient_hint">बदलने के लिए रंग पर टैप करें, या जोड़ने के लिए + (2–5 रंग)</string>
+    <string name="pill_gradient_add_stop">रंग जोड़ें</string>
 </resources>

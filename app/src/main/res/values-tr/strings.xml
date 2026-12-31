@@ -176,7 +176,7 @@
     <string name="tap_gestures_summary">Dokun: %1$s, 2x: %2$s, 3x: %3$s, Basılı Tut: %4$s</string>
     <string name="apps_selected_none">0 uygulama seçildi</string>
 
-    <string name="freeform_mode_standard">Standart (%80)</string>
+    <string name="freeform_mode_standard">Standart (80%)</string>
     <string name="freeform_mode_portrait">Dikey (Dar)</string>
     <string name="freeform_mode_maximized">Tam Boyut</string>
     <string name="freeform_mode_custom">Özel (%1$d%% × %2$d%%)</string>
@@ -318,7 +318,7 @@
     <string name="interaction_freeform">Serbest Pencere Modu</string>
     <string name="interaction_freeform_desc">Uygulamaları yüzen pencerelerde başlat (Sistem desteği gerekir)</string>
     <string name="interaction_window_size">Pencere Boyutu</string>
-    <string name="freeform_size_standard">Standart (%80)</string>
+    <string name="freeform_size_standard">Standart (80%)</string>
     <string name="freeform_size_portrait">Dikey (Dar)</string>
     <string name="freeform_size_maximized">Tam Boyut</string>
     <string name="interaction_section_shortcuts">Kısayollar ve Otomasyon</string>
@@ -540,4 +540,9 @@
     <string name="grid_menu_app_info">Uygulama bilgisi</string>
     <string name="grid_widget_settings_failed">Widget ayarları açılamadı</string>
     <string name="grid_widget_add">Ekle</string>
+    <string name="pill_gradient_title">Renk Gradyanı</string>
+    <string name="pill_gradient_desc">Tutamak boyunca iki veya daha fazla rengi karıştırın</string>
+    <string name="pill_gradient_colors">Gradyan Renkleri</string>
+    <string name="pill_gradient_hint">Düzenlemek için renge dokunun veya eklemek için + (2–5 renk)</string>
+    <string name="pill_gradient_add_stop">Renk Ekle</string>
 </resources>

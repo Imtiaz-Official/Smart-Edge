@@ -549,4 +549,9 @@
     <string name="grid_menu_app_info">App info</string>
     <string name="grid_widget_settings_failed">Couldn\'t open the widget settings</string>
     <string name="grid_widget_add">Add</string>
+    <string name="pill_gradient_title">Color Gradient</string>
+    <string name="pill_gradient_desc">Blend two or more colors along the handle</string>
+    <string name="pill_gradient_colors">Gradient Colors</string>
+    <string name="pill_gradient_hint">Tap a color stop to edit, or + to add (2–5 colors)</string>
+    <string name="pill_gradient_add_stop">Add Color</string>
 </resources>

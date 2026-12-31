@@ -432,4 +432,9 @@
     <string name="grid_menu_app_info">Información de la aplicación</string>
     <string name="grid_widget_settings_failed">No se pudieron abrir los ajustes del widget</string>
     <string name="grid_widget_add">Añadir</string>
+    <string name="pill_gradient_title">Degradado de color</string>
+    <string name="pill_gradient_desc">Mezcla dos o más colores a lo largo de la barra</string>
+    <string name="pill_gradient_colors">Colores del degradado</string>
+    <string name="pill_gradient_hint">Toca un color para editarlo o + para añadir (2–5 colores)</string>
+    <string name="pill_gradient_add_stop">Añadir color</string>
 </resources>

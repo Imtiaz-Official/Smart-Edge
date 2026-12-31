@@ -440,4 +440,9 @@
     <string name="grid_menu_app_info">অ্যাপ তথ্য</string>
     <string name="grid_widget_settings_failed">উইজেট সেটিংস খোলা যায়নি</string>
     <string name="grid_widget_add">যোগ করুন</string>
+    <string name="pill_gradient_title">রঙের গ্রেডিয়েন্ট</string>
+    <string name="pill_gradient_desc">হ্যান্ডেল জুড়ে দুই বা ততোধিক রঙ মিশ্রিত করুন</string>
+    <string name="pill_gradient_colors">গ্রেডিয়েন্ট রঙ</string>
+    <string name="pill_gradient_hint">সম্পাদনা করতে রঙে ট্যাপ করুন, বা যোগ করতে + (২–৫টি রঙ)</string>
+    <string name="pill_gradient_add_stop">রঙ যোগ করুন</string>
 </resources>

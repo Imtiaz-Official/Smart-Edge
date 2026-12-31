@@ -540,4 +540,9 @@
     <string name="grid_menu_app_info">О приложении</string>
     <string name="grid_widget_settings_failed">Не удалось открыть настройки виджета</string>
     <string name="grid_widget_add">Добавить</string>
+    <string name="pill_gradient_title">Цветовой градиент</string>
+    <string name="pill_gradient_desc">Плавный переход из двух и более цветов вдоль полоски</string>
+    <string name="pill_gradient_colors">Цвета градиента</string>
+    <string name="pill_gradient_hint">Нажмите на цвет для изменения или + для добавления (2–5 цветов)</string>
+    <string name="pill_gradient_add_stop">Добавить цвет</string>
 </resources>

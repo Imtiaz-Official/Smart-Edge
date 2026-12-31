@@ -540,4 +540,9 @@
     <string name="grid_menu_app_info">App-Info</string>
     <string name="grid_widget_settings_failed">Widget-Einstellungen konnten nicht geöffnet werden</string>
     <string name="grid_widget_add">Hinzufügen</string>
+    <string name="pill_gradient_title">Farbverlauf</string>
+    <string name="pill_gradient_desc">Zwei oder mehr Farben entlang des Griffs mischen</string>
+    <string name="pill_gradient_colors">Verlaufsfarben</string>
+    <string name="pill_gradient_hint">Zum Bearbeiten antippen oder + zum Hinzufügen (2–5 Farben)</string>
+    <string name="pill_gradient_add_stop">Farbe hinzufügen</string>
 </resources>

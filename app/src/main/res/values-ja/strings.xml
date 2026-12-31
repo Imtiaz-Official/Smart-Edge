@@ -540,4 +540,9 @@
     <string name="grid_menu_app_info">アプリ情報</string>
     <string name="grid_widget_settings_failed">ウィジェット設定を開けませんでした</string>
     <string name="grid_widget_add">追加</string>
+    <string name="pill_gradient_title">カラーグラデーション</string>
+    <string name="pill_gradient_desc">ハンドルに沿って2色以上をブレンドします</string>
+    <string name="pill_gradient_colors">グラデーション色</string>
+    <string name="pill_gradient_hint">色をタップして編集、+ で追加できます（2〜5色）</string>
+    <string name="pill_gradient_add_stop">色を追加</string>
 </resources>

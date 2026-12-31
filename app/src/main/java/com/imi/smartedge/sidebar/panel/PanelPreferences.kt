@@ -48,6 +48,8 @@ class PanelPreferences(context: Context) {
 
         private const val KEY_PILL_WIDTH = "pill_width"
         private const val KEY_PILL_COLOR = "pill_color"
+        private const val KEY_PILL_GRADIENT_ENABLED = "pill_gradient_enabled"
+        private const val KEY_PILL_GRADIENT_COLORS = "pill_gradient_colors"
         private const val KEY_PILL_STYLE = "pill_style"
         private const val KEY_TAP_TO_OPEN = "tap_to_open"
         private const val KEY_DOUBLE_TAP_TO_OPEN = "double_tap_to_open"
@@ -201,6 +203,8 @@ class PanelPreferences(context: Context) {
         const val DEFAULT_PANEL_BG = "#E61A1C1E"
         const val DEFAULT_USE_CUSTOM_PANEL_BG = false
         const val DEFAULT_PILL_COLOR = "#FFFFFF"
+        const val DEFAULT_PILL_GRADIENT_ENABLED = false
+        const val DEFAULT_PILL_GRADIENT_COLORS = "#FFFF6D00,#FF1E3A8A"
         const val DEFAULT_HIDE_BG = false
         val DEFAULT_ICON_SHAPE = SHAPE_SQUIRCLE
         const val DEFAULT_GESTURES = true
@@ -265,6 +269,7 @@ class PanelPreferences(context: Context) {
             KEY_UI_THEME to uiTheme,
             KEY_ICON_SHAPE to iconShape,
             KEY_PILL_COLOR to pillColor,
+            KEY_PILL_GRADIENT_COLORS to pillGradientColors,
             KEY_ICON_PACK to selectedIconPack,
             KEY_ICON_PACK_LABEL to iconPackLabel,
             KEY_HOME_BUTTON_STYLE to homeButtonStyle,
@@ -335,7 +340,8 @@ class PanelPreferences(context: Context) {
             KEY_SHOW_APP_NAMES_DRAWER to showAppNamesDrawerRaw,
             KEY_DRAG_TO_SPLIT to dragToSplit,
             KEY_REMEMBER_SCROLL to rememberScroll,
-            KEY_AUTO_SHOW_KEYBOARD to autoShowKeyboard
+            KEY_AUTO_SHOW_KEYBOARD to autoShowKeyboard,
+            KEY_PILL_GRADIENT_ENABLED to pillGradientEnabled
         )
         bools.forEach { (k, v) -> obj.put(k, v) }
 
@@ -360,6 +366,7 @@ class PanelPreferences(context: Context) {
                 if (obj.has(KEY_UI_THEME)) putString(KEY_UI_THEME, obj.getString(KEY_UI_THEME))
                 if (obj.has(KEY_ICON_SHAPE)) putString(KEY_ICON_SHAPE, obj.getString(KEY_ICON_SHAPE))
                 if (obj.has(KEY_PILL_COLOR)) putString(KEY_PILL_COLOR, obj.getString(KEY_PILL_COLOR))
+                if (obj.has(KEY_PILL_GRADIENT_COLORS)) putString(KEY_PILL_GRADIENT_COLORS, obj.getString(KEY_PILL_GRADIENT_COLORS))
                 if (obj.has(KEY_ICON_PACK)) putString(KEY_ICON_PACK, obj.getString(KEY_ICON_PACK))
                 if (obj.has(KEY_ICON_PACK_LABEL)) putString(KEY_ICON_PACK_LABEL, obj.getString(KEY_ICON_PACK_LABEL))
                 if (obj.has(KEY_HOME_BUTTON_STYLE)) putString(KEY_HOME_BUTTON_STYLE, obj.getString(KEY_HOME_BUTTON_STYLE))
@@ -424,6 +431,7 @@ class PanelPreferences(context: Context) {
                 if (obj.has(KEY_DYNAMIC_COLOR)) putBoolean(KEY_DYNAMIC_COLOR, obj.getBoolean(KEY_DYNAMIC_COLOR))
                 if (obj.has(KEY_REMEMBER_SCROLL)) putBoolean(KEY_REMEMBER_SCROLL, obj.getBoolean(KEY_REMEMBER_SCROLL))
                 if (obj.has(KEY_AUTO_SHOW_KEYBOARD)) putBoolean(KEY_AUTO_SHOW_KEYBOARD, obj.getBoolean(KEY_AUTO_SHOW_KEYBOARD))
+                if (obj.has(KEY_PILL_GRADIENT_ENABLED)) putBoolean(KEY_PILL_GRADIENT_ENABLED, obj.getBoolean(KEY_PILL_GRADIENT_ENABLED))
             }
             true
         } catch (e: Exception) {
@@ -498,6 +506,38 @@ class PanelPreferences(context: Context) {
     var pillColor: String
         get() = prefs.getString(KEY_PILL_COLOR, DEFAULT_PILL_COLOR) ?: DEFAULT_PILL_COLOR
         set(value) = prefs.edit { putString(KEY_PILL_COLOR, value) }
+
+    var pillGradientEnabled: Boolean
+        get() = prefs.getBoolean(KEY_PILL_GRADIENT_ENABLED, DEFAULT_PILL_GRADIENT_ENABLED)
+        set(value) = prefs.edit { putBoolean(KEY_PILL_GRADIENT_ENABLED, value) }
+
+    var pillGradientColors: String
+        get() = prefs.getString(KEY_PILL_GRADIENT_COLORS, DEFAULT_PILL_GRADIENT_COLORS) ?: DEFAULT_PILL_GRADIENT_COLORS
+        set(value) = prefs.edit { putString(KEY_PILL_GRADIENT_COLORS, value) }
+
+    /**
+     * Parses saved pill gradient stops (`#AARRGGBB,#AARRGGBB,...`), always returning at least 2 valid color ints.
+     */
+    fun getPillGradientColorInts(): IntArray {
+        val parsed = pillGradientColors.split(',')
+            .mapNotNull { token ->
+                val trimmed = token.trim()
+                if (trimmed.isEmpty()) null else runCatching { android.graphics.Color.parseColor(trimmed) }.getOrNull()
+            }
+        return if (parsed.size >= 2) {
+            parsed.toIntArray()
+        } else {
+            intArrayOf(android.graphics.Color.parseColor("#FFFF6D00"), android.graphics.Color.parseColor("#FF1E3A8A"))
+        }
+    }
+
+    fun setPillGradientColorInts(colors: List<Int>) {
+        val sanitized = if (colors.size >= 2) colors else listOf(
+            android.graphics.Color.parseColor("#FFFF6D00"),
+            android.graphics.Color.parseColor("#FF1E3A8A")
+        )
+        pillGradientColors = sanitized.joinToString(",") { String.format("#%08X", it) }
+    }
 
     var pillStyle: String
         get() = prefs.getString(KEY_PILL_STYLE, PILL_STYLE_ROUNDED) ?: PILL_STYLE_ROUNDED

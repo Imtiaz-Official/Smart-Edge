@@ -74,8 +74,10 @@ class DefaultMarkerSlider @JvmOverloads constructor(
         val thumbX = trackStart + (if (isRtl) 1f - norm else norm) * trackW
         val exclusionHalf = (thumbWidth / 2f) + thumbTrackGapSize + dotRadius + density
 
-        val activeColor = tickActiveTintList.getColorForState(drawableState, tickActiveTintList.defaultColor)
-        val inactiveColor = tickInactiveTintList.getColorForState(drawableState, tickInactiveTintList.defaultColor)
+        val activeTint = tickActiveTintList
+        val inactiveTint = tickInactiveTintList
+        val activeColor = activeTint?.getColorForState(drawableState, activeTint.defaultColor) ?: 0x66FFFFFF
+        val inactiveColor = inactiveTint?.getColorForState(drawableState, inactiveTint.defaultColor) ?: 0x44888888
 
         for (i in 0..sections) {
             val t = i.toFloat() / sections.toFloat()

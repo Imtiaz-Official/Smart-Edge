@@ -540,4 +540,9 @@
     <string name="grid_menu_app_info">Informações do app</string>
     <string name="grid_widget_settings_failed">Não foi possível abrir as configurações do widget</string>
     <string name="grid_widget_add">Adicionar</string>
+    <string name="pill_gradient_title">Gradiente de cores</string>
+    <string name="pill_gradient_desc">Misture duas ou mais cores ao longo da alça</string>
+    <string name="pill_gradient_colors">Cores do gradiente</string>
+    <string name="pill_gradient_hint">Toque em uma cor para editar ou em + para adicionar (2–5 cores)</string>
+    <string name="pill_gradient_add_stop">Adicionar cor</string>
 </resources>

@@ -540,4 +540,9 @@
     <string name="grid_menu_app_info">Thông tin ứng dụng</string>
     <string name="grid_widget_settings_failed">Không thể mở cài đặt tiện ích</string>
     <string name="grid_widget_add">Thêm</string>
+    <string name="pill_gradient_title">Dải màu chuyển sắc</string>
+    <string name="pill_gradient_desc">Pha trộn hai hay nhiều màu dọc theo thanh nắm</string>
+    <string name="pill_gradient_colors">Các màu chuyển sắc</string>
+    <string name="pill_gradient_hint">Chạm vào điểm màu để sửa hoặc + để thêm (2–5 màu)</string>
+    <string name="pill_gradient_add_stop">Thêm màu</string>
 </resources>

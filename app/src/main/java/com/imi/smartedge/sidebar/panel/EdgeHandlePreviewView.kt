@@ -5,9 +5,11 @@ import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.DashPathEffect
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.Shader
 import android.util.AttributeSet
 import android.view.View
 import com.google.android.material.color.MaterialColors
@@ -230,7 +232,10 @@ class EdgeHandlePreviewView @JvmOverloads constructor(
 
         // Pill dimensions & colors
         val pillThicknessPx = (1.5f + panelPrefs.pillWidth.coerceIn(1, 10) * 0.8f) * density
-        val parsedColor = parseColorSafe(panelPrefs.pillColor, Color.WHITE)
+        val useGradient = panelPrefs.pillGradientEnabled
+        val gradientColorsRaw = if (useGradient) panelPrefs.getPillGradientColorInts() else null
+        val parsedColor = if (gradientColorsRaw != null) gradientColorsRaw.first()
+                          else parseColorSafe(panelPrefs.pillColor, Color.WHITE)
         val opacityFraction = panelPrefs.panelOpacity.coerceIn(0, 100) / 100f
         val effectiveAlpha = (Color.alpha(parsedColor) * opacityFraction).toInt().coerceIn(0, 255)
         val effectivePillColor = Color.argb(
@@ -239,11 +244,31 @@ class EdgeHandlePreviewView @JvmOverloads constructor(
             Color.green(parsedColor),
             Color.blue(parsedColor)
         )
+        val gradientColors = gradientColorsRaw?.map { c ->
+            Color.argb(
+                (Color.alpha(c) * opacityFraction).toInt().coerceIn(0, 255),
+                Color.red(c),
+                Color.green(c),
+                Color.blue(c)
+            )
+        }?.toIntArray()
+        val verticalShader = if (gradientColors != null && handleBottom > handleTop) {
+            LinearGradient(0f, handleTop, 0f, handleBottom, gradientColors, null, Shader.TileMode.CLAMP)
+        } else {
+            null
+        }
+        val glowTintColor = if (gradientColorsRaw != null && gradientColorsRaw.size >= 2) {
+            androidx.core.graphics.ColorUtils.blendARGB(gradientColorsRaw.first(), gradientColorsRaw.last(), 0.5f)
+        } else {
+            parsedColor
+        }
 
         val style = panelPrefs.pillStyle.lowercase(Locale.US)
 
         if (!panelPrefs.showPill) {
             // Subtle dashed outline hint when pill visual is turned off
+            arcPaint.shader = null
+            pillPaint.shader = null
             hiddenOutlinePaint.color = withAlpha(
                 if (effectiveAlpha > 40) parsedColor else onSurfaceVariantColor,
                 0.55f
@@ -282,11 +307,12 @@ class EdgeHandlePreviewView @JvmOverloads constructor(
                 }
 
                 // Subtle soft halo behind the arc
-                glowStrokePaint.color = withAlpha(parsedColor, opacityFraction * 0.22f)
+                glowStrokePaint.color = withAlpha(glowTintColor, opacityFraction * 0.22f)
                 glowStrokePaint.strokeWidth = strokePx + 4f * density
                 canvas.drawArc(arcRect, startAngle, sweepAngle, false, glowStrokePaint)
 
                 arcPaint.color = effectivePillColor
+                arcPaint.shader = verticalShader
                 arcPaint.strokeWidth = strokePx
                 canvas.drawArc(arcRect, startAngle, sweepAngle, false, arcPaint)
             }
@@ -316,10 +342,11 @@ class EdgeHandlePreviewView @JvmOverloads constructor(
                         pillRect.right + if (isRightEdge) 0f else spread,
                         pillRect.bottom + spread * 0.5f
                     )
-                    glowPaint.color = withAlpha(parsedColor, opacityFraction * (0.09f * (4 - step)))
+                    glowPaint.color = withAlpha(glowTintColor, opacityFraction * (0.09f * (4 - step)))
                     canvas.drawRoundRect(glowRect, r + spread * 0.5f, r + spread * 0.5f, glowPaint)
                 }
                 pillPaint.color = effectivePillColor
+                pillPaint.shader = verticalShader
                 drawEdgeBar(canvas, pillRect, isRightEdge, r, pillPaint)
             }
 
@@ -342,6 +369,7 @@ class EdgeHandlePreviewView @JvmOverloads constructor(
                 }
                 val capsuleRadius = pillThicknessPx / 2f
                 pillPaint.color = effectivePillColor
+                pillPaint.shader = verticalShader
                 canvas.drawRoundRect(pillRect, capsuleRadius, capsuleRadius, pillPaint)
             }
 
@@ -364,6 +392,7 @@ class EdgeHandlePreviewView @JvmOverloads constructor(
                 }
                 val innerCorner = (pillThicknessPx * 0.9f).coerceIn(3f * density, 8f * density)
                 pillPaint.color = effectivePillColor
+                pillPaint.shader = verticalShader
                 drawEdgeBar(canvas, pillRect, isRightEdge, innerCorner, pillPaint)
 
                 if (effectiveAlpha > 0) {

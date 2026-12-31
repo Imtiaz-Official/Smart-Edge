@@ -540,4 +540,9 @@
     <string name="grid_menu_app_info">应用信息</string>
     <string name="grid_widget_settings_failed">无法打开微件设置</string>
     <string name="grid_widget_add">添加</string>
+    <string name="pill_gradient_title">渐变颜色</string>
+    <string name="pill_gradient_desc">沿边缘指示条平滑混合两种或更多颜色</string>
+    <string name="pill_gradient_colors">渐变色标</string>
+    <string name="pill_gradient_hint">点击色标编辑，或点击 + 添加颜色（2–5 种）</string>
+    <string name="pill_gradient_add_stop">添加颜色</string>
 </resources>

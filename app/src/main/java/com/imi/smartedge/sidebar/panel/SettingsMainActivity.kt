@@ -661,6 +661,14 @@ class SettingsMainActivity : AppCompatActivity() {
             "feature_pill_color"
         ))
         allSettings.add(SettingItem(
+            getString(R.string.pill_gradient_title),
+            getString(R.string.pill_gradient_desc),
+            catHandle,
+            "pill gradient multi color two orange blue blend handle color",
+            HandleSettingsActivity::class.java,
+            "feature_pill_gradient"
+        ))
+        allSettings.add(SettingItem(
             getString(R.string.pill_thickness),
             "Adjust visual thickness of handle",
             catHandle,

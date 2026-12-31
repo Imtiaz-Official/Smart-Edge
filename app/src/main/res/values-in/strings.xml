@@ -550,4 +550,9 @@
     <string name="grid_menu_app_info">Info aplikasi</string>
     <string name="grid_widget_settings_failed">Tidak dapat membuka setelan widget</string>
     <string name="grid_widget_add">Tambah</string>
+    <string name="pill_gradient_title">Gradien Warna</string>
+    <string name="pill_gradient_desc">Padukan dua atau lebih warna sepanjang pegangan</string>
+    <string name="pill_gradient_colors">Warna Gradien</string>
+    <string name="pill_gradient_hint">Ketuk warna untuk mengubah, atau + untuk menambah (2–5 warna)</string>
+    <string name="pill_gradient_add_stop">Tambah Warna</string>
 </resources>
