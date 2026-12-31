@@ -538,6 +538,7 @@ class FloatingPanelService : Service() {
         removeView(notchHandleView)
         notchHandleView = null
         removeView(rootLayout)
+        removeIndicator()
     }
 
     private fun enforceEngineOrStop(): Boolean {
@@ -1734,49 +1735,70 @@ class FloatingPanelService : Service() {
         }
     }
 
+    /**
+     * Shows the level in its own small overlay window. rootLayout is only attached to the
+     * WindowManager while the panel is open, so a child of it is invisible during edge slides.
+     */
     private fun showIndicator(text: String) {
-        val root = rootLayout
-        if (root != null) {
-            if (indicatorText == null) {
-                val density = resources.displayMetrics.density
-
-                indicatorText = android.widget.TextView(this).apply {
-                    setTextColor(android.graphics.Color.WHITE)
-                    textSize = 14f
-                    setPadding((16 * density).toInt(), (10 * density).toInt(), (16 * density).toInt(), (10 * density).toInt())
-                    gravity = android.view.Gravity.CENTER
-                    
-                    background = android.graphics.drawable.GradientDrawable().apply {
-                        setColor(android.graphics.Color.parseColor("#E6303030"))
-                        cornerRadius = 24f * density
-                    }
-
-                    layoutParams = android.widget.FrameLayout.LayoutParams(
-                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
-                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-                    ).apply {
-                        gravity = android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
-                        bottomMargin = (90 * density).toInt()
-                    }
-                    elevation = 8f * density
-                }
-                root.addView(indicatorText)
+        val density = resources.displayMetrics.density
+        val view = indicatorText ?: android.widget.TextView(this).apply {
+            setTextColor(android.graphics.Color.WHITE)
+            textSize = 14f
+            setPadding((16 * density).toInt(), (10 * density).toInt(), (16 * density).toInt(), (10 * density).toInt())
+            gravity = android.view.Gravity.CENTER
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(android.graphics.Color.parseColor("#E6303030"))
+                cornerRadius = 24f * density
             }
+        }.also { indicatorText = it }
 
-            indicatorText?.text = text
-            indicatorText?.visibility = View.VISIBLE
-            indicatorText?.alpha = 1f
-            indicatorText?.animate()?.cancel()
-            
-            indicatorFadeRunnable?.let { handler.removeCallbacks(it) }
-            indicatorFadeRunnable = Runnable {
-                indicatorText?.animate()
-                    ?.alpha(0f)
-                    ?.setDuration(300)
-                    ?.withEndAction { indicatorText?.visibility = View.GONE }
-                    ?.start()
+        view.animate().cancel()
+        view.text = text
+        view.alpha = 1f
+
+        if (view.parent == null) {
+            val params = WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                        WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                android.graphics.PixelFormat.TRANSLUCENT
+            ).apply {
+                gravity = android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
+                y = (90 * density).toInt()
+                // Android 12+ blocks touches passing through overlays more opaque than 0.8
+                alpha = 0.8f
             }
-            handler.postDelayed(indicatorFadeRunnable!!, 1500)
+            try {
+                windowManager.addView(view, params)
+            } catch (e: Exception) {
+                android.util.Log.e("FloatingPanelService", "Failed to show level indicator", e)
+                return
+            }
         }
+
+        indicatorFadeRunnable?.let { handler.removeCallbacks(it) }
+        indicatorFadeRunnable = Runnable {
+            view.animate()
+                .alpha(0f)
+                .setDuration(300)
+                .withEndAction { removeIndicator() }
+                .start()
+        }
+        handler.postDelayed(indicatorFadeRunnable!!, 1500)
+    }
+
+    private fun removeIndicator() {
+        indicatorFadeRunnable?.let { handler.removeCallbacks(it) }
+        indicatorFadeRunnable = null
+        indicatorText?.let { view ->
+            view.animate().cancel()
+            if (view.parent != null) {
+                try { windowManager.removeViewImmediate(view) } catch (e: Exception) {}
+            }
+        }
+        indicatorText = null
     }
 }
