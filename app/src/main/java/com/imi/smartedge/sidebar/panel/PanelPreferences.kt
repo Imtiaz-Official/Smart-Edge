@@ -236,7 +236,7 @@ class PanelPreferences(context: Context) {
         const val DEFAULT_APP_ACCENT_PRESET = ACCENT_VIOLET
         const val DEFAULT_APP_ACCENT_CUSTOM = "#FF6366F1"
         const val DEFAULT_SHOW_TOOLS = true
-        const val DEFAULT_SHOW_TOOLS_PANEL = true
+        const val DEFAULT_SHOW_TOOLS_PANEL = false
         const val DEFAULT_SLIDE_BRIGHTNESS = true
         const val DEFAULT_SLIDE_VOLUME = true
         const val DEFAULT_SLIDE_SENSITIVITY = 100
@@ -330,6 +330,8 @@ class PanelPreferences(context: Context) {
             KEY_SHOW_POWER_MENU to showPowerMenu,
             KEY_SHOW_VOLUME_KEYS to showVolumeKeys,
             KEY_SHOW_BRIGHTNESS_KEYS to showBrightnessKeys,
+            KEY_SHOW_SCREENSHOT_TOOL to showScreenshotTool,
+            KEY_SHOW_TOOLS_PANEL_BUTTON to showToolsPanelButton,
             KEY_SLIDE_BRIGHTNESS_ENABLED to slideBrightnessEnabled,
             KEY_SLIDE_VOLUME_ENABLED to slideVolumeEnabled,
             KEY_FREEFORM_ENABLED to freeformEnabled,
@@ -419,6 +421,8 @@ class PanelPreferences(context: Context) {
                 if (obj.has(KEY_SHOW_POWER_MENU)) putBoolean(KEY_SHOW_POWER_MENU, obj.getBoolean(KEY_SHOW_POWER_MENU))
                 if (obj.has(KEY_SHOW_VOLUME_KEYS)) putBoolean(KEY_SHOW_VOLUME_KEYS, obj.getBoolean(KEY_SHOW_VOLUME_KEYS))
                 if (obj.has(KEY_SHOW_BRIGHTNESS_KEYS)) putBoolean(KEY_SHOW_BRIGHTNESS_KEYS, obj.getBoolean(KEY_SHOW_BRIGHTNESS_KEYS))
+                if (obj.has(KEY_SHOW_SCREENSHOT_TOOL)) putBoolean(KEY_SHOW_SCREENSHOT_TOOL, obj.getBoolean(KEY_SHOW_SCREENSHOT_TOOL))
+                if (obj.has(KEY_SHOW_TOOLS_PANEL_BUTTON)) putBoolean(KEY_SHOW_TOOLS_PANEL_BUTTON, obj.getBoolean(KEY_SHOW_TOOLS_PANEL_BUTTON))
                 if (obj.has(KEY_SLIDE_BRIGHTNESS_ENABLED)) putBoolean(KEY_SLIDE_BRIGHTNESS_ENABLED, obj.getBoolean(KEY_SLIDE_BRIGHTNESS_ENABLED))
                 if (obj.has(KEY_SLIDE_VOLUME_ENABLED)) putBoolean(KEY_SLIDE_VOLUME_ENABLED, obj.getBoolean(KEY_SLIDE_VOLUME_ENABLED))
                 if (obj.has(KEY_FREEFORM_ENABLED)) putBoolean(KEY_FREEFORM_ENABLED, obj.getBoolean(KEY_FREEFORM_ENABLED))

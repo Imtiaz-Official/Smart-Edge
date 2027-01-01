@@ -232,4 +232,4 @@ internal data class WidgetBounds(
 
 /** A pinned-panel cell before scaling, in dp. */
 internal const val CELL_WIDTH_DP = 58
-internal const val CELL_HEIGHT_DP = 64
+internal const val CELL_HEIGHT_DP = 70

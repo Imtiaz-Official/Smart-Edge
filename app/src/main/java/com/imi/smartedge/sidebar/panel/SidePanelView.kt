@@ -86,6 +86,31 @@ class SidePanelView @JvmOverloads constructor(
     }
 
     private var gridScrollBeforePicker = 0
+    private var toolsExpanded = false
+
+    fun collapseTools() {
+        if (!toolsExpanded) return
+        toolsExpanded = false
+        applyTheme()
+        updateSideLayout()
+    }
+
+    private fun toggleToolsDrawer() {
+        toolsExpanded = !toolsExpanded
+        val sceneRoot = (binding.panelCard.parent as? android.view.ViewGroup) ?: binding.panelCard
+        android.transition.TransitionManager.beginDelayedTransition(
+            sceneRoot,
+            android.transition.TransitionSet().apply {
+                ordering = android.transition.TransitionSet.ORDERING_TOGETHER
+                addTransition(android.transition.ChangeBounds())
+                addTransition(android.transition.Fade())
+                duration = 220L
+                interpolator = androidx.interpolator.view.animation.FastOutSlowInInterpolator()
+            }
+        )
+        applyTheme()
+        updateSideLayout()
+    }
 
     /** The visible panel on screen, used to tell when a dragged icon leaves it. */
     fun panelBounds(): android.graphics.Rect {
@@ -232,6 +257,14 @@ class SidePanelView @JvmOverloads constructor(
             }
             SpringAnimator.scalePulse(it)
             onScreenshot?.invoke()
+        }
+
+        binding.btnToolsToggle.setOnClickListener {
+            if (panelPrefs.hapticEnabled) {
+                it.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+            }
+            SpringAnimator.scalePulse(it)
+            toggleToolsDrawer()
         }
 
         val handler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -439,15 +472,25 @@ class SidePanelView @JvmOverloads constructor(
         val showSysInfoEffective = panelPrefs.showSysInfo || isGameMode
         
         if (panelPrefs.showTools && navigationStack.isEmpty()) {
-            // Tools fill rows across the panel, so count rows rather than buttons.
-            var tools = 0
-            if (panelPrefs.showScreenshotTool) tools += 1
-            if (panelPrefs.showPowerMenu) tools += 1
-            if (panelPrefs.showVolumeKeys) tools += 2
-            if (panelPrefs.showBrightnessKeys) tools += 2
-            val perRow = ((lp.width / resources.displayMetrics.density - 24f) / 48f).toInt().coerceAtLeast(1)
-            nonAppHeightDp += 14f + ((tools + perRow - 1) / perRow) * 58f
-            if (showSysInfoEffective) nonAppHeightDp += 28f
+            val showSysInfo = showSysInfoEffective
+            val activeItems = buildList {
+                if (panelPrefs.showPowerMenu) add(58f)
+                if (panelPrefs.showVolumeKeys) add(84f)
+                if (panelPrefs.showBrightnessKeys) add(84f)
+                if (panelPrefs.showScreenshotTool) add(58f)
+                if (showSysInfo) add(28f)
+            }
+            if (activeItems.isNotEmpty()) {
+                val isCollapsible = activeItems.size >= 2
+                if (isCollapsible && !toolsExpanded) {
+                    nonAppHeightDp += 12f + 58f
+                } else {
+                    val toggleSpace = if (isCollapsible) 58f else 0f
+                    val perRow = ((lp.width / resources.displayMetrics.density - 24f) / 48f).toInt().coerceAtLeast(1)
+                    val rowsHeight = activeItems.chunked(perRow).sumOf { chunk -> (chunk.maxOrNull() ?: 58f).toDouble() }.toFloat()
+                    nonAppHeightDp += 12f + toggleSpace + rowsHeight
+                }
+            }
         }
         
         // Maximum allowed height for RV to keep panel within screen (with 24dp safety margin)
@@ -501,7 +544,7 @@ class SidePanelView @JvmOverloads constructor(
     fun scrollToBottom() = binding.rvPanelApps.smoothScrollTo(0, binding.panelGrid.height)
 
     fun scrollToApp(identifier: String) =
-        binding.rvPanelApps.smoothScrollTo(0, binding.panelGrid.rowOf(identifier) * store.cellHeight)
+        binding.rvPanelApps.smoothScrollTo(0, binding.panelGrid.rowOf(identifier) * binding.panelGrid.effectiveCellHeight)
 
     fun animatePickerToggle(isOpen: Boolean) {
         val targetRotation = if (isOpen) 90f else (if (openedFromRight) 180f else 0f)
@@ -686,27 +729,36 @@ class SidePanelView @JvmOverloads constructor(
     fun applyTheme() {
         val inFolder = navigationStack.isNotEmpty()
         val showTools = panelPrefs.showTools && !inFolder
-        binding.toolsContainer.visibility = if (showTools) View.VISIBLE else View.GONE
-        
+
         val showPower = panelPrefs.showPowerMenu
         binding.layoutPowerTools.visibility = if (showPower) View.VISIBLE else View.GONE
-        
+
         val showVolume = panelPrefs.showVolumeKeys
-        binding.cellVolumeUp.visibility = if (showVolume) View.VISIBLE else View.GONE
-        binding.cellVolumeDown.visibility = if (showVolume) View.VISIBLE else View.GONE
+        binding.cellVolumeGroup.visibility = if (showVolume) View.VISIBLE else View.GONE
 
         val showBrightness = panelPrefs.showBrightnessKeys
-        binding.cellBrightnessUp.visibility = if (showBrightness) View.VISIBLE else View.GONE
-        binding.cellBrightnessDown.visibility = if (showBrightness) View.VISIBLE else View.GONE
+        binding.cellBrightnessGroup.visibility = if (showBrightness) View.VISIBLE else View.GONE
 
         val showNames = panelPrefs.showAppNames
         val showScreenshot = panelPrefs.showScreenshotTool
         binding.cellScreenshot.visibility = if (showScreenshot) View.VISIBLE else View.GONE
 
+        val isGameMode = false // panelPrefs.getGameApps().contains(panelPrefs.currentForegroundPackage)
+        val showSysInfoEffective = panelPrefs.showSysInfo || isGameMode
+        binding.layoutSysInfo.visibility = if (showSysInfoEffective) View.VISIBLE else View.GONE
+
+        val activeToolCount = listOf(showPower, showVolume, showBrightness, showScreenshot, showSysInfoEffective).count { it }
+        val isCollapsible = activeToolCount >= 2
+        if (!isCollapsible) toolsExpanded = false
+
+        binding.layoutToolsToggle.visibility = if (isCollapsible) View.VISIBLE else View.GONE
+        binding.toolsFlow.visibility = if (!isCollapsible || toolsExpanded) View.VISIBLE else View.GONE
+        binding.tvToolsToggleLabel.text = if (toolsExpanded) "HIDE" else "TOOLS"
+
         // Each tool is a button with its label under it; labels follow "show app names".
         val cells = listOf(
-            binding.layoutPowerTools, binding.cellVolumeUp, binding.cellVolumeDown,
-            binding.cellBrightnessUp, binding.cellBrightnessDown, binding.cellScreenshot
+            binding.layoutToolsToggle, binding.layoutPowerTools, binding.cellVolumeGroup,
+            binding.cellBrightnessGroup, binding.cellScreenshot
         )
         for (cell in cells) {
             for (i in 0 until cell.childCount) {
@@ -722,6 +774,9 @@ class SidePanelView @JvmOverloads constructor(
             binding.panelCard.background = style.background
 
             val onSurfaceColor = if (style.isLightMode) Color.parseColor("#D9000000") else Color.WHITE
+            val subTextColor = if (style.isLightMode) Color.parseColor("#99000000") else Color.parseColor("#B3FFFFFF")
+            val subtleBgColor = if (style.isLightMode) Color.parseColor("#14000000") else Color.parseColor("#1FFFFFFF")
+            val dividerColor = if (style.isLightMode) Color.parseColor("#1F000000") else Color.parseColor("#26FFFFFF")
             val controlTint = if (style.hasCustomAccent) ColorStateList.valueOf(style.customAccent) else ColorStateList.valueOf(onSurfaceColor)
             val iconColorList = ColorStateList.valueOf(onSurfaceColor)
             binding.btnClose.imageTintList = controlTint
@@ -733,6 +788,28 @@ class SidePanelView @JvmOverloads constructor(
             binding.btnReboot.imageTintList = controlTint
             binding.btnBack.imageTintList = controlTint
 
+            val activeBgColor = if (style.isLightMode) Color.parseColor("#29000000") else Color.parseColor("#38FFFFFF")
+            binding.btnToolsToggle.imageTintList = if (toolsExpanded) controlTint else iconColorList
+            val toggleBg = when {
+                toolsExpanded && style.hasCustomAccent -> androidx.core.graphics.ColorUtils.setAlphaComponent(style.customAccent, 48)
+                toolsExpanded -> activeBgColor
+                else -> subtleBgColor
+            }
+            binding.btnToolsToggle.backgroundTintList = ColorStateList.valueOf(toggleBg)
+            binding.btnScreenshot.backgroundTintList = ColorStateList.valueOf(subtleBgColor)
+            binding.btnReboot.backgroundTintList = ColorStateList.valueOf(subtleBgColor)
+            binding.pillVolumeRocker.backgroundTintList = ColorStateList.valueOf(subtleBgColor)
+            binding.pillBrightnessRocker.backgroundTintList = ColorStateList.valueOf(subtleBgColor)
+            binding.toolsDivider.setBackgroundColor(dividerColor)
+            binding.volRockerDivider.setBackgroundColor(dividerColor)
+            binding.briRockerDivider.setBackgroundColor(dividerColor)
+
+            binding.tvToolsToggleLabel.setTextColor(subTextColor)
+            binding.tvPowerLabel.setTextColor(subTextColor)
+            binding.tvVolLabel.setTextColor(subTextColor)
+            binding.tvBriLabel.setTextColor(subTextColor)
+            binding.tvScLabel.setTextColor(subTextColor)
+
             binding.tvRamUsage.setTextColor(onSurfaceColor)
             binding.tvBatTemp.setTextColor(onSurfaceColor)
 
@@ -740,15 +817,9 @@ class SidePanelView @JvmOverloads constructor(
                 binding.panelCard.clipToOutline = true
             }
         }
-        
-        val isGameMode = false // panelPrefs.getGameApps().contains(panelPrefs.currentForegroundPackage)
-        val showSysInfoEffective = panelPrefs.showSysInfo || isGameMode
-        
-        binding.layoutSysInfo.visibility = if (showSysInfoEffective) View.VISIBLE else View.GONE
-        
+
         // Final visibility check for tools container: hide if all sub-elements are gone
-        val hasAnyVisibleTool = showPower || showVolume || showBrightness || showScreenshot || showSysInfoEffective
-        binding.toolsContainer.visibility = if (showTools && hasAnyVisibleTool) View.VISIBLE else View.GONE
+        binding.toolsContainer.visibility = if (showTools && activeToolCount > 0) View.VISIBLE else View.GONE
 
         if (showSysInfoEffective) {
             updateSystemInfo()

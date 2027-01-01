@@ -160,12 +160,10 @@ class PanelAppsAdapter(
             // Keep app labels white for the dark floating panel
             holder.tvName.setTextColor(android.graphics.Color.parseColor("#D9FFFFFF"))
 
-            // Adjust padding for 2-column mode to look more centered
-            if (currentColumns == 2) {
-                holder.itemView.setPadding(context.dpToPx(8), holder.itemView.paddingTop, context.dpToPx(8), holder.itemView.paddingBottom)
-            } else {
-                holder.itemView.setPadding(context.dpToPx(2), holder.itemView.paddingTop, context.dpToPx(2), holder.itemView.paddingBottom)
-            }
+            // Scale vertical tile padding along with icon scale so labels never clip
+            val hPad = context.dpToPx(if (currentColumns == 2) 8 else 2)
+            val vPad = (context.dpToPx(if (isRich) 2 else 5) * scale).toInt()
+            holder.itemView.setPadding(hPad, vPad, hPad, vPad)
 
             // Fetch from mutableApps so it stays synchronous with rapid dragging
             val app = if (position < mutableApps.size) mutableApps[position] else return

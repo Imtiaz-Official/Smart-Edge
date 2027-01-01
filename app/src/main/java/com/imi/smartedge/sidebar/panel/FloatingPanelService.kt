@@ -186,10 +186,8 @@ class FloatingPanelService : Service() {
             Log.e(TAG, "Failed to register torch callback", e)
         }
 
-        // One-time migration for new defaults
+        // Mark default migration complete (only Screenshot Button is enabled by default)
         if (!panelPrefs.toolsFolderMigrated) {
-            panelPrefs.showTools = true
-            panelPrefs.showToolsPanelButton = true
             panelPrefs.toolsFolderMigrated = true
         }
 
@@ -1246,6 +1244,7 @@ class FloatingPanelService : Service() {
             edgeHandleView?.visibility = View.VISIBLE
             secondaryEdgeHandleView?.visibility = View.VISIBLE
             sidePanelView?.animatePickerToggle(false)
+            sidePanelView?.collapseTools()
             
             if (!panelPrefs.serviceEnabled) {
                 stopSelf()
@@ -1287,7 +1286,8 @@ class FloatingPanelService : Service() {
                 }
                 edgeHandleView?.visibility = View.VISIBLE
                 secondaryEdgeHandleView?.visibility = View.VISIBLE
-                panel.animatePickerToggle(false) 
+                panel.animatePickerToggle(false)
+                panel.collapseTools() 
                 if (!panelPrefs.rememberScroll) {
                     panel.scrollToTop()
                 } 

@@ -120,8 +120,13 @@ class PanelGridLayout(context: Context, attrs: AttributeSet? = null) : FrameLayo
     private val cw
         get() = (width.toFloat() / cols).coerceAtLeast(1f)
 
+    private var measuredRowHeight = 0
+
     private val ch
-        get() = store.cellHeight
+        get() = if (measuredRowHeight > 0) measuredRowHeight else store.cellHeight
+
+    val effectiveCellHeight
+        get() = ch
 
     private fun dp(v: Int) = context.dpToPx(v).toFloat()
 
@@ -129,7 +134,7 @@ class PanelGridLayout(context: Context, attrs: AttributeSet? = null) : FrameLayo
         get() = store.cellWidth / resources.displayMetrics.density
 
     private val cellHeightDp
-        get() = store.cellHeight / resources.displayMetrics.density
+        get() = ch / resources.displayMetrics.density
 
     private fun haptic() {
         if (prefs.hapticEnabled) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
@@ -257,6 +262,30 @@ class PanelGridLayout(context: Context, attrs: AttributeSet? = null) : FrameLayo
 
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
         val w = MeasureSpec.getSize(widthSpec)
+        val unspecifiedH = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+        var maxAppHeight = 0
+        for ((key, v) in views) {
+            if (key == ADD_KEY || v is WidgetTile) continue
+            val c = (preview ?: positions)[key] ?: continue
+            // Eight columns can be narrower than the icon plus its normal padding.
+            // The edit tile has no app icon of its own size to fit.
+            val icon = v.findViewById<ImageView>(R.id.ivAppIcon)
+            if (icon != null) {
+                val rich = prefs.uiTheme == PanelPreferences.THEME_RICH
+                val preferred = dp(if (rich) 44 else 40) * store.scale
+                val room = w / cols - dp(if (rich) 16 else 4)
+                val size = minOf(preferred, room).toInt().coerceAtLeast(1)
+                icon.layoutParams.width = size
+                icon.layoutParams.height = size
+            }
+            v.measure(
+                MeasureSpec.makeMeasureSpec(c.w * w / cols, MeasureSpec.EXACTLY),
+                unspecifiedH,
+            )
+            maxAppHeight = maxOf(maxAppHeight, v.measuredHeight)
+        }
+        measuredRowHeight = maxOf(store.cellHeight, maxAppHeight)
+
         // The upstream edit tile is taller than an icon cell; it is last, so the grid grows by
         // the difference instead of cutting the tile off.
         var extra = 0
@@ -265,25 +294,13 @@ class PanelGridLayout(context: Context, attrs: AttributeSet? = null) : FrameLayo
             if (key == ADD_KEY) {
                 v.measure(
                     MeasureSpec.makeMeasureSpec(c.w * w / cols, MeasureSpec.EXACTLY),
-                    MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
+                    unspecifiedH,
                 )
                 extra = (v.measuredHeight - ch).coerceAtLeast(0)
                 continue
             }
             if (v is WidgetTile) {
                 v.setSpan(c, committed = false, cellWidthDp, cellHeightDp)
-            } else {
-                // Eight columns can be narrower than the icon plus its normal padding.
-                // The edit tile has no app icon of its own size to fit.
-                val icon = v.findViewById<ImageView>(R.id.ivAppIcon)
-                if (icon != null) {
-                    val rich = prefs.uiTheme == PanelPreferences.THEME_RICH
-                    val preferred = dp(if (rich) 44 else 40) * store.scale
-                    val room = w / cols - dp(if (rich) 16 else 4)
-                    val size = minOf(preferred, room).toInt().coerceAtLeast(1)
-                    icon.layoutParams.width = size
-                    icon.layoutParams.height = size
-                }
             }
             v.measure(
                 MeasureSpec.makeMeasureSpec(c.w * w / cols, MeasureSpec.EXACTLY),
